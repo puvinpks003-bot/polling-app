@@ -122,7 +122,8 @@ export interface PollResults {
     employee_pk: number;
     employee_id: string;
     employee_name: string;
-    department: string;
+    mobile_number?: string;
+    department?: string;
     selections: string[];
     voted_at: string;
   }[];

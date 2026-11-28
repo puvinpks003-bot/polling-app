@@ -7,7 +7,8 @@ import { Card, Badge, Button, Modal, Skeleton } from '../../components/ui';
 import {
   BarChart3, Award, Users, CheckCircle2,
   FileSpreadsheet, FileText, Loader2, ArrowLeft, Lock, Star, ChevronDown,
-  RotateCcw, Search, AlertCircle, Plus, Sparkles, TrendingUp, Layers
+  RotateCcw, Search, AlertCircle, Plus, Sparkles, TrendingUp, Layers,
+  Clock, ShieldCheck
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -156,6 +157,7 @@ export const PollResultsPage: React.FC = () => {
     return (
       v.employee_name.toLowerCase().includes(q) ||
       v.employee_id.toLowerCase().includes(q) ||
+      (v.mobile_number && v.mobile_number.toLowerCase().includes(q)) ||
       v.selections.some(s => s.toLowerCase().includes(q))
     );
   });
@@ -631,74 +633,167 @@ export const PollResultsPage: React.FC = () => {
           </Card>
 
           {/* NEW SECTION: EMPLOYEE VOTER DETAILS & SELECTIONS + RE-SUBMIT */}
-          <Card className="p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Card className="p-6 space-y-5">
+            {/* Header & Controls */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-blue-400" />
+                <h3 className="text-base font-bold text-white flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                    <Users className="w-4 h-4" />
+                  </div>
                   <span>Employee Voter Records & Selections</span>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-slate-300 font-medium font-mono">
+                    {filteredVoters.length} {filteredVoters.length === 1 ? 'record' : 'records'}
+                  </span>
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-400 mt-1 pl-8">
                   Detailed roster of employees who voted in this poll and their recorded choices
                 </p>
               </div>
 
               {/* Search voter */}
-              <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+              <div className="relative w-full sm:w-72">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   placeholder="Search voter, ID, or selection..."
                   value={voterSearch}
                   onChange={(e) => setVoterSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                  className="w-full pl-9 pr-8 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-1 focus:ring-blue-500/30 transition-all"
                 />
+                {voterSearch && (
+                  <button
+                    onClick={() => setVoterSearch('')}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-white text-xs px-1"
+                    title="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
             </div>
 
             {(!results.voters || results.voters.length === 0) ? (
-              <div className="p-8 text-center text-xs text-slate-500">
+              <div className="p-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800/50">
+                <Users className="w-8 h-8 text-slate-600 mx-auto mb-2 opacity-50" />
                 No individual voter records found for this poll.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-slate-800/80">
+              <div className="overflow-x-auto rounded-xl border border-slate-800/80 shadow-inner bg-slate-950/40">
                 <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="uppercase bg-slate-950/90 text-slate-400 border-b border-slate-800">
+                  <thead className="uppercase bg-slate-950 text-slate-400 border-b border-slate-800/90 text-[11px] font-semibold tracking-wider">
                     <tr>
-                      <th className="px-4 py-3">Employee</th>
-                      <th className="px-4 py-3">Recorded Selection(s)</th>
-                      <th className="px-4 py-3">Voted Timestamp (IST)</th>
-                      <th className="px-4 py-3 text-right">Action</th>
+                      <th className="px-5 py-3.5">Employee ID</th>
+                      <th className="px-5 py-3.5">Voter Name</th>
+                      <th className="px-5 py-3.5">Recorded Selection(s)</th>
+                      <th className="px-5 py-3.5">Ballot Status</th>
+                      <th className="px-5 py-3.5">Voted Timestamp (IST)</th>
+                      <th className="px-5 py-3.5 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 bg-slate-900/60">
+                  <tbody className="divide-y divide-slate-800/60 bg-slate-900/40">
                     {filteredVoters.map((voter) => (
-                      <tr key={voter.employee_pk} className="hover:bg-slate-800/40 transition-colors">
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-white">{voter.employee_name}</div>
-                          <div className="font-mono text-[11px] text-blue-400">ID: {voter.employee_id}</div>
+                      <tr key={voter.employee_pk} className="hover:bg-slate-800/40 transition-colors group">
+                        {/* Employee ID */}
+                        <td className="px-5 py-3.5 font-mono text-xs">
+                          <span className="font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-md inline-block">
+                            {voter.employee_id}
+                          </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1.5 max-w-sm">
-                            {voter.selections.map((sel, sIdx) => (
-                              <span
-                                key={sIdx}
-                                className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-500/10 border border-blue-500/25 text-blue-300 inline-block"
-                              >
-                                {sel}
-                              </span>
-                            ))}
+
+                        {/* Voter Name & Details */}
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-[11px] font-bold text-white shadow-sm ring-1 ring-white/10 shrink-0">
+                              {(voter.employee_name || 'E').charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <div className="font-semibold text-white group-hover:text-blue-300 transition-colors">
+                                {voter.employee_name}
+                              </div>
+                              {voter.mobile_number && (
+                                <div className="text-[10px] text-slate-500 font-mono">
+                                  {voter.mobile_number}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">
-                          {formatIndiaDateTime(voter.voted_at, true)}
+
+                        {/* Recorded Selection(s) */}
+                        <td className="px-5 py-3.5">
+                          <div className="flex flex-wrap gap-1.5 max-w-md">
+                            {voter.selections.map((sel, sIdx) => {
+                              const isAnon = sel.toLowerCase().includes('confidential') || sel.toLowerCase().includes('anonymous');
+                              const isRating = sel.toLowerCase().includes('rating');
+
+                              if (isAnon) {
+                                return (
+                                  <span
+                                    key={sIdx}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-purple-500/15 border border-purple-500/30 text-purple-200"
+                                  >
+                                    <Lock className="w-3 h-3 text-purple-400" />
+                                    <span>{sel}</span>
+                                  </span>
+                                );
+                              }
+
+                              if (isRating) {
+                                return (
+                                  <span
+                                    key={sIdx}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/15 border border-amber-500/30 text-amber-200"
+                                  >
+                                    <Star className="w-3 h-3 text-amber-400 fill-amber-400/30" />
+                                    <span>{sel}</span>
+                                  </span>
+                                );
+                              }
+
+                              return (
+                                <span
+                                  key={sIdx}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/15 border border-blue-500/30 text-blue-200 shadow-sm shadow-blue-500/10"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                  <span>{sel}</span>
+                                </span>
+                              );
+                            })}
+                          </div>
                         </td>
-                        <td className="px-4 py-3 text-right">
+
+                        {/* Ballot Status */}
+                        <td className="px-5 py-3.5">
+                          {results.anonymous_voting ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-500/10 border border-purple-500/25 text-purple-300">
+                              <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
+                              <span>Anonymous</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                              <span>Verified Ballot</span>
+                            </span>
+                          )}
+                        </td>
+
+                        {/* Voted Timestamp (IST) */}
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-300 bg-slate-950/60 px-2.5 py-1 rounded-md border border-slate-800">
+                            <Clock className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span>{formatIndiaDateTime(voter.voted_at, true)}</span>
+                          </div>
+                        </td>
+
+                        {/* Action */}
+                        <td className="px-5 py-3.5 text-right">
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => handleOpenResetModal(voter)}
-                            className="gap-1.5 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-300"
+                            className="gap-1.5 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 hover:text-amber-300 transition-all shadow-sm active:scale-95"
                             title="Reset this employee's vote to allow re-submission"
                           >
                             <RotateCcw className="w-3 h-3" />
