@@ -156,7 +156,6 @@ export const PollResultsPage: React.FC = () => {
     return (
       v.employee_name.toLowerCase().includes(q) ||
       v.employee_id.toLowerCase().includes(q) ||
-      v.department.toLowerCase().includes(q) ||
       v.selections.some(s => s.toLowerCase().includes(q))
     );
   });
@@ -667,7 +666,6 @@ export const PollResultsPage: React.FC = () => {
                   <thead className="uppercase bg-slate-950/90 text-slate-400 border-b border-slate-800">
                     <tr>
                       <th className="px-4 py-3">Employee</th>
-                      <th className="px-4 py-3">Department</th>
                       <th className="px-4 py-3">Recorded Selection(s)</th>
                       <th className="px-4 py-3">Voted Timestamp (IST)</th>
                       <th className="px-4 py-3 text-right">Action</th>
@@ -679,9 +677,6 @@ export const PollResultsPage: React.FC = () => {
                         <td className="px-4 py-3">
                           <div className="font-semibold text-white">{voter.employee_name}</div>
                           <div className="font-mono text-[11px] text-blue-400">ID: {voter.employee_id}</div>
-                        </td>
-                        <td className="px-4 py-3 text-slate-300">
-                          {voter.department}
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap gap-1.5 max-w-sm">
@@ -717,22 +712,6 @@ export const PollResultsPage: React.FC = () => {
               </div>
             )}
           </Card>
-
-          {/* Non-anonymous Department Breakdown (If applicable) */}
-          {results.department_breakdown && results.department_breakdown.length > 0 && (
-            <Card className="p-6">
-              <h3 className="text-base font-bold text-white mb-3">Voter Turnout by Department</h3>
-              <p className="text-xs text-slate-400 mb-4">Department breakdown for verified ballot</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {results.department_breakdown.map((dept, idx) => (
-                  <div key={idx} className="p-3 bg-slate-950/70 border border-slate-800 rounded-lg">
-                    <p className="text-xs text-slate-400">{dept.department}</p>
-                    <p className="text-lg font-bold text-white mt-0.5">{dept.count} votes</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
 
           {/* Anonymous Privacy Assurance Note */}
           {results.anonymous_voting && (
