@@ -8,7 +8,7 @@ import {
   BarChart3, Award, Users, CheckCircle2,
   FileSpreadsheet, FileText, Loader2, ArrowLeft, Lock, Star, ChevronDown,
   RotateCcw, Search, AlertCircle, Plus, Sparkles, TrendingUp, Layers,
-  Clock, ShieldCheck
+  Clock
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -686,7 +686,6 @@ export const PollResultsPage: React.FC = () => {
                       <th className="px-5 py-3.5">Employee ID</th>
                       <th className="px-5 py-3.5">Voter Name</th>
                       <th className="px-5 py-3.5">Recorded Selection(s)</th>
-                      <th className="px-5 py-3.5">Ballot Status</th>
                       <th className="px-5 py-3.5">Voted Timestamp (IST)</th>
                       <th className="px-5 py-3.5 text-right">Action</th>
                     </tr>
@@ -762,21 +761,6 @@ export const PollResultsPage: React.FC = () => {
                               );
                             })}
                           </div>
-                        </td>
-
-                        {/* Ballot Status */}
-                        <td className="px-5 py-3.5">
-                          {results.anonymous_voting ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-500/10 border border-purple-500/25 text-purple-300">
-                              <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
-                              <span>Anonymous</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                              <span>Verified Ballot</span>
-                            </span>
-                          )}
                         </td>
 
                         {/* Voted Timestamp (IST) */}
