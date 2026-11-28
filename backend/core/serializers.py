@@ -39,8 +39,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
     employee_id = serializers.CharField(required=True, allow_blank=False, max_length=50)
     full_name = serializers.CharField(required=True, allow_blank=False, max_length=150)
     mobile_number = serializers.CharField(required=True, allow_blank=False, max_length=25)
-    department = serializers.PrimaryKeyRelatedField(queryset=Department.objects.all(), required=True, allow_null=False)
-    designation = serializers.CharField(required=True, allow_blank=False, max_length=100)
+    department = serializers.PrimaryKeyRelatedField(queryset=Department.objects.all(), required=False, allow_null=True)
+    designation = serializers.CharField(required=False, allow_blank=True, max_length=100, default='')
     email = serializers.CharField(required=False, allow_null=True, allow_blank=True)
     joining_date = serializers.DateField(required=False, allow_null=True)
 
@@ -90,9 +90,9 @@ class EmployeeSerializer(serializers.ModelSerializer):
         return formatted
 
     def validate_designation(self, value):
+        if not value:
+            return ''
         val = ' '.join(value.strip().split())
-        if not val:
-            raise serializers.ValidationError("Designation is required.")
         return val
 
     def validate_email(self, value):

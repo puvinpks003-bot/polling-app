@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { employeeApi, departmentApi } from '../../lib/api';
 import { formatIndiaDate, getKolkataDateInputString } from '../../lib/date';
 import { Employee, Department } from '../../types';
-import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal, DepartmentCombobox } from '../../components/ui';
+import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal } from '../../components/ui';
 import {
   Users, UserPlus, FileSpreadsheet, Upload, Download,
   Search, Filter, CheckCircle2, XCircle, Edit, Trash2,
@@ -81,7 +81,7 @@ export const EmployeeManagement: React.FC = () => {
       full_name: '',
       mobile_number: '',
       email: '',
-      department: departments[0]?.id ? String(departments[0].id) : '',
+      department: '',
       designation: '',
       joining_date: getKolkataDateInputString(),
       is_active: true,
@@ -148,19 +148,7 @@ export const EmployeeManagement: React.FC = () => {
       return;
     }
 
-    // 3. Department Validation
-    if (!formData.department) {
-      setFormError('Department is required. Please select or create a department.');
-      return;
-    }
-
-    // 4. Designation Validation
-    if (!formData.designation.trim()) {
-      setFormError('Designation is required.');
-      return;
-    }
-
-    // 5. Gmail / Email Validation (Optional, but if filled must be valid)
+    // 3. Gmail / Email Validation (Optional, but if filled must be valid)
     const trimmedEmail = formData.email.trim();
     if (trimmedEmail) {
       const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
@@ -185,9 +173,9 @@ export const EmployeeManagement: React.FC = () => {
         employee_id: formData.employee_id.trim().toUpperCase(),
         full_name: formData.full_name.trim(),
         mobile_number: `+91${mobileDigits}`,
-        designation: formData.designation.trim(),
+        designation: formData.designation ? formData.designation.trim() : '',
         email: trimmedEmail || null,
-        department: Number(formData.department),
+        department: formData.department ? Number(formData.department) : null,
       };
 
       if (isEditModalOpen && selectedEmployee) {
@@ -299,16 +287,6 @@ export const EmployeeManagement: React.FC = () => {
             />
           </div>
           <select
-            value={selectedDept}
-            onChange={(e) => setSelectedDept(e.target.value)}
-            className="w-full md:w-48 px-3 py-2 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500"
-          >
-            <option value="">All Departments</option>
-            {departments.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
-          </select>
-          <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
             className="w-full md:w-40 px-3 py-2 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500"
@@ -345,8 +323,6 @@ export const EmployeeManagement: React.FC = () => {
                   <th className="px-5 py-3.5">Employee ID</th>
                   <th className="px-5 py-3.5">Full Name</th>
                   <th className="px-5 py-3.5">Mobile Number</th>
-                  <th className="px-5 py-3.5">Department</th>
-                  <th className="px-5 py-3.5">Designation</th>
                   <th className="px-5 py-3.5">Status</th>
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
@@ -363,12 +339,6 @@ export const EmployeeManagement: React.FC = () => {
                     </td>
                     <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
                       {emp.mobile_number}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-300">
-                      {emp.department_name || '—'}
-                    </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-400">
-                      {emp.designation || '—'}
                     </td>
                     <td className="px-5 py-3.5">
                       <button
@@ -473,29 +443,6 @@ export const EmployeeManagement: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Department <span className="text-red-400">*</span>
-                </label>
-              </div>
-              <DepartmentCombobox
-                departments={departments}
-                selectedDepartmentId={formData.department}
-                onSelectDepartment={(id) => setFormData({ ...formData, department: String(id) })}
-                onCreateDepartment={handleCreateDepartment}
-              />
-            </div>
-            <Input
-              label="Designation *"
-              placeholder="e.g. Design Engineer"
-              value={formData.designation}
-              onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
             <Input
               label="Joining Date (Optional)"
               type="date"
@@ -558,17 +505,9 @@ export const EmployeeManagement: React.FC = () => {
                 <span className="text-slate-500 block mb-1">Email Address</span>
                 <span className="text-slate-200">{selectedEmployee.email || '—'}</span>
               </div>
-              <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80">
-                <span className="text-slate-500 block mb-1">Department</span>
-                <span className="text-slate-200">{selectedEmployee.department_name || '—'}</span>
-              </div>
-              <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80">
+              <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80 col-span-2">
                 <span className="text-slate-500 block mb-1">Joining Date</span>
                 <span className="text-slate-200 font-mono">{formatIndiaDate(selectedEmployee.joining_date)}</span>
-              </div>
-              <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80">
-                <span className="text-slate-500 block mb-1">Designation</span>
-                <span className="text-slate-200">{selectedEmployee.designation || '—'}</span>
               </div>
             </div>
 

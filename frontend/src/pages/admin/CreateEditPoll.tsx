@@ -1,29 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { pollApi, departmentApi, categoryApi } from '../../lib/api';
+import { pollApi } from '../../lib/api';
 import { getKolkataDatetimeLocalString, toKolkataIsoString } from '../../lib/date';
-import { Department, PollCategory } from '../../types';
-import { Button, Input, Card, Badge, CategoryCombobox } from '../../components/ui';
-import {
-  Vote, Plus, Trash2, ArrowLeft, Calendar,
-  ShieldCheck, HelpCircle, Sparkles, Check
-} from 'lucide-react';
+import { Button, Input, Card } from '../../components/ui';
+import { Plus, Trash2, ArrowLeft } from 'lucide-react';
 
 export const CreateEditPoll: React.FC = () => {
   const navigate = useNavigate();
-  const [departments, setDepartments] = useState<Department[]>([]);
-  const [categories, setCategories] = useState<PollCategory[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form Fields
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<string>('');
   const [votingType, setVotingType] = useState<'single_choice' | 'multiple_choice' | 'yes_no' | 'rating'>('single_choice');
-  const [targetAudience, setTargetAudience] = useState<'all' | 'department' | 'selected_employees'>('all');
-  const [selectedDepts, setSelectedDepts] = useState<number[]>([]);
-  const [anonymousVoting, setAnonymousVoting] = useState(false);
   const [allowComments, setAllowComments] = useState(true);
   const [resultsVisibility, setResultsVisibility] = useState<'always' | 'after_voting' | 'after_closing' | 'admin_only'>('after_voting');
 
@@ -37,29 +27,6 @@ export const CreateEditPoll: React.FC = () => {
     { text: 'Option 1' },
     { text: 'Option 2' },
   ]);
-
-  useEffect(() => {
-    Promise.all([departmentApi.list(), categoryApi.list()]).then(([dList, cList]) => {
-      setDepartments(dList);
-      setCategories(cList);
-      if (cList.length > 0) setCategory(String(cList[0].id));
-    });
-  }, []);
-
-  const handleCreateCategory = async (newCategoryName: string) => {
-    try {
-      const created = await categoryApi.create({ name: newCategoryName });
-      setCategories((prev) => {
-        if (prev.some((c) => c.id === created.id)) return prev;
-        return [...prev, created];
-      });
-      setCategory(String(created.id));
-      return created;
-    } catch (err: any) {
-      console.error('Failed to create category:', err);
-      throw err;
-    }
-  };
 
   const handleVotingTypeChange = (type: any) => {
     setVotingType(type);
@@ -87,14 +54,6 @@ export const CreateEditPoll: React.FC = () => {
     setOptions(updated);
   };
 
-  const handleToggleDept = (deptId: number) => {
-    if (selectedDepts.includes(deptId)) {
-      setSelectedDepts(selectedDepts.filter(id => id !== deptId));
-    } else {
-      setSelectedDepts([...selectedDepts, deptId]);
-    }
-  };
-
   const handleSubmit = async (publishDirectly: boolean) => {
     setError(null);
     if (!title.trim()) {
@@ -115,11 +74,11 @@ export const CreateEditPoll: React.FC = () => {
       const payload: any = {
         title,
         description,
-        category: category ? Number(category) : null,
+        category: null,
         voting_type: votingType,
-        target_audience: targetAudience,
-        targeted_departments: targetAudience === 'department' ? selectedDepts : [],
-        anonymous_voting: anonymousVoting,
+        target_audience: 'all',
+        targeted_departments: [],
+        anonymous_voting: false,
         allow_comments: allowComments,
         results_visibility: resultsVisibility,
         start_datetime: toKolkataIsoString(startDatetime),
@@ -189,23 +148,6 @@ export const CreateEditPoll: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Poll Category
-              </label>
-              <span className="text-[11px] text-slate-500">
-                Search or create new
-              </span>
-            </div>
-            <CategoryCombobox
-              categories={categories}
-              selectedCategoryId={category}
-              onSelectCategory={(id) => setCategory(String(id))}
-              onCreateCategory={handleCreateCategory}
-            />
-          </div>
-
-          <div className="space-y-1.5">
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
               Voting Type
             </label>
@@ -218,6 +160,22 @@ export const CreateEditPoll: React.FC = () => {
               <option value="multiple_choice">Multiple Choice (Multiple Options)</option>
               <option value="yes_no">Yes / No</option>
               <option value="rating">Rating Poll (Scale 1 to 10)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Results Visibility for Employees
+            </label>
+            <select
+              value={resultsVisibility}
+              onChange={(e) => setResultsVisibility(e.target.value as any)}
+              className="w-full px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+            >
+              <option value="after_voting">Visible After Voting (Recommended)</option>
+              <option value="always">Always Visible (Real-time)</option>
+              <option value="after_closing">Visible Only After Poll Closes</option>
+              <option value="admin_only">Admin Only (Confidential)</option>
             </select>
           </div>
         </div>
@@ -236,99 +194,6 @@ export const CreateEditPoll: React.FC = () => {
             value={endDatetime}
             onChange={(e) => setEndDatetime(e.target.value)}
           />
-        </div>
-
-        {/* Target Audience */}
-        <div className="space-y-2">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-            Target Audience
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setTargetAudience('all')}
-              className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
-                targetAudience === 'all'
-                  ? 'border-blue-500 bg-blue-500/10 text-white'
-                  : 'border-slate-800 bg-slate-950/50 text-slate-400 hover:text-white'
-              }`}
-            >
-              <div className="text-xs font-bold">All Employees</div>
-              <div className="text-[11px] text-slate-400">Company-wide poll open to all active staff</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setTargetAudience('department')}
-              className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
-                targetAudience === 'department'
-                  ? 'border-blue-500 bg-blue-500/10 text-white'
-                  : 'border-slate-800 bg-slate-950/50 text-slate-400 hover:text-white'
-              }`}
-            >
-              <div className="text-xs font-bold">Specific Departments</div>
-              <div className="text-[11px] text-slate-400">Only employees belonging to selected teams</div>
-            </button>
-          </div>
-
-          {targetAudience === 'department' && (
-            <div className="pt-2 flex flex-wrap gap-2">
-              {departments.map((dept) => {
-                const isSelected = selectedDepts.includes(dept.id);
-                return (
-                  <button
-                    key={dept.id}
-                    type="button"
-                    onClick={() => handleToggleDept(dept.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-blue-600 border-blue-500 text-white'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {isSelected && <Check className="w-3 h-3 inline mr-1" />}
-                    {dept.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Voting Privacy & Results Visibility */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
-          <div className="p-4 bg-slate-950/70 border border-slate-800 rounded-xl space-y-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-purple-400" />
-                  Anonymous Voting
-                </h4>
-                <p className="text-[11px] text-slate-400">Zero linkage between voter identity and choices</p>
-              </div>
-              <input
-                type="checkbox"
-                checked={anonymousVoting}
-                onChange={(e) => setAnonymousVoting(e.target.checked)}
-                className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Results Visibility for Employees
-            </label>
-            <select
-              value={resultsVisibility}
-              onChange={(e) => setResultsVisibility(e.target.value as any)}
-              className="w-full px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500"
-            >
-              <option value="after_voting">Visible After Voting (Recommended)</option>
-              <option value="always">Always Visible (Real-time)</option>
-              <option value="after_closing">Visible Only After Poll Closes</option>
-              <option value="admin_only">Admin Only (Confidential)</option>
-            </select>
-          </div>
         </div>
 
         {/* Options Builder */}
