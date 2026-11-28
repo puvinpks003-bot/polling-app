@@ -159,7 +159,7 @@ export const LoginPage: React.FC = () => {
             <form onSubmit={handlePortalLogin} className="space-y-4">
               <Input
                 label="Full Name or Employee ID"
-                placeholder="e.g. HR or Employee ID"
+                placeholder="e.g. Selvakumar or SGCS001"
                 value={employeeName}
                 onChange={(e) => setEmployeeName(e.target.value)}
                 required
