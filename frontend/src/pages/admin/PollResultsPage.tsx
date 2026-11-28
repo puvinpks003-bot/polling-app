@@ -30,10 +30,10 @@ const CustomChartTooltip = ({ active, payload }: any) => {
     const data = payload[0].payload;
     const color = payload[0].color || payload[0].fill;
     return (
-      <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/80 shadow-2xl rounded-xl p-3.5 min-w-[190px] text-xs">
+      <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/90 shadow-2xl rounded-xl p-3 min-w-[175px] text-xs pointer-events-none z-50">
         <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-slate-800">
           <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: color || '#38bdf8' }} />
-          <span className="font-bold text-white text-xs truncate max-w-[170px]">{data.text}</span>
+          <span className="font-bold text-white text-xs truncate max-w-[155px]">{data.text}</span>
         </div>
         <div className="flex items-center justify-between text-slate-300 py-0.5">
           <span className="text-slate-400">Total Ballots:</span>
@@ -68,6 +68,7 @@ export const PollResultsPage: React.FC = () => {
   const [voterSearch, setVoterSearch] = useState('');
   const [exportingFormat, setExportingFormat] = useState<string | null>(null);
   const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('vertical');
+  const [hoveredSlice, setHoveredSlice] = useState<any | null>(null);
 
   const handleExport = async (format: 'excel' | 'pdf') => {
     if (!selectedPollId) return;
@@ -397,7 +398,7 @@ export const PollResultsPage: React.FC = () => {
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
                         <XAxis type="number" stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
                         <YAxis dataKey="text" type="category" stroke="#94a3b8" fontSize={11} width={110} tickLine={false} tick={{ fill: '#cbd5e1' }} />
-                        <Tooltip content={<CustomChartTooltip />} />
+                        <Tooltip content={<CustomChartTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={15} />
                         <Bar dataKey="vote_count" radius={[0, 8, 8, 0]} barSize={22} animationDuration={1000}>
                           {results.options.map((_, index) => (
                             <Cell key={`bar-${index}`} fill={`url(#${GRADIENTS[index % GRADIENTS.length].id})`} />
@@ -417,7 +418,7 @@ export const PollResultsPage: React.FC = () => {
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
                         <XAxis dataKey="text" stroke="#94a3b8" fontSize={11} tickLine={false} tick={{ fill: '#cbd5e1' }} />
                         <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
-                        <Tooltip content={<CustomChartTooltip />} />
+                        <Tooltip content={<CustomChartTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={15} />
                         <Bar dataKey="vote_count" radius={[8, 8, 0, 0]} barSize={32} animationDuration={1000}>
                           {results.options.map((_, index) => (
                             <Cell key={`vert-bar-${index}`} fill={`url(#vert-${GRADIENTS[index % GRADIENTS.length].id})`} />
@@ -452,7 +453,7 @@ export const PollResultsPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="relative h-64 w-full flex items-center justify-center">
+                <div className="relative h-72 w-full flex items-center justify-center">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <defs>
@@ -469,31 +470,62 @@ export const PollResultsPage: React.FC = () => {
                         nameKey="text"
                         cx="50%"
                         cy="50%"
-                        innerRadius={68}
-                        outerRadius={95}
+                        innerRadius={72}
+                        outerRadius={105}
                         paddingAngle={4}
                         cornerRadius={6}
-                        animationDuration={1200}
+                        animationDuration={1000}
+                        onMouseEnter={(entry) => setHoveredSlice(entry)}
+                        onMouseLeave={() => setHoveredSlice(null)}
                       >
-                        {results.options.map((_, index) => (
-                          <Cell
-                            key={`pie-cell-${index}`}
-                            fill={`url(#pie-${GRADIENTS[index % GRADIENTS.length].id})`}
-                            stroke="#090d16"
-                            strokeWidth={3}
-                          />
-                        ))}
+                        {results.options.map((opt, index) => {
+                          const isHovered = hoveredSlice && (hoveredSlice.id === opt.id || hoveredSlice.text === opt.text);
+                          return (
+                            <Cell
+                              key={`pie-cell-${index}`}
+                              fill={`url(#pie-${GRADIENTS[index % GRADIENTS.length].id})`}
+                              stroke={isHovered ? '#ffffff' : '#090d16'}
+                              strokeWidth={isHovered ? 3 : 2}
+                              className="transition-all duration-200 cursor-pointer"
+                              style={{
+                                filter: isHovered ? 'drop-shadow(0 0 8px rgba(56, 189, 248, 0.6))' : 'none',
+                              }}
+                            />
+                          );
+                        })}
                       </Pie>
-                      <Tooltip content={<CustomChartTooltip />} />
+                      <Tooltip content={<CustomChartTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={20} />
                     </PieChart>
                   </ResponsiveContainer>
 
-                  {/* Centerpiece Stat Hub */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <div className="w-24 h-24 rounded-full bg-slate-950/90 border border-slate-800 shadow-2xl flex flex-col items-center justify-center backdrop-blur-md">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Votes</span>
-                      <span className="text-2xl font-black text-white font-mono leading-none my-0.5">{totalVotes}</span>
-                      <span className="text-[10px] font-semibold text-emerald-400">{results.participation_rate}% Cast</span>
+                  {/* Centerpiece Stat Hub (Dynamic on Hover - Zero Collision) */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
+                    <div className="w-28 h-28 rounded-full bg-slate-950/95 border border-slate-800 shadow-2xl flex flex-col items-center justify-center backdrop-blur-md px-2 text-center transition-all duration-200">
+                      {hoveredSlice ? (
+                        <>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400 truncate max-w-[85px]" title={hoveredSlice.text}>
+                            {hoveredSlice.text}
+                          </span>
+                          <span className="text-2xl font-black text-white font-mono leading-none my-0.5">
+                            {hoveredSlice.vote_count}
+                          </span>
+                          <span className="text-[10px] font-bold text-sky-400">
+                            {hoveredSlice.percentage}% Share
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Total Votes
+                          </span>
+                          <span className="text-2xl font-black text-white font-mono leading-none my-0.5">
+                            {totalVotes}
+                          </span>
+                          <span className="text-[10px] font-semibold text-emerald-400">
+                            {results.participation_rate}% Cast
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
