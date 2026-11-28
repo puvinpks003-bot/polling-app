@@ -51,6 +51,17 @@ class EmployeeSerializer(serializers.ModelSerializer):
             'email', 'department', 'department_name', 'designation',
             'joining_date', 'is_active', 'created_at', 'updated_at'
         ]
+        read_only_fields = ['created_at', 'updated_at']
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        if ret.get('mobile_number'):
+            raw = str(ret['mobile_number']).strip()
+            if raw.startswith('+91'):
+                ret['mobile_number'] = raw[3:]
+            elif raw.startswith('+'):
+                ret['mobile_number'] = raw[1:]
+        return ret
 
     def validate_employee_id(self, value):
         val = value.strip().upper()

@@ -86,7 +86,7 @@ export const EmployeeLayout: React.FC = () => {
           <div className="flex items-center gap-3">
             <div className="text-right hidden sm:block">
               <p className="text-xs font-semibold text-slate-200">{employee?.full_name}</p>
-              <p className="text-[11px] text-slate-400">{employee?.mobile_number}</p>
+              <p className="text-[11px] text-slate-400">{(employee?.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}</p>
             </div>
             <button
               onClick={logout}

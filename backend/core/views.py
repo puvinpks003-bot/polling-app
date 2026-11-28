@@ -550,10 +550,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
 
         for emp in qs:
             joining_str = emp.joining_date.strftime('%d-%m-%Y') if emp.joining_date else '—'
+            clean_mobile = emp.mobile_number.replace('+91', '').replace('+', '') if emp.mobile_number else ''
             ws.append([
                 emp.employee_id,
                 emp.full_name,
-                emp.mobile_number,
+                clean_mobile,
                 emp.email or '',
                 emp.department.name if emp.department else '',
                 emp.designation,

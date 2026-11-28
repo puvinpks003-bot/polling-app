@@ -338,7 +338,7 @@ export const EmployeeManagement: React.FC = () => {
                       {emp.email && <span className="block text-xs text-slate-500">{emp.email}</span>}
                     </td>
                     <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
-                      {emp.mobile_number}
+                      {(emp.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}
                     </td>
                     <td className="px-5 py-3.5">
                       <button
@@ -499,7 +499,7 @@ export const EmployeeManagement: React.FC = () => {
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80">
                 <span className="text-slate-500 block mb-1">Mobile Number (Registered)</span>
-                <span className="text-slate-200 font-mono font-semibold">{selectedEmployee.mobile_number}</span>
+                <span className="text-slate-200 font-mono font-semibold">{(selectedEmployee.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}</span>
               </div>
               <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80">
                 <span className="text-slate-500 block mb-1">Email Address</span>
