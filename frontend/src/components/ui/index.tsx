@@ -52,8 +52,8 @@ export const Button: React.FC<ButtonProps> = ({
 };
 
 // Card Component
-export const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <div className={cn("bg-slate-900/80 border border-slate-800/90 rounded-xl p-5 shadow-sm backdrop-blur-sm", className)}>
+export const Card: React.FC<{ children: React.ReactNode; className?: string; onClick?: () => void }> = ({ children, className, onClick }) => (
+  <div onClick={onClick} className={cn("bg-slate-900/80 border border-slate-800/90 rounded-xl p-5 shadow-sm backdrop-blur-sm", className)}>
     {children}
   </div>
 );

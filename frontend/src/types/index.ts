@@ -164,10 +164,16 @@ export interface DashboardAnalytics {
   inactive_employees: number;
   total_polls: number;
   active_polls: number;
-  closed_polls: number;
+  scheduled_polls?: number;
   draft_polls: number;
+  closed_polls: number;
   total_votes: number;
   overall_participation: number;
+  poll_status_counts?: {
+    status: string;
+    key: string;
+    count: number;
+  }[];
   department_analytics: {
     id: number;
     name: string;

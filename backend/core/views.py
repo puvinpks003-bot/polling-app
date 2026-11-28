@@ -1213,8 +1213,9 @@ class DashboardAnalyticsView(views.APIView):
 
         total_polls = Poll.objects.count()
         active_polls = Poll.objects.filter(status='active').count()
-        closed_polls = Poll.objects.filter(status='closed').count()
+        scheduled_polls = Poll.objects.filter(status='scheduled').count()
         draft_polls = Poll.objects.filter(status='draft').count()
+        closed_polls = Poll.objects.filter(status='closed').count()
 
         # Total votes across regular & anonymous
         regular_votes = Vote.objects.count()
@@ -1253,8 +1254,15 @@ class DashboardAnalyticsView(views.APIView):
             'inactive_employees': inactive_employees,
             'total_polls': total_polls,
             'active_polls': active_polls,
-            'closed_polls': closed_polls,
+            'scheduled_polls': scheduled_polls,
             'draft_polls': draft_polls,
+            'closed_polls': closed_polls,
+            'poll_status_counts': [
+                {'status': 'Active Polls', 'key': 'active', 'count': active_polls},
+                {'status': 'Scheduled Polls', 'key': 'scheduled', 'count': scheduled_polls},
+                {'status': 'Draft Polls', 'key': 'draft', 'count': draft_polls},
+                {'status': 'Closed Polls', 'key': 'closed', 'count': closed_polls},
+            ],
             'total_votes': total_votes,
             'overall_participation': overall_participation,
             'department_analytics': dept_data,

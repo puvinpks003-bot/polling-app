@@ -6,11 +6,11 @@ import { Card, Badge, Button, Skeleton } from '../../components/ui';
 import {
   Users, UserCheck, Vote, CheckCircle2, XCircle,
   TrendingUp, BarChart2, PlusCircle, FileSpreadsheet,
-  ArrowRight, ShieldAlert, Award
+  ArrowRight, ShieldAlert, Award, Clock, FileEdit, Sparkles
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
+  PieChart, Pie, Cell, Legend, CartesianGrid
 } from 'recharts';
 
 export const AdminDashboard: React.FC = () => {
@@ -40,19 +40,50 @@ export const AdminDashboard: React.FC = () => {
 
   if (!data) return null;
 
-  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
-  const activeCategories = (data.categories || []).filter(c => (c.count || 0) > 0);
-
-  const stats = [
-    { label: 'Total Employees', value: data.total_employees, icon: Users, color: 'text-blue-400', bg: 'bg-blue-500/10' },
-    { label: 'Active Employees', value: data.active_employees, icon: UserCheck, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-    { label: 'Inactive Employees', value: data.inactive_employees, icon: XCircle, color: 'text-slate-400', bg: 'bg-slate-500/10' },
-    { label: 'Total Polls', value: data.total_polls, icon: Vote, color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
-    { label: 'Active Polls', value: data.active_polls, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-    { label: 'Closed Polls', value: data.closed_polls, icon: BarChart2, color: 'text-amber-400', bg: 'bg-amber-500/10' },
-    { label: 'Total Votes Cast', value: data.total_votes, icon: Award, color: 'text-purple-400', bg: 'bg-purple-500/10' },
-    { label: 'Overall Participation', value: `${data.overall_participation}%`, icon: TrendingUp, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+  const employeeStats = [
+    { label: 'Total Employees', value: data.total_employees, icon: Users, color: 'text-blue-400', bg: 'bg-blue-500/10', path: '/admin/employees' },
+    { label: 'Active Employees', value: data.active_employees, icon: UserCheck, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/employees' },
+    { label: 'Inactive Employees', value: data.inactive_employees, icon: XCircle, color: 'text-slate-400', bg: 'bg-slate-500/10', path: '/admin/employees' },
   ];
+
+  const pollStats = [
+    { label: 'Active Polls', value: data.active_polls, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/polls' },
+    { label: 'Scheduled Polls', value: data.scheduled_polls ?? 0, icon: Clock, color: 'text-sky-400', bg: 'bg-sky-500/10', path: '/admin/polls' },
+    { label: 'Draft Polls', value: data.draft_polls, icon: FileEdit, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/admin/polls' },
+    { label: 'Closed Polls', value: data.closed_polls, icon: BarChart2, color: 'text-amber-400', bg: 'bg-amber-500/10', path: '/admin/polls' },
+  ];
+
+  const pollStatusData = [
+    { name: 'Active Polls', shortName: 'Active', count: data.active_polls, color: '#10b981', start: '#34d399', end: '#059669', gradId: 'dash-grad-active', badge: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+    { name: 'Scheduled Polls', shortName: 'Scheduled', count: data.scheduled_polls ?? 0, color: '#38bdf8', start: '#38bdf8', end: '#2563eb', gradId: 'dash-grad-scheduled', badge: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
+    { name: 'Draft Polls', shortName: 'Draft', count: data.draft_polls, color: '#c084fc', start: '#c084fc', end: '#7c3aed', gradId: 'dash-grad-draft', badge: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+    { name: 'Closed Polls', shortName: 'Closed', count: data.closed_polls, color: '#fbbf24', start: '#fbbf24', end: '#d97706', gradId: 'dash-grad-closed', badge: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+  ];
+
+  const CustomDashboardTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const item = payload[0].payload;
+      const total = data.total_polls || 1;
+      const pct = Math.round((item.count / total) * 100);
+      return (
+        <div className="bg-slate-900/95 backdrop-blur-xl border border-slate-700 shadow-2xl rounded-xl p-3 min-w-[160px] text-xs pointer-events-none z-50">
+          <div className="flex items-center gap-2 mb-1.5 pb-1 border-b border-slate-800">
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+            <span className="font-bold text-white">{item.name}</span>
+          </div>
+          <div className="flex items-center justify-between py-0.5">
+            <span className="text-slate-400">Total Count:</span>
+            <span className="font-mono font-bold text-white text-sm">{item.count}</span>
+          </div>
+          <div className="flex items-center justify-between py-0.5">
+            <span className="text-slate-400">Share:</span>
+            <span className="font-mono font-bold text-sky-400 text-sm">{pct}%</span>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
     <div className="space-y-8">
@@ -83,98 +114,194 @@ export const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* 8 Stats Metrics Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((s, idx) => {
-          const Icon = s.icon;
-          return (
-            <Card key={idx} className="flex items-center gap-4 hover:border-slate-700 transition-colors">
-              <div className={`p-3 rounded-xl ${s.bg} ${s.color}`}>
-                <Icon className="w-6 h-6" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">{s.label}</p>
-                <p className="text-2xl font-bold tracking-tight text-white mt-0.5">{s.value}</p>
-              </div>
-            </Card>
-          );
-        })}
+      {/* Structured Stats Metrics: Employee Metrics + Ordered Polls */}
+      <div className="space-y-3.5">
+        {/* Row 1: Employee Metrics */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {employeeStats.map((s, idx) => {
+            const Icon = s.icon;
+            return (
+              <Card
+                key={idx}
+                onClick={() => navigate(s.path)}
+                className="flex items-center gap-4 hover:border-slate-700 transition-all cursor-pointer hover:bg-slate-900/60"
+              >
+                <div className={`p-3 rounded-xl ${s.bg} ${s.color}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">{s.label}</p>
+                  <p className="text-2xl font-bold tracking-tight text-white mt-0.5">{s.value}</p>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Row 2: Polls in Order: Active polls - Scheduled polls - Draft polls - Closed polls */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {pollStats.map((s, idx) => {
+            const Icon = s.icon;
+            return (
+              <Card
+                key={idx}
+                onClick={() => navigate(s.path)}
+                className="flex items-center gap-4 hover:border-slate-700 transition-all cursor-pointer hover:bg-slate-900/60"
+              >
+                <div className={`p-3 rounded-xl ${s.bg} ${s.color}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">{s.label}</p>
+                  <p className="text-2xl font-bold tracking-tight text-white mt-0.5">{s.value}</p>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Interactive Charts Section */}
+      {/* Extraordinary Polls Status Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Department Participation Bar Chart */}
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-white">Department Participation</h3>
-              <p className="text-xs text-slate-400">Total votes recorded per department</p>
+        {/* Card 1: Active - Scheduled - Draft - Closed Polls Count Chart */}
+        <Card className="p-6 relative flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <BarChart2 className="w-4 h-4 text-blue-400" />
+                  <span>Poll Status Overview</span>
+                </h3>
+                <p className="text-xs text-slate-400">Real-time count of Active, Scheduled, Draft, and Closed surveys</p>
+              </div>
+              <Badge variant="blue">Live Operations</Badge>
             </div>
-            <Badge variant="blue">Live Records</Badge>
+
+            <div className="h-68 w-full mt-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={pollStatusData} margin={{ left: -10, right: 10, top: 20, bottom: 25 }}>
+                  <defs>
+                    {pollStatusData.map((d) => (
+                      <linearGradient key={d.gradId} id={d.gradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={d.start} stopOpacity={1} />
+                        <stop offset="100%" stopColor={d.end} stopOpacity={0.85} />
+                      </linearGradient>
+                    ))}
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                  <XAxis dataKey="shortName" stroke="#94a3b8" fontSize={11} tickLine={false} tick={{ fill: '#cbd5e1' }} />
+                  <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<CustomDashboardTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={15} />
+                  <Bar dataKey="count" radius={[8, 8, 0, 0]} barSize={38} animationDuration={1000}>
+                    {pollStatusData.map((d, index) => (
+                      <Cell key={`bar-${index}`} fill={`url(#${d.gradId})`} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.department_analytics}>
-                <XAxis dataKey="code" stroke="#64748b" fontSize={12} />
-                <YAxis stroke="#64748b" fontSize={12} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
-                />
-                <Bar dataKey="vote_count" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Votes Cast" />
-              </BarChart>
-            </ResponsiveContainer>
+
+          {/* Quick Summary Pill Bar */}
+          <div className="grid grid-cols-4 gap-2 pt-3 border-t border-slate-800/80 mt-2 text-center text-xs">
+            {pollStatusData.map((d, idx) => (
+              <div key={idx} className="p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
+                <span className="text-[10px] text-slate-400 uppercase font-semibold block">{d.shortName}</span>
+                <span className="text-sm font-mono font-bold text-white mt-0.5 block">{d.count}</span>
+              </div>
+            ))}
           </div>
         </Card>
 
-        {/* Category Distribution Pie Chart */}
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-base font-bold text-white">Polls by Category</h3>
-              <p className="text-xs text-slate-400">Distribution of company survey topics</p>
-            </div>
-            <Badge variant="purple">Categories</Badge>
-          </div>
-          <div className="h-64 w-full">
-            {activeCategories.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-slate-500 text-xs">
-                <span>No active poll categories yet</span>
+        {/* Card 2: Poll Status Share Donut Chart */}
+        <Card className="p-6 relative flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                  <span>Poll Status Distribution</span>
+                </h3>
+                <p className="text-xs text-slate-400">Proportional share across lifecycle stages</p>
               </div>
-            ) : (
+              <span className="text-[11px] font-mono text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/20 font-bold">
+                {data.total_polls} Total Polls
+              </span>
+            </div>
+
+            <div className="relative h-68 w-full flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
+                  <defs>
+                    {pollStatusData.map((d) => (
+                      <linearGradient key={`pie-${d.gradId}`} id={`pie-${d.gradId}`} x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor={d.start} />
+                        <stop offset="100%" stopColor={d.end} />
+                      </linearGradient>
+                    ))}
+                  </defs>
                   <Pie
-                    data={activeCategories}
+                    data={pollStatusData}
                     dataKey="count"
                     nameKey="name"
                     cx="50%"
-                    cy="45%"
-                    innerRadius={45}
-                    outerRadius={75}
-                    paddingAngle={3}
-                    label={({ percent }: any) => (percent >= 0.08 ? `${(percent * 100).toFixed(0)}%` : '')}
-                    labelLine={false}
+                    cy="50%"
+                    innerRadius={68}
+                    outerRadius={95}
+                    paddingAngle={data.total_polls > 1 ? 4 : 0}
+                    cornerRadius={6}
+                    animationDuration={1000}
                   >
-                    {activeCategories.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    {pollStatusData.map((d, index) => (
+                      <Cell
+                        key={`cell-${index}`}
+                        fill={`url(#pie-${d.gradId})`}
+                        stroke="#090d16"
+                        strokeWidth={2}
+                      />
                     ))}
                   </Pie>
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
-                    formatter={(value: any, name: any) => {
-                      const total = activeCategories.reduce((acc, curr) => acc + (curr.count || 0), 0);
-                      const pct = total > 0 ? ((value / total) * 100).toFixed(1) : '0';
-                      return [`${value} polls (${pct}%)`, name];
-                    }}
-                  />
-                  <Legend
-                    verticalAlign="bottom"
-                    wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }}
-                    formatter={(value) => <span className="text-slate-300 font-medium">{value}</span>}
-                  />
+                  <Tooltip content={<CustomDashboardTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={20} />
                 </PieChart>
               </ResponsiveContainer>
-            )}
+
+              {/* Centerpiece Stat Hub */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
+                <div className="w-24 h-24 rounded-full bg-slate-950/90 border border-slate-800 shadow-2xl flex flex-col items-center justify-center backdrop-blur-md">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Polls</span>
+                  <span className="text-2xl font-black text-white font-mono leading-none my-0.5">{data.total_polls}</span>
+                  <span className="text-[10px] font-semibold text-emerald-400">{data.active_polls} Active</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Styled Legend Cards */}
+            <div className="grid grid-cols-2 gap-2 mt-2 pt-3 border-t border-slate-800/80">
+              {pollStatusData.map((d, index) => {
+                const total = data.total_polls || 1;
+                const pct = Math.round((d.count / total) * 100);
+                return (
+                  <div
+                    key={index}
+                    className="px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition-colors flex items-center justify-between gap-2"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+                        style={{ backgroundColor: d.color, boxShadow: `0 0 8px ${d.color}80` }}
+                      />
+                      <span className="text-xs text-slate-200 font-medium truncate">{d.name}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-mono font-bold text-white">{d.count}</span>
+                      <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md border ${d.badge}`}>
+                        {pct}%
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </Card>
       </div>
