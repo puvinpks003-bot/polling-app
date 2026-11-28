@@ -103,7 +103,8 @@ export function App() {
             >
               <Route index element={<AdminDashboard />} />
               <Route path="employees" element={<EmployeeManagement />} />
-              <Route path="departments" element={<DepartmentManagement />} />
+              {/* <Route path="departments" element={<DepartmentManagement />} /> -- Retained for future use */}
+              <Route path="departments" element={<Navigate to="/admin" replace />} />
               <Route path="polls" element={<PollManagement />} />
               <Route path="polls/create" element={<CreateEditPoll />} />
               <Route path="results" element={<PollResultsPage />} />
