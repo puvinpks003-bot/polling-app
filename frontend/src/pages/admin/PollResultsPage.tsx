@@ -7,12 +7,47 @@ import { Card, Badge, Button, Modal, Skeleton } from '../../components/ui';
 import {
   BarChart3, Award, Users, CheckCircle2,
   FileSpreadsheet, FileText, Loader2, ArrowLeft, Lock, Star, ChevronDown,
-  RotateCcw, Search, AlertCircle, Plus
+  RotateCcw, Search, AlertCircle, Plus, Sparkles, TrendingUp, Layers
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
+  PieChart, Pie, Cell, Legend, CartesianGrid
 } from 'recharts';
+
+// Extraordinary Designer Color Tokens & Gradients
+const GRADIENTS = [
+  { id: 'grad-blue', start: '#38bdf8', end: '#2563eb', text: 'text-sky-400', border: 'border-sky-500/30' },
+  { id: 'grad-emerald', start: '#34d399', end: '#059669', text: 'text-emerald-400', border: 'border-emerald-500/30' },
+  { id: 'grad-purple', start: '#c084fc', end: '#7c3aed', text: 'text-purple-400', border: 'border-purple-500/30' },
+  { id: 'grad-amber', start: '#fbbf24', end: '#d97706', text: 'text-amber-400', border: 'border-amber-500/30' },
+  { id: 'grad-rose', start: '#fb7185', end: '#e11d48', text: 'text-rose-400', border: 'border-rose-500/30' },
+  { id: 'grad-cyan', start: '#22d3ee', end: '#0891b2', text: 'text-cyan-400', border: 'border-cyan-500/30' },
+  { id: 'grad-indigo', start: '#818cf8', end: '#4f46e5', text: 'text-indigo-400', border: 'border-indigo-500/30' },
+];
+
+const CustomChartTooltip = ({ active, payload }: any) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    const color = payload[0].color || payload[0].fill;
+    return (
+      <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/80 shadow-2xl rounded-xl p-3.5 min-w-[190px] text-xs">
+        <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-slate-800">
+          <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: color || '#38bdf8' }} />
+          <span className="font-bold text-white text-xs truncate max-w-[170px]">{data.text}</span>
+        </div>
+        <div className="flex items-center justify-between text-slate-300 py-0.5">
+          <span className="text-slate-400">Total Ballots:</span>
+          <span className="font-mono font-bold text-white text-sm">{data.vote_count}</span>
+        </div>
+        <div className="flex items-center justify-between text-slate-300 py-0.5">
+          <span className="text-slate-400">Share Ratio:</span>
+          <span className="font-mono font-bold text-sky-400 text-sm">{data.percentage}%</span>
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
 
 export const PollResultsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -32,6 +67,7 @@ export const PollResultsPage: React.FC = () => {
   const [resetErrorMsg, setResetErrorMsg] = useState<string | null>(null);
   const [voterSearch, setVoterSearch] = useState('');
   const [exportingFormat, setExportingFormat] = useState<string | null>(null);
+  const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('horizontal');
 
   const handleExport = async (format: 'excel' | 'pdf') => {
     if (!selectedPollId) return;
@@ -111,6 +147,8 @@ export const PollResultsPage: React.FC = () => {
       setResetLoading(false);
     }
   };
+
+  const totalVotes = results?.options?.reduce((sum, o) => sum + o.vote_count, 0) || 0;
 
   const filteredVoters = (results?.voters || []).filter(v => {
     const q = voterSearch.toLowerCase();
@@ -271,98 +309,293 @@ export const PollResultsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Winner Banner if available */}
+            {/* Winner Spotlight Banner */}
             {results.winner && results.winner.vote_count > 0 && (
-              <div className="mt-5 p-3.5 bg-blue-500/10 border border-blue-500/20 rounded-xl flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-500/20 rounded-lg text-blue-400">
-                    <Award className="w-5 h-5" />
+              <div className="mt-5 p-4 sm:p-5 bg-gradient-to-r from-blue-950/60 via-slate-900/90 to-purple-950/40 border border-blue-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl shadow-blue-950/30">
+                <div className="flex items-center gap-4">
+                  <div className="relative shrink-0">
+                    <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/25">
+                      <Award className="w-7 h-7 stroke-[2.2]" />
+                    </div>
+                    <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-400 shadow-sm"></span>
+                    </span>
                   </div>
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400">Winning Choice</span>
-                    <h4 className="text-sm font-bold text-white">{results.winner.text}</h4>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-400/15 px-2.5 py-0.5 rounded-full border border-amber-400/30 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3 text-amber-400" />
+                        <span>Winning Choice</span>
+                      </span>
+                      <span className="text-xs text-slate-400 font-medium">Leading with {results.winner.percentage}% ballot share</span>
+                    </div>
+                    <h3 className="text-lg sm:text-xl font-black text-white mt-1 tracking-tight">{results.winner.text}</h3>
                   </div>
                 </div>
-                <div className="text-right">
-                  <span className="text-sm font-mono font-bold text-blue-400">{results.winner.vote_count} votes</span>
-                  <span className="text-xs text-slate-400 ml-1.5">({results.winner.percentage}%)</span>
+
+                <div className="flex items-center gap-3 self-start sm:self-auto">
+                  <div className="px-4 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-center">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Ballots</span>
+                    <span className="text-xl font-mono font-black text-emerald-400">{results.winner.vote_count}</span>
+                  </div>
+                  <div className="px-4 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-center">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Share</span>
+                    <span className="text-xl font-mono font-black text-blue-400">{results.winner.percentage}%</span>
+                  </div>
                 </div>
               </div>
             )}
           </Card>
 
-          {/* Charts Row */}
+          {/* Extraordinary Designer Charts Row */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Options Bar Chart */}
-            <Card className="p-6">
-              <h3 className="text-base font-bold text-white mb-4">Option Vote Counts</h3>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={results.options} layout="vertical" margin={{ left: 20 }}>
-                    <XAxis type="number" stroke="#64748b" fontSize={12} />
-                    <YAxis dataKey="text" type="category" stroke="#94a3b8" fontSize={11} width={120} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
-                    />
-                    <Bar dataKey="vote_count" fill="#3b82f6" radius={[0, 4, 4, 0]} name="Votes" />
-                  </BarChart>
-                </ResponsiveContainer>
+            <Card className="p-6 relative overflow-hidden flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <BarChart3 className="w-4 h-4 text-blue-400" />
+                      <span>Option Vote Counts</span>
+                    </h3>
+                    <p className="text-xs text-slate-400">Total votes recorded per selectable ballot option</p>
+                  </div>
+                  {/* Horizontal / Vertical Switcher */}
+                  <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px]">
+                    <button
+                      onClick={() => setChartLayout('horizontal')}
+                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                        chartLayout === 'horizontal' ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Horizontal
+                    </button>
+                    <button
+                      onClick={() => setChartLayout('vertical')}
+                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                        chartLayout === 'vertical' ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Vertical
+                    </button>
+                  </div>
+                </div>
+
+                <div className="h-68 w-full mt-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    {chartLayout === 'horizontal' ? (
+                      <BarChart data={results.options} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
+                        <defs>
+                          {GRADIENTS.map((g) => (
+                            <linearGradient key={g.id} id={g.id} x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stopColor={g.start} stopOpacity={0.95} />
+                              <stop offset="100%" stopColor={g.end} stopOpacity={1} />
+                            </linearGradient>
+                          ))}
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
+                        <XAxis type="number" stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
+                        <YAxis dataKey="text" type="category" stroke="#94a3b8" fontSize={11} width={110} tickLine={false} tick={{ fill: '#cbd5e1' }} />
+                        <Tooltip content={<CustomChartTooltip />} />
+                        <Bar dataKey="vote_count" radius={[0, 8, 8, 0]} barSize={22} animationDuration={1000}>
+                          {results.options.map((_, index) => (
+                            <Cell key={`bar-${index}`} fill={`url(#${GRADIENTS[index % GRADIENTS.length].id})`} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    ) : (
+                      <BarChart data={results.options} layout="horizontal" margin={{ left: -10, right: 10, top: 20, bottom: 25 }}>
+                        <defs>
+                          {GRADIENTS.map((g) => (
+                            <linearGradient key={`vert-${g.id}`} id={`vert-${g.id}`} x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor={g.start} stopOpacity={1} />
+                              <stop offset="100%" stopColor={g.end} stopOpacity={0.85} />
+                            </linearGradient>
+                          ))}
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+                        <XAxis dataKey="text" stroke="#94a3b8" fontSize={11} tickLine={false} tick={{ fill: '#cbd5e1' }} />
+                        <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
+                        <Tooltip content={<CustomChartTooltip />} />
+                        <Bar dataKey="vote_count" radius={[8, 8, 0, 0]} barSize={32} animationDuration={1000}>
+                          {results.options.map((_, index) => (
+                            <Cell key={`vert-bar-${index}`} fill={`url(#vert-${GRADIENTS[index % GRADIENTS.length].id})`} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* Quick Summary Pill Bar */}
+              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-3 border-t border-slate-800/80 mt-2">
+                <span>Total Recorded: <strong className="text-white font-mono">{totalVotes}</strong></span>
+                <span>Active Choices: <strong className="text-blue-400 font-mono">{results.options.length}</strong></span>
               </div>
             </Card>
 
-            {/* Options Pie / Donut Chart */}
-            <Card className="p-6">
-              <h3 className="text-base font-bold text-white mb-4">Vote Percentage Distribution</h3>
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={results.options}
-                      dataKey="vote_count"
-                      nameKey="text"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={80}
-                      paddingAngle={3}
-                      label={({ percent }: any) => (percent >= 0.05 ? `${(percent * 100).toFixed(0)}%` : '')}
-                    >
-                      {results.options.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }}
-                    />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
+            {/* Options Donut Chart with Centerpiece Stat Hub */}
+            <Card className="p-6 relative flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <h3 className="text-base font-bold text-white flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-purple-400" />
+                      <span>Vote Percentage Distribution</span>
+                    </h3>
+                    <p className="text-xs text-slate-400">Relative ballot share percentage per candidate</p>
+                  </div>
+                  <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold">
+                    {results.participation_rate}% Turnout
+                  </span>
+                </div>
+
+                <div className="relative h-64 w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <defs>
+                        {GRADIENTS.map((g) => (
+                          <linearGradient key={`pie-${g.id}`} id={`pie-${g.id}`} x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor={g.start} />
+                            <stop offset="100%" stopColor={g.end} />
+                          </linearGradient>
+                        ))}
+                      </defs>
+                      <Pie
+                        data={results.options}
+                        dataKey="vote_count"
+                        nameKey="text"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={68}
+                        outerRadius={95}
+                        paddingAngle={4}
+                        cornerRadius={6}
+                        animationDuration={1200}
+                      >
+                        {results.options.map((_, index) => (
+                          <Cell
+                            key={`pie-cell-${index}`}
+                            fill={`url(#pie-${GRADIENTS[index % GRADIENTS.length].id})`}
+                            stroke="#090d16"
+                            strokeWidth={3}
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<CustomChartTooltip />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  {/* Centerpiece Stat Hub */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                    <div className="w-24 h-24 rounded-full bg-slate-950/90 border border-slate-800 shadow-2xl flex flex-col items-center justify-center backdrop-blur-md">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Votes</span>
+                      <span className="text-2xl font-black text-white font-mono leading-none my-0.5">{totalVotes}</span>
+                      <span className="text-[10px] font-semibold text-emerald-400">{results.participation_rate}% Cast</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Extraordinary Styled Legend Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 pt-3 border-t border-slate-800/80">
+                  {results.options.map((opt, index) => {
+                    const grad = GRADIENTS[index % GRADIENTS.length];
+                    return (
+                      <div
+                        key={opt.id}
+                        className="px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700/80 transition-colors flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+                            style={{ backgroundColor: grad.start, boxShadow: `0 0 8px ${grad.start}80` }}
+                          />
+                          <span className="text-xs text-slate-200 font-medium truncate" title={opt.text}>
+                            {opt.text}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs font-mono font-bold text-white">{opt.vote_count}</span>
+                          <span className={`text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-slate-900 border ${grad.border} ${grad.text}`}>
+                            {opt.percentage}%
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </Card>
           </div>
 
-          {/* Option Wise Breakdown Table */}
+          {/* Option Wise Breakdown with Gradient Progress Bars & Badges */}
           <Card className="p-6">
-            <h3 className="text-base font-bold text-white mb-4">Detailed Options Breakdown</h3>
-            <div className="space-y-4">
-              {results.options.map((opt, idx) => (
-                <div key={opt.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-slate-200">
-                      {idx + 1}. {opt.text}
-                    </span>
-                    <span className="font-mono text-xs text-blue-400 font-bold">
-                      {opt.vote_count} votes ({opt.percentage}%)
-                    </span>
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-base font-bold text-white">Detailed Options Breakdown</h3>
+                <p className="text-xs text-slate-400">Visual share and voter count progression for each candidate option</p>
+              </div>
+              <div className="px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs text-blue-400 font-mono font-semibold">
+                {results.options.length} Ballot Options
+              </div>
+            </div>
+
+            <div className="space-y-3.5">
+              {results.options.map((opt, idx) => {
+                const grad = GRADIENTS[idx % GRADIENTS.length];
+                const isLeader = results.winner && results.winner.id === opt.id && opt.vote_count > 0;
+                return (
+                  <div
+                    key={opt.id}
+                    className="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800/70 hover:border-slate-700 transition-colors space-y-2"
+                  >
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center font-mono ${
+                            idx === 0 && opt.vote_count > 0
+                              ? 'bg-amber-400/20 text-amber-300 border border-amber-400/40'
+                              : idx === 1 && opt.vote_count > 0
+                              ? 'bg-slate-300/20 text-slate-200 border border-slate-300/40'
+                              : idx === 2 && opt.vote_count > 0
+                              ? 'bg-amber-700/20 text-amber-500 border border-amber-700/40'
+                              : 'bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          #{idx + 1}
+                        </span>
+                        <span className="font-bold text-white truncate">{opt.text}</span>
+                        {isLeader && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/10 text-amber-400 border border-amber-400/20">
+                            Leading
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-xs text-slate-300">
+                          <strong className="text-white font-bold">{opt.vote_count}</strong> {opt.vote_count === 1 ? 'vote' : 'votes'}
+                        </span>
+                        <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-slate-900 border ${grad.border} ${grad.text}`}>
+                          {opt.percentage}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="w-full bg-slate-900 rounded-full h-3 overflow-hidden border border-slate-800/80 p-0.5">
+                      <div
+                        className="h-full rounded-full transition-all duration-700 shadow-sm"
+                        style={{
+                          width: `${Math.max(opt.percentage, opt.vote_count > 0 ? 3 : 0)}%`,
+                          background: `linear-gradient(90deg, ${grad.start}, ${grad.end})`,
+                          boxShadow: `0 0 10px ${grad.start}40`,
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800">
-                    <div
-                      className="bg-blue-600 h-2.5 rounded-full transition-all duration-500"
-                      style={{ width: `${opt.percentage}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Card>
 

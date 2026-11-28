@@ -54,16 +54,42 @@ export const AnalyticsPage: React.FC = () => {
 
       {/* Participation by Department */}
       <Card className="p-6">
-        <h3 className="text-base font-bold text-white mb-2">Department Participation Rates</h3>
-        <p className="text-xs text-slate-400 mb-4">Total ballots submitted per registered organizational unit</p>
-        <div className="h-72 w-full">
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-blue-400" />
+              <span>Department Participation Rates</span>
+            </h3>
+            <p className="text-xs text-slate-400">Total ballots submitted per registered organizational unit</p>
+          </div>
+          <span className="text-xs font-mono font-bold text-blue-400 bg-blue-500/10 px-2.5 py-1 rounded-lg border border-blue-500/20">
+            {data.department_analytics?.length || 0} Departments
+          </span>
+        </div>
+
+        <div className="h-72 w-full mt-4">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data.department_analytics}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-              <XAxis dataKey="name" stroke="#64748b" fontSize={11} />
-              <YAxis stroke="#64748b" fontSize={12} />
-              <Tooltip contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', color: '#fff' }} />
-              <Bar dataKey="vote_count" fill="#3b82f6" name="Total Votes" radius={[4, 4, 0, 0]} />
+            <BarChart data={data.department_analytics} margin={{ top: 10, right: 10, left: -15, bottom: 20 }}>
+              <defs>
+                <linearGradient id="deptBarGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.95} />
+                  <stop offset="100%" stopColor="#2563eb" stopOpacity={0.8} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+              <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} tick={{ fill: '#cbd5e1' }} />
+              <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#0f172a',
+                  borderColor: '#334155',
+                  borderRadius: '12px',
+                  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+                  color: '#fff',
+                  fontSize: '12px',
+                }}
+              />
+              <Bar dataKey="vote_count" fill="url(#deptBarGrad)" name="Total Votes" radius={[8, 8, 0, 0]} barSize={36} animationDuration={1000} />
             </BarChart>
           </ResponsiveContainer>
         </div>
