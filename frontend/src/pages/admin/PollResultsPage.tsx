@@ -67,7 +67,7 @@ export const PollResultsPage: React.FC = () => {
   const [resetErrorMsg, setResetErrorMsg] = useState<string | null>(null);
   const [voterSearch, setVoterSearch] = useState('');
   const [exportingFormat, setExportingFormat] = useState<string | null>(null);
-  const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('horizontal');
+  const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('vertical');
 
   const handleExport = async (format: 'excel' | 'pdf') => {
     if (!selectedPollId) return;
@@ -361,16 +361,8 @@ export const PollResultsPage: React.FC = () => {
                     </h3>
                     <p className="text-xs text-slate-400">Total votes recorded per selectable ballot option</p>
                   </div>
-                  {/* Horizontal / Vertical Switcher */}
+                  {/* Vertical / Horizontal Switcher */}
                   <div className="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px]">
-                    <button
-                      onClick={() => setChartLayout('horizontal')}
-                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                        chartLayout === 'horizontal' ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      Horizontal
-                    </button>
                     <button
                       onClick={() => setChartLayout('vertical')}
                       className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
@@ -378,6 +370,14 @@ export const PollResultsPage: React.FC = () => {
                       }`}
                     >
                       Vertical
+                    </button>
+                    <button
+                      onClick={() => setChartLayout('horizontal')}
+                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                        chartLayout === 'horizontal' ? 'bg-blue-600 text-white font-semibold shadow-sm' : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      Horizontal
                     </button>
                   </div>
                 </div>
