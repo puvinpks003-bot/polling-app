@@ -47,10 +47,10 @@ export const AdminDashboard: React.FC = () => {
   ];
 
   const pollStats = [
-    { label: 'Active Polls', value: data.active_polls, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/polls' },
-    { label: 'Scheduled Polls', value: data.scheduled_polls ?? 0, icon: Clock, color: 'text-sky-400', bg: 'bg-sky-500/10', path: '/admin/polls' },
-    { label: 'Draft Polls', value: data.draft_polls, icon: FileEdit, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/admin/polls' },
-    { label: 'Closed Polls', value: data.closed_polls, icon: BarChart2, color: 'text-amber-400', bg: 'bg-amber-500/10', path: '/admin/polls' },
+    { label: 'Active Polls', value: data.active_polls, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/results' },
+    { label: 'Scheduled Polls', value: data.scheduled_polls ?? 0, icon: Clock, color: 'text-sky-400', bg: 'bg-sky-500/10', path: '/admin/results' },
+    { label: 'Draft Polls', value: data.draft_polls, icon: FileEdit, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/admin/results' },
+    { label: 'Closed Polls', value: data.closed_polls, icon: BarChart2, color: 'text-amber-400', bg: 'bg-amber-500/10', path: '/admin/results' },
   ];
 
   const pollStatusData = [
@@ -313,8 +313,8 @@ export const AdminDashboard: React.FC = () => {
             <h3 className="text-base font-bold text-white">Recent Polls</h3>
             <p className="text-xs text-slate-400">Overview of recent polling activity</p>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/admin/polls')} className="gap-1">
-            <span>View All</span>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/admin/results')} className="gap-1">
+            <span>View Results</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Button>
         </div>

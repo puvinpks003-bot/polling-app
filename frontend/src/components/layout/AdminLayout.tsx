@@ -24,7 +24,7 @@ export const AdminLayout: React.FC = () => {
     { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
     { name: 'Employee Management', path: '/admin/employees', icon: Users },
     // { name: 'Department Management', path: '/admin/departments', icon: Building2 }, // Retained for future use
-    { name: 'Poll Management', path: '/admin/polls', icon: Vote },
+    // { name: 'Poll Management', path: '/admin/polls', icon: Vote }, // Hidden per user request
     { name: 'Create Poll', path: '/admin/polls/create', icon: PlusCircle },
     { name: 'Voting Results', path: '/admin/results', icon: BarChart3 },
     { name: 'Analytics', path: '/admin/analytics', icon: LineChart },

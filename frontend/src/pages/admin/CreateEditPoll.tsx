@@ -91,7 +91,7 @@ export const CreateEditPoll: React.FC = () => {
       if (publishDirectly) {
         await pollApi.publish(poll.id);
       }
-      navigate('/admin/polls');
+      navigate('/admin');
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to create poll. Please check fields.');
     } finally {
@@ -104,11 +104,11 @@ export const CreateEditPoll: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <button
-          onClick={() => navigate('/admin/polls')}
+          onClick={() => navigate('/admin')}
           className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to Poll Management</span>
+          <span>Back to Dashboard</span>
         </button>
       </div>
 
@@ -244,7 +244,7 @@ export const CreateEditPoll: React.FC = () => {
           <Button
             type="button"
             variant="outline"
-            onClick={() => navigate('/admin/polls')}
+            onClick={() => navigate('/admin')}
           >
             Cancel
           </Button>
