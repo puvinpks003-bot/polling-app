@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { analyticsApi } from '../../lib/api';
 import { DashboardAnalytics } from '../../types';
-import { Card, Badge, Button, Skeleton } from '../../components/ui';
+import { Card, Badge, Button, Skeleton, Pagination } from '../../components/ui';
 import {
   Users, UserCheck, Vote, CheckCircle2, XCircle,
   BarChart2, PlusCircle, FileSpreadsheet,
@@ -17,6 +17,8 @@ export const AdminDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [data, setData] = useState<DashboardAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recentPollPage, setRecentPollPage] = useState(1);
+  const RECENT_PAGE_SIZE = 10;
 
   useEffect(() => {
     analyticsApi.getDashboard()
@@ -381,48 +383,60 @@ export const AdminDashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {(data.recent_polls || []).map((poll) => (
-                <tr key={poll.id} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="px-4 py-3.5 font-medium text-white max-w-xs truncate">
-                    {poll.title}
-                  </td>
-                  <td className="px-4 py-3.5 capitalize text-xs text-slate-400">
-                    {poll.voting_type.replace('_', ' ')}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <Badge
-                      variant={
-                        poll.status === 'active'
-                          ? 'emerald'
-                          : poll.status === 'scheduled'
-                          ? 'blue'
-                          : poll.status === 'closed'
-                          ? 'amber'
-                          : 'slate'
-                      }
-                    >
-                      {poll.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3.5 font-mono text-xs">
-                    {poll.total_votes || 0}
-                  </td>
-                  <td className="px-4 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className="bg-blue-500 h-1.5 rounded-full"
-                          style={{ width: `${poll.participation_rate || 0}%` }}
-                        />
+              {(() => {
+                const recentPolls = data?.recent_polls || [];
+                const paginated = recentPolls.slice((recentPollPage - 1) * RECENT_PAGE_SIZE, recentPollPage * RECENT_PAGE_SIZE);
+                return paginated.map((poll) => (
+                  <tr key={poll.id} className="hover:bg-slate-800/40 transition-colors">
+                    <td className="px-4 py-3.5 font-medium text-white max-w-xs truncate">
+                      {poll.title}
+                    </td>
+                    <td className="px-4 py-3.5 capitalize text-xs text-slate-400">
+                      {poll.voting_type.replace('_', ' ')}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Badge
+                        variant={
+                          poll.status === 'active'
+                            ? 'emerald'
+                            : poll.status === 'scheduled'
+                            ? 'blue'
+                            : poll.status === 'closed'
+                            ? 'amber'
+                            : 'slate'
+                        }
+                      >
+                        {poll.status}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-xs">
+                      {poll.total_votes || 0}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                          <div
+                            className="bg-blue-500 h-1.5 rounded-full"
+                            style={{ width: `${poll.participation_rate || 0}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-mono">{poll.participation_rate || 0}%</span>
                       </div>
-                      <span className="text-xs font-mono">{poll.participation_rate || 0}%</span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                ));
+              })()}
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={recentPollPage}
+          totalItems={(data?.recent_polls || []).length}
+          pageSize={RECENT_PAGE_SIZE}
+          onPageChange={setRecentPollPage}
+          itemLabel="polls"
+        />
       </Card>
     </div>
   );

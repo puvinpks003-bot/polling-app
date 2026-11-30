@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { pollApi } from '../../lib/api';
 import { Poll } from '../../types';
-import { Card, Badge, Button, Modal, Skeleton, cn } from '../../components/ui';
+import { Card, Badge, Button, Modal, Skeleton, Pagination, cn } from '../../components/ui';
 import {
   ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
   RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock
@@ -338,6 +338,30 @@ export const PollStatusPage: React.FC = () => {
     );
   });
 
+  // Pagination State (10 records per page)
+  const [pollPage, setPollPage] = useState(1);
+  const POLL_PAGE_SIZE = 10;
+  const [voterPage, setVoterPage] = useState(1);
+  const VOTER_PAGE_SIZE = 10;
+
+  useEffect(() => {
+    setPollPage(1);
+  }, [activeTab, searchQuery]);
+
+  useEffect(() => {
+    setVoterPage(1);
+  }, [voterSearch, isResubmitModalOpen]);
+
+  const paginatedPolls = filteredPolls.slice(
+    (pollPage - 1) * POLL_PAGE_SIZE,
+    pollPage * POLL_PAGE_SIZE
+  );
+
+  const paginatedVoters = filteredVoters.slice(
+    (voterPage - 1) * VOTER_PAGE_SIZE,
+    voterPage * VOTER_PAGE_SIZE
+  );
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -482,7 +506,8 @@ export const PollStatusPage: React.FC = () => {
             <p className="text-[11px] text-slate-500 mt-1">There are currently no polls matching this filter.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
+          <>
+            <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
             <table className="w-full text-left text-xs text-slate-300">
               <thead className="uppercase bg-slate-950/90 text-slate-400 border-b border-slate-800 text-[11px] font-semibold tracking-wider">
                 <tr>
@@ -496,7 +521,7 @@ export const PollStatusPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 bg-slate-900/30">
-                {filteredPolls.map((poll) => {
+                {paginatedPolls.map((poll) => {
                   const status = poll.status;
                   return (
                     <tr key={poll.id} className="hover:bg-slate-800/40 transition-colors group">
@@ -741,6 +766,16 @@ export const PollStatusPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+            {/* 10 Records Pagination */}
+            <Pagination
+              currentPage={pollPage}
+              totalItems={filteredPolls.length}
+              pageSize={POLL_PAGE_SIZE}
+              onPageChange={setPollPage}
+              itemLabel="polls"
+            />
+          </>
         )}
       </Card>
 
@@ -993,7 +1028,8 @@ export const PollStatusPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/50">
+            <>
+              <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/50">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[10px] font-semibold sticky top-0">
                   <tr>
@@ -1005,7 +1041,7 @@ export const PollStatusPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
-                  {filteredVoters.map((voter: any) => (
+                  {paginatedVoters.map((voter: any) => (
                     <tr key={voter.employee_pk} className="hover:bg-slate-900/60 transition-colors">
                       <td className="px-4 py-2.5 font-mono text-blue-400 whitespace-nowrap">
                         <span className="bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded">
@@ -1047,6 +1083,15 @@ export const PollStatusPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+              <Pagination
+                currentPage={voterPage}
+                totalItems={filteredVoters.length}
+                pageSize={VOTER_PAGE_SIZE}
+                onPageChange={setVoterPage}
+                itemLabel="voters"
+              />
+            </>
           )}
 
           <div className="pt-2 flex justify-end border-t border-slate-800">

@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { auditLogApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { AuditLog } from '../../types';
-import { Card, Badge, Skeleton } from '../../components/ui';
+import { Card, Badge, Skeleton, Pagination } from '../../components/ui';
 import { Settings as SettingsIcon, ShieldCheck, Database, Lock, Clock } from 'lucide-react';
 
 export const SettingsPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [logPage, setLogPage] = useState(1);
+  const LOG_PAGE_SIZE = 10;
 
   useEffect(() => {
     auditLogApi.list()
@@ -71,7 +73,8 @@ export const SettingsPage: React.FC = () => {
         ) : logs.length === 0 ? (
           <p className="text-xs text-slate-500 py-6 text-center">No audit logs recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
               <thead className="uppercase bg-slate-950/80 text-slate-400 border-b border-slate-800">
                 <tr>
@@ -83,7 +86,9 @@ export const SettingsPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {logs.slice(0, 20).map((log) => (
+                {logs
+                  .slice((logPage - 1) * LOG_PAGE_SIZE, logPage * LOG_PAGE_SIZE)
+                  .map((log) => (
                   <tr key={log.id} className="hover:bg-slate-800/30">
                     <td className="px-4 py-3 font-mono text-slate-400 whitespace-nowrap">
                       {formatIndiaDateTime(log.timestamp, true)}
@@ -107,7 +112,16 @@ export const SettingsPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        )}
+
+          <Pagination
+            currentPage={logPage}
+            totalItems={logs.length}
+            pageSize={LOG_PAGE_SIZE}
+            onPageChange={setLogPage}
+            itemLabel="logs"
+          />
+        </>
+      )}
       </Card>
     </div>
   );

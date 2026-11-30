@@ -163,4 +163,6 @@ export { CategoryCombobox } from './CategoryCombobox';
 export { DepartmentCombobox } from './DepartmentCombobox';
 export { ConfirmModal } from './ConfirmModal';
 export type { ConfirmModalProps } from './ConfirmModal';
+export { Pagination } from './Pagination';
+export type { PaginationProps } from './Pagination';
 

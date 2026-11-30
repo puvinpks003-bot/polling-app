@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { employeeApi, departmentApi } from '../../lib/api';
 import { formatIndiaDate, getKolkataDateInputString } from '../../lib/date';
 import { Employee, Department } from '../../types';
-import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal } from '../../components/ui';
+import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal, Pagination } from '../../components/ui';
 import {
   Users, UserPlus, FileSpreadsheet, Upload, Download,
   Search, Filter, CheckCircle2, XCircle, Edit, Trash2,
@@ -16,6 +16,12 @@ export const EmployeeManagement: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const [employeePage, setEmployeePage] = useState(1);
+  const EMPLOYEE_PAGE_SIZE = 10;
+
+  useEffect(() => {
+    setEmployeePage(1);
+  }, [search, selectedDept, selectedStatus]);
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -316,7 +322,8 @@ export const EmployeeManagement: React.FC = () => {
             <p className="text-xs text-slate-500 mt-1">Add your first employee to get started with polling.</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-300">
               <thead className="text-xs uppercase bg-slate-950/80 text-slate-400 border-b border-slate-800">
                 <tr>
@@ -328,7 +335,9 @@ export const EmployeeManagement: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {employees.map((emp) => (
+                {employees
+                  .slice((employeePage - 1) * EMPLOYEE_PAGE_SIZE, employeePage * EMPLOYEE_PAGE_SIZE)
+                  .map((emp) => (
                   <tr key={emp.id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="px-5 py-3.5 font-mono text-xs font-semibold text-blue-400">
                       {emp.employee_id}
@@ -383,7 +392,18 @@ export const EmployeeManagement: React.FC = () => {
               </tbody>
             </table>
           </div>
-        )}
+
+          <div className="px-5 pb-3">
+            <Pagination
+              currentPage={employeePage}
+              totalItems={employees.length}
+              pageSize={EMPLOYEE_PAGE_SIZE}
+              onPageChange={setEmployeePage}
+              itemLabel="employees"
+            />
+          </div>
+        </>
+      )}
       </Card>
 
       {/* Add / Edit Employee Modal */}

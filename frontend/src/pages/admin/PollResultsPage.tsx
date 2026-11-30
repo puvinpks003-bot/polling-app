@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { pollApi, analyticsApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Poll, PollResults } from '../../types';
-import { Card, Badge, Button, Modal, Skeleton } from '../../components/ui';
+import { Card, Badge, Button, Modal, Skeleton, Pagination } from '../../components/ui';
 import {
   BarChart3, Award, Users, CheckCircle2,
   FileSpreadsheet, FileText, Loader2, ArrowLeft, Lock, Star, ChevronDown,
@@ -161,6 +161,19 @@ export const PollResultsPage: React.FC = () => {
       v.selections.some(s => s.toLowerCase().includes(q))
     );
   });
+
+  // Pagination State (10 records per page)
+  const [voterPage, setVoterPage] = useState(1);
+  const VOTER_PAGE_SIZE = 10;
+
+  useEffect(() => {
+    setVoterPage(1);
+  }, [voterSearch, selectedPollId]);
+
+  const paginatedVoters = filteredVoters.slice(
+    (voterPage - 1) * VOTER_PAGE_SIZE,
+    voterPage * VOTER_PAGE_SIZE
+  );
 
   return (
     <div className="space-y-6">
@@ -679,7 +692,8 @@ export const PollResultsPage: React.FC = () => {
                 No individual voter records found for this poll.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-800/80 shadow-inner bg-slate-950/40">
+              <>
+                <div className="overflow-x-auto rounded-xl border border-slate-800/80 shadow-inner bg-slate-950/40">
                 <table className="w-full text-left text-xs text-slate-300">
                   <thead className="uppercase bg-slate-950 text-slate-400 border-b border-slate-800/90 text-[11px] font-semibold tracking-wider">
                     <tr>
@@ -691,7 +705,7 @@ export const PollResultsPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 bg-slate-900/40">
-                    {filteredVoters.map((voter) => (
+                    {paginatedVoters.map((voter) => (
                       <tr key={voter.employee_pk} className="hover:bg-slate-800/40 transition-colors group">
                         {/* Employee ID */}
                         <td className="px-5 py-3.5 font-mono text-xs">
@@ -789,6 +803,16 @@ export const PollResultsPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+
+                {/* 10 Records Pagination */}
+                <Pagination
+                  currentPage={voterPage}
+                  totalItems={filteredVoters.length}
+                  pageSize={VOTER_PAGE_SIZE}
+                  onPageChange={setVoterPage}
+                  itemLabel="voters"
+                />
+              </>
             )}
           </Card>
 
