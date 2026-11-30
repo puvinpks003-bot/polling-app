@@ -367,73 +367,50 @@ export const PollStatusPage: React.FC = () => {
             <p className="text-xs text-slate-400 mt-1">{getStatusSubtitle()}</p>
           </div>
 
-          {/* Right Controls: Tabs + Search */}
+          {/* Right Controls: Filter Tabs (only when viewing All Polls) + Search */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* Tab pill group */}
-            <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
-              <button
-                onClick={() => handleTabChange('all')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'all'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                All ({counts.all})
-              </button>
-              <button
-                onClick={() => handleTabChange('active')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'active'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Active ({counts.active})
-              </button>
-              <button
-                onClick={() => handleTabChange('scheduled')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'scheduled'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Scheduled ({counts.scheduled})
-              </button>
-              <button
-                onClick={() => handleTabChange('draft')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'draft'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Draft ({counts.draft})
-              </button>
-              <button
-                onClick={() => handleTabChange('closed')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'closed'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Closed ({counts.closed})
-              </button>
-            </div>
+            {/* Show Tab pill group ONLY when viewing All Polls (hidden for specific poll types) */}
+            {activeTab === 'all' && (
+              <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+                <button
+                  onClick={() => handleTabChange('all')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer bg-blue-600 text-white shadow-sm"
+                >
+                  All ({counts.all})
+                </button>
+                <button
+                  onClick={() => handleTabChange('active')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Active ({counts.active})
+                </button>
+                <button
+                  onClick={() => handleTabChange('scheduled')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Scheduled ({counts.scheduled})
+                </button>
+                <button
+                  onClick={() => handleTabChange('draft')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Draft ({counts.draft})
+                </button>
+                <button
+                  onClick={() => handleTabChange('closed')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Closed ({counts.closed})
+                </button>
+              </div>
+            )}
 
             {/* Search Box */}
-            <div className="relative w-full sm:w-56">
+            <div className="relative w-full sm:w-64">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
-                placeholder="Search polls..."
+                placeholder={`Search ${activeTab !== 'all' ? activeTab : ''} polls...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
