@@ -400,43 +400,66 @@ export const PollStatusPage: React.FC = () => {
             <p className="text-xs text-slate-400 mt-1">{getStatusSubtitle()}</p>
           </div>
 
-          {/* Right Controls: Filter Tabs (only when viewing All Polls) + Search */}
+          {/* Right Controls: Filter Tabs + Search */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* Show Tab pill group ONLY when viewing All Polls (hidden for specific poll types) */}
-            {activeTab === 'all' && (
-              <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
-                <button
-                  onClick={() => handleTabChange('all')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer bg-blue-600 text-white shadow-sm"
-                >
-                  All ({counts.all})
-                </button>
-                <button
-                  onClick={() => handleTabChange('active')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Active ({counts.active})
-                </button>
-                <button
-                  onClick={() => handleTabChange('scheduled')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Scheduled ({counts.scheduled})
-                </button>
-                <button
-                  onClick={() => handleTabChange('draft')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Draft ({counts.draft})
-                </button>
-                <button
-                  onClick={() => handleTabChange('closed')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Closed ({counts.closed})
-                </button>
-              </div>
-            )}
+            {/* Filter Tabs - always visible across all views */}
+            <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+              <button
+                onClick={() => handleTabChange('all')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'all'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                All ({counts.all})
+              </button>
+              <button
+                onClick={() => handleTabChange('active')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'active'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Active ({counts.active})
+              </button>
+              <button
+                onClick={() => handleTabChange('scheduled')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'scheduled'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Scheduled ({counts.scheduled})
+              </button>
+              <button
+                onClick={() => handleTabChange('draft')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'draft'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Draft ({counts.draft})
+              </button>
+              <button
+                onClick={() => handleTabChange('closed')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'closed'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Closed ({counts.closed})
+              </button>
+            </div>
 
             {/* Search Box */}
             <div className="relative w-full sm:w-64">
@@ -466,9 +489,7 @@ export const PollStatusPage: React.FC = () => {
                   <th className="px-5 py-3.5">POLL TITLE</th>
                   <th className="px-5 py-3.5">TYPE</th>
                   <th className="px-5 py-3.5">STATUS</th>
-                  {(activeTab === 'active' || activeTab === 'all' || activeTab === 'closed') && (
-                    <th className="px-5 py-3.5">ENDED AT</th>
-                  )}
+                  <th className="px-5 py-3.5">ENDED AT</th>
                   <th className="px-5 py-3.5">VOTES</th>
                   <th className="px-5 py-3.5">PARTICIPATION</th>
                   <th className="px-5 py-3.5 text-right">ACTIONS</th>
@@ -521,44 +542,46 @@ export const PollStatusPage: React.FC = () => {
                       </td>
 
                       {/* ENDED AT Column with live ticking countdown */}
-                      {(activeTab === 'active' || activeTab === 'all' || activeTab === 'closed') && (
-                        <td className="px-5 py-3.5 whitespace-nowrap">
-                          {status === 'active' ? (
-                            (() => {
-                              const countdown = getEndedAtCountdown(poll.end_datetime);
-                              return (
-                                <div>
-                                  <div
-                                    className={cn(
-                                      "font-mono text-xs font-bold flex items-center gap-1.5",
-                                      countdown.isExpired
-                                        ? "text-rose-400"
-                                        : countdown.isNear
-                                        ? "text-amber-400 animate-pulse"
-                                        : "text-emerald-400"
-                                    )}
-                                  >
-                                    <Clock className="w-3.5 h-3.5 shrink-0" />
-                                    <span>{countdown.text}</span>
-                                  </div>
-                                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                                    Ends: {formatIndiaDateTime(poll.end_datetime, true)}
-                                  </div>
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        {status === 'active' ? (
+                          (() => {
+                            const countdown = getEndedAtCountdown(poll.end_datetime);
+                            return (
+                              <div>
+                                <div
+                                  className={cn(
+                                    "font-mono text-xs font-bold flex items-center gap-1.5",
+                                    countdown.isExpired
+                                      ? "text-rose-400"
+                                      : countdown.isNear
+                                      ? "text-amber-400 animate-pulse"
+                                      : "text-emerald-400"
+                                  )}
+                                >
+                                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                                  <span>{countdown.text}</span>
                                 </div>
-                              );
-                            })()
-                          ) : (
-                            <div>
-                              <div className="text-xs text-slate-300 font-mono font-medium">
-                                {poll.end_datetime ? formatIndiaDateTime(poll.end_datetime, true) : '—'}
+                                <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                                  Ends: {formatIndiaDateTime(poll.end_datetime, true)}
+                                </div>
                               </div>
-                              <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                                {status === 'closed' ? 'Concluded' : 'Scheduled Deadline'}
-                              </div>
+                            );
+                          })()
+                        ) : (
+                          <div>
+                            <div className="text-xs text-slate-300 font-mono font-medium">
+                              {poll.end_datetime ? formatIndiaDateTime(poll.end_datetime, true) : '—'}
                             </div>
-                          )}
-                        </td>
-                      )}
+                            <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                              {status === 'closed'
+                                ? 'Concluded'
+                                : status === 'scheduled'
+                                ? 'Scheduled Deadline'
+                                : 'Draft Target'}
+                            </div>
+                          </div>
+                        )}
+                      </td>
 
                       {/* Votes */}
                       <td className="px-5 py-3.5 font-mono text-xs font-bold text-white">
