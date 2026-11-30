@@ -5,7 +5,7 @@ import { Poll } from '../../types';
 import { Card, Badge, Button, Modal, Skeleton, cn } from '../../components/ui';
 import {
   ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
-  RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2
+  RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock
 } from 'lucide-react';
 import {
   getKolkataDatetimeLocalString,
@@ -25,6 +25,39 @@ export const PollStatusPage: React.FC = () => {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMsg, setToastMsg] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Live ticking 1-second clock for real-time countdown
+  const [nowMs, setNowMs] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const getEndedAtCountdown = (endDatetime: string) => {
+    if (!endDatetime) return { text: 'No deadline set', isExpired: false, isNear: false };
+    const endMs = new Date(endDatetime).getTime();
+    const diffMs = endMs - nowMs;
+    if (diffMs <= 0) {
+      return { text: 'Concluded', isExpired: true, isNear: false };
+    }
+    const totalSecs = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSecs / 86400);
+    const hours = Math.floor((totalSecs % 86400) / 3600);
+    const mins = Math.floor((totalSecs % 3600) / 60);
+    const secs = totalSecs % 60;
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const isNear = totalSecs < 3600; // Less than 1 hour
+
+    return {
+      text: `${days}d ${pad(hours)}h ${pad(mins)}m ${pad(secs)}s`,
+      isExpired: false,
+      isNear,
+    };
+  };
 
   // Edit Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -433,6 +466,9 @@ export const PollStatusPage: React.FC = () => {
                   <th className="px-5 py-3.5">POLL TITLE</th>
                   <th className="px-5 py-3.5">TYPE</th>
                   <th className="px-5 py-3.5">STATUS</th>
+                  {(activeTab === 'active' || activeTab === 'all' || activeTab === 'closed') && (
+                    <th className="px-5 py-3.5">ENDED AT</th>
+                  )}
                   <th className="px-5 py-3.5">VOTES</th>
                   <th className="px-5 py-3.5">PARTICIPATION</th>
                   <th className="px-5 py-3.5 text-right">ACTIONS</th>
@@ -483,6 +519,46 @@ export const PollStatusPage: React.FC = () => {
                           <span className="capitalize">{status}</span>
                         </span>
                       </td>
+
+                      {/* ENDED AT Column with live ticking countdown */}
+                      {(activeTab === 'active' || activeTab === 'all' || activeTab === 'closed') && (
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          {status === 'active' ? (
+                            (() => {
+                              const countdown = getEndedAtCountdown(poll.end_datetime);
+                              return (
+                                <div>
+                                  <div
+                                    className={cn(
+                                      "font-mono text-xs font-bold flex items-center gap-1.5",
+                                      countdown.isExpired
+                                        ? "text-rose-400"
+                                        : countdown.isNear
+                                        ? "text-amber-400 animate-pulse"
+                                        : "text-emerald-400"
+                                    )}
+                                  >
+                                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                                    <span>{countdown.text}</span>
+                                  </div>
+                                  <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                                    Ends: {formatIndiaDateTime(poll.end_datetime, true)}
+                                  </div>
+                                </div>
+                              );
+                            })()
+                          ) : (
+                            <div>
+                              <div className="text-xs text-slate-300 font-mono font-medium">
+                                {poll.end_datetime ? formatIndiaDateTime(poll.end_datetime, true) : '—'}
+                              </div>
+                              <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                                {status === 'closed' ? 'Concluded' : 'Scheduled Deadline'}
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                      )}
 
                       {/* Votes */}
                       <td className="px-5 py-3.5 font-mono text-xs font-bold text-white">
