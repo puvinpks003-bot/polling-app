@@ -209,7 +209,10 @@ export const AdminDashboard: React.FC = () => {
                     axisLine={{ stroke: '#334155' }}
                     allowDecimals={false}
                   />
-                  <Tooltip content={<CustomDashboardTooltip />} />
+                  <Tooltip
+                    wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }}
+                    content={<CustomDashboardTooltip />}
+                  />
                   <Bar
                     dataKey="count"
                     radius={[8, 8, 0, 0]}
@@ -262,50 +265,56 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <div className="relative h-68 w-full flex items-center justify-center">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <defs>
-                    {pollStatusData.map((d) => (
-                      <linearGradient key={`pie-${d.gradId}`} id={`pie-${d.gradId}`} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stopColor={d.start} />
-                        <stop offset="100%" stopColor={d.end} />
-                      </linearGradient>
-                    ))}
-                  </defs>
-                  <Tooltip content={<CustomDashboardTooltip />} />
-                  <Pie
-                    data={pollStatusData}
-                    cx="50%"
-                    cy="50%"
-                    dataKey="count"
-                    nameKey="name"
-                    innerRadius={65}
-                    outerRadius={95}
-                    paddingAngle={data.total_polls > 1 ? 4 : 0}
-                    cornerRadius={6}
-                    animationDuration={1000}
-                    onClick={(entry: any) => entry?.path && navigate(entry.path)}
-                    cursor="pointer"
-                  >
-                    {pollStatusData.map((d, index) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={`url(#pie-${d.gradId})`}
-                        stroke="#090d16"
-                        strokeWidth={2}
-                      />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-
-              {/* Center Stat Hub */}
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              {/* Center Stat Hub: positioned at z-0 so hover tooltips appear cleanly on top */}
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
                 <div className="w-24 h-24 rounded-full bg-slate-950/90 border border-slate-800/90 shadow-inner flex flex-col items-center justify-center text-center p-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Polls</span>
                   <span className="text-2xl font-black text-white font-mono leading-none my-0.5">{data.total_polls}</span>
                   <span className="text-[10px] font-semibold text-emerald-400">{data.active_polls} Active</span>
                 </div>
+              </div>
+
+              {/* Chart container with z-10 and tooltip wrapperStyle with zIndex 100 */}
+              <div className="relative z-10 w-full h-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <defs>
+                      {pollStatusData.map((d) => (
+                        <linearGradient key={`pie-${d.gradId}`} id={`pie-${d.gradId}`} x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0%" stopColor={d.start} />
+                          <stop offset="100%" stopColor={d.end} />
+                        </linearGradient>
+                      ))}
+                    </defs>
+                    <Tooltip
+                      wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }}
+                      content={<CustomDashboardTooltip />}
+                    />
+                    <Pie
+                      data={pollStatusData}
+                      cx="50%"
+                      cy="50%"
+                      dataKey="count"
+                      nameKey="name"
+                      innerRadius={65}
+                      outerRadius={95}
+                      paddingAngle={data.total_polls > 1 ? 4 : 0}
+                      cornerRadius={6}
+                      animationDuration={1000}
+                      onClick={(entry: any) => entry?.path && navigate(entry.path)}
+                      cursor="pointer"
+                    >
+                      {pollStatusData.map((d, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={`url(#pie-${d.gradId})`}
+                          stroke="#090d16"
+                          strokeWidth={2}
+                        />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
               </div>
             </div>
 
@@ -352,7 +361,7 @@ export const AdminDashboard: React.FC = () => {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate('/admin/polls?status=active')}
+            onClick={() => navigate('/admin/polls?status=all')}
             className="gap-1 text-blue-400 hover:text-blue-300"
           >
             <span>View All Polls</span>
