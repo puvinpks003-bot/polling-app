@@ -378,7 +378,6 @@ export const AdminDashboard: React.FC = () => {
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Votes</th>
                 <th className="px-4 py-3">Participation</th>
-                <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -418,16 +417,6 @@ export const AdminDashboard: React.FC = () => {
                       </div>
                       <span className="text-xs font-mono">{poll.participation_rate || 0}%</span>
                     </div>
-                  </td>
-                  <td className="px-4 py-3.5 text-right">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => navigate(`/admin/results?poll_id=${poll.id}`)}
-                      className="text-xs text-sky-400 border-sky-500/30 hover:bg-sky-500/10"
-                    >
-                      View Results
-                    </Button>
                   </td>
                 </tr>
               ))}
