@@ -22,9 +22,9 @@ const AdminSignupPage = lazy(() => import('./pages/auth/AdminSignupPage').then(m
 
 // Admin Pages
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
+const PollStatusPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.PollStatusPage })));
 const EmployeeManagement = lazy(() => import('./pages/admin/EmployeeManagement').then(m => ({ default: m.EmployeeManagement })));
 const DepartmentManagement = lazy(() => import('./pages/admin/DepartmentManagement').then(m => ({ default: m.DepartmentManagement })));
-const PollManagement = lazy(() => import('./pages/admin/PollManagement').then(m => ({ default: m.PollManagement })));
 const CreateEditPoll = lazy(() => import('./pages/admin/CreateEditPoll').then(m => ({ default: m.CreateEditPoll })));
 const PollResultsPage = lazy(() => import('./pages/admin/PollResultsPage').then(m => ({ default: m.PollResultsPage })));
 const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
@@ -108,8 +108,7 @@ export function App() {
               <Route path="employees" element={<EmployeeManagement />} />
               {/* <Route path="departments" element={<DepartmentManagement />} /> -- Retained for future use */}
               <Route path="departments" element={<Navigate to="/admin" replace />} />
-              {/* <Route path="polls" element={<PollManagement />} /> -- Retained for future use */}
-              <Route path="polls" element={<Navigate to="/admin" replace />} />
+              <Route path="polls" element={<PollStatusPage />} />
               <Route path="polls/create" element={<CreateEditPoll />} />
               <Route path="results" element={<PollResultsPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />

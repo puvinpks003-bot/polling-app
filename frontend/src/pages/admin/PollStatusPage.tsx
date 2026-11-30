@@ -1,0 +1,1114 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { pollApi } from '../../lib/api';
+import { Poll } from '../../types';
+import { Card, Badge, Button, Modal, Skeleton, cn } from '../../components/ui';
+import {
+  ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
+  RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2
+} from 'lucide-react';
+import {
+  getKolkataDatetimeLocalString,
+  toKolkataIsoString,
+  formatIndiaDateTime
+} from '../../lib/date';
+
+export const PollStatusPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentStatusParam = searchParams.get('status') || 'active';
+
+  const [polls, setPolls] = useState<Poll[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<'all' | 'active' | 'scheduled' | 'draft' | 'closed'>(
+    (currentStatusParam as any) || 'active'
+  );
+  const [searchQuery, setSearchQuery] = useState('');
+  const [toastMsg, setToastMsg] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Edit Modal State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingPoll, setEditingPoll] = useState<Poll | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editVotingType, setEditVotingType] = useState<string>('single_choice');
+  const [editOptions, setEditOptions] = useState<{ id?: number; text: string }[]>([]);
+  const [editStartDatetime, setEditStartDatetime] = useState('');
+  const [editEndDatetime, setEditEndDatetime] = useState('');
+  const [editResultsVisibility, setEditResultsVisibility] = useState<string>('always');
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  // Resubmit Modal State (Voter Roster for Selected Poll)
+  const [isResubmitModalOpen, setIsResubmitModalOpen] = useState(false);
+  const [resubmitPoll, setResubmitPoll] = useState<Poll | null>(null);
+  const [resubmitVoters, setResubmitVoters] = useState<any[]>([]);
+  const [votersLoading, setVotersLoading] = useState(false);
+  const [voterSearch, setVoterSearch] = useState('');
+  const [selectedVoterForReset, setSelectedVoterForReset] = useState<any | null>(null);
+  const [isConfirmResetOpen, setIsConfirmResetOpen] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  // Delete Modal State
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deletingPoll, setDeletingPoll] = useState<Poll | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Sync tab with query param
+  useEffect(() => {
+    const s = searchParams.get('status');
+    if (s && ['all', 'active', 'scheduled', 'draft', 'closed'].includes(s)) {
+      setActiveTab(s as any);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (tab: 'all' | 'active' | 'scheduled' | 'draft' | 'closed') => {
+    setActiveTab(tab);
+    setSearchParams(tab === 'all' ? { status: 'all' } : { status: tab });
+  };
+
+  const loadPolls = async () => {
+    try {
+      const data = await pollApi.list();
+      setPolls(data);
+    } catch (err) {
+      console.error('Failed to load polls:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPolls();
+  }, []);
+
+  // Action: View (voting results only)
+  const handleView = (poll: Poll) => {
+    navigate(`/admin/results?poll_id=${poll.id}`);
+  };
+
+  // Action: Edit
+  const handleOpenEdit = (poll: Poll) => {
+    setEditingPoll(poll);
+    setEditTitle(poll.title);
+    setEditDescription(poll.description || '');
+    setEditVotingType(poll.voting_type);
+    setEditOptions(
+      poll.options && poll.options.length > 0
+        ? poll.options.map((o) => ({ id: o.id, text: o.text }))
+        : [{ text: '' }, { text: '' }]
+    );
+    setEditStartDatetime(getKolkataDatetimeLocalString(poll.start_datetime));
+    setEditEndDatetime(getKolkataDatetimeLocalString(poll.end_datetime));
+    setEditResultsVisibility(poll.results_visibility || 'always');
+    setEditError(null);
+    setIsEditModalOpen(true);
+  };
+
+  const handleOptionChange = (idx: number, val: string) => {
+    setEditOptions((prev) => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], text: val };
+      return next;
+    });
+  };
+
+  const handleAddOption = () => {
+    setEditOptions((prev) => [...prev, { text: '' }]);
+  };
+
+  const handleRemoveOption = (idx: number) => {
+    setEditOptions((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPoll) return;
+
+    if (!editTitle.trim()) {
+      setEditError('Poll title is required.');
+      return;
+    }
+
+    if (['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType)) {
+      const validOptions = editOptions.filter((o) => o.text.trim().length > 0);
+      if (validOptions.length < 2) {
+        setEditError('At least 2 non-empty choices are required for this poll type.');
+        return;
+      }
+    }
+
+    setEditLoading(true);
+    setEditError(null);
+
+    try {
+      const payload: any = {
+        title: editTitle.trim(),
+        description: editDescription.trim(),
+        voting_type: editVotingType,
+        start_datetime: toKolkataIsoString(editStartDatetime),
+        end_datetime: toKolkataIsoString(editEndDatetime),
+        results_visibility: editResultsVisibility,
+      };
+
+      if ((editingPoll.total_votes || 0) === 0) {
+        payload.options = editOptions.map((o) => ({
+          ...(o.id ? { id: o.id } : {}),
+          text: o.text.trim(),
+        }));
+      }
+
+      await pollApi.update(editingPoll.id, payload);
+      setToastMsg({ message: `Poll "${editTitle}" updated successfully!`, type: 'success' });
+      setIsEditModalOpen(false);
+      setEditingPoll(null);
+      loadPolls();
+    } catch (err: any) {
+      console.error('Failed to update poll:', err);
+      const detail = err.response?.data?.detail || err.response?.data?.error || JSON.stringify(err.response?.data) || 'Failed to update poll.';
+      setEditError(detail);
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  // Action: Resubmit (Voter records reset)
+  const handleOpenResubmitModal = async (poll: Poll) => {
+    setResubmitPoll(poll);
+    setVoterSearch('');
+    setResetError(null);
+    setIsResubmitModalOpen(true);
+    setVotersLoading(true);
+    try {
+      const results = await pollApi.getResults(poll.id);
+      setResubmitVoters(results.voters || []);
+    } catch (err: any) {
+      console.error('Failed to load poll voters:', err);
+      setResubmitVoters([]);
+    } finally {
+      setVotersLoading(false);
+    }
+  };
+
+  const handlePromptReset = (voter: any) => {
+    setSelectedVoterForReset(voter);
+    setResetError(null);
+    setIsConfirmResetOpen(true);
+  };
+
+  const handleExecuteReset = async () => {
+    if (!resubmitPoll || !selectedVoterForReset) return;
+    setResetLoading(true);
+    setResetError(null);
+    try {
+      const res = await pollApi.resetVote(resubmitPoll.id, selectedVoterForReset.employee_pk);
+      setToastMsg({
+        message: res.message || `Vote for ${selectedVoterForReset.employee_name} reset successfully!`,
+        type: 'success',
+      });
+      setIsConfirmResetOpen(false);
+      setSelectedVoterForReset(null);
+      // Reload voters
+      const results = await pollApi.getResults(resubmitPoll.id);
+      setResubmitVoters(results.voters || []);
+      // Reload poll stats
+      loadPolls();
+    } catch (err: any) {
+      setResetError(err.response?.data?.error || 'Failed to reset vote.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  // Action: Delete
+  const handleOpenDelete = (poll: Poll) => {
+    setDeletingPoll(poll);
+    setDeleteError(null);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingPoll) return;
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      await pollApi.delete(deletingPoll.id);
+      setToastMsg({ message: `Poll "${deletingPoll.title}" deleted successfully!`, type: 'success' });
+      setIsDeleteModalOpen(false);
+      setDeletingPoll(null);
+      loadPolls();
+    } catch (err: any) {
+      console.error('Failed to delete poll:', err);
+      setDeleteError(err.response?.data?.detail || err.response?.data?.error || 'Failed to delete poll.');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  // Count calculations
+  const counts = {
+    all: polls.length,
+    active: polls.filter((p) => p.status === 'active').length,
+    scheduled: polls.filter((p) => p.status === 'scheduled').length,
+    draft: polls.filter((p) => p.status === 'draft').length,
+    closed: polls.filter((p) => p.status === 'closed').length,
+  };
+
+  // Filtered polls
+  const filteredPolls = polls.filter((p) => {
+    const matchesTab = activeTab === 'all' ? true : p.status === activeTab;
+    const matchesSearch =
+      searchQuery.trim() === '' ||
+      p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()));
+    return matchesTab && matchesSearch;
+  });
+
+  const getStatusBadgeText = () => {
+    switch (activeTab) {
+      case 'active':
+        return `Active Polls (${counts.active} Contained)`;
+      case 'scheduled':
+        return `Scheduled Polls (${counts.scheduled} Contained)`;
+      case 'draft':
+        return `Draft Polls (${counts.draft} Contained)`;
+      case 'closed':
+        return `Closed Polls (${counts.closed} Contained)`;
+      default:
+        return `All Polls (${counts.all} Contained)`;
+    }
+  };
+
+  const getStatusSubtitle = () => {
+    switch (activeTab) {
+      case 'active':
+        return 'Currently open active company polls accepting employee ballots';
+      case 'scheduled':
+        return 'Upcoming scheduled company polls awaiting launch window';
+      case 'draft':
+        return 'Draft company polls currently under configuration';
+      case 'closed':
+        return 'Concluded voting sessions with finalized ballot records';
+      default:
+        return 'Company-wide polling overview across all lifecycle states';
+    }
+  };
+
+  const filteredVoters = resubmitVoters.filter((v: any) => {
+    if (!voterSearch.trim()) return true;
+    const term = voterSearch.toLowerCase();
+    return (
+      (v.employee_name && v.employee_name.toLowerCase().includes(term)) ||
+      (v.employee_id && v.employee_id.toLowerCase().includes(term))
+    );
+  });
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-6 w-36" />
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Back to Dashboard Navigation */}
+      <button
+        onClick={() => navigate('/admin')}
+        className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer py-1"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>Back to Dashboard</span>
+      </button>
+
+      {/* Toast Alert */}
+      {toastMsg && (
+        <div
+          className={cn(
+            "p-3.5 rounded-xl border flex items-center justify-between text-xs font-medium animate-in fade-in slide-in-from-top-2",
+            toastMsg.type === 'success'
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+              : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+          )}
+        >
+          <div className="flex items-center gap-2.5">
+            {toastMsg.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            )}
+            <span>{toastMsg.message}</span>
+          </div>
+          <button
+            onClick={() => setToastMsg(null)}
+            className="text-slate-400 hover:text-white text-xs px-2 py-0.5 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Main Table Card Styled exactly like Image 2 */}
+      <Card className="p-6 space-y-5">
+        {/* Header + Tabs + Search Row */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Title & Badge & Subtitle */}
+          <div>
+            <div className="flex items-center gap-3">
+              <h2 className="text-xl font-bold tracking-tight text-white">Company Polls</h2>
+              <span className="px-3 py-0.5 rounded-full bg-blue-950/60 text-blue-400 border border-blue-800/80 text-xs font-semibold">
+                {getStatusBadgeText()}
+              </span>
+            </div>
+            <p className="text-xs text-slate-400 mt-1">{getStatusSubtitle()}</p>
+          </div>
+
+          {/* Right Controls: Tabs + Search */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Tab pill group */}
+            <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+              <button
+                onClick={() => handleTabChange('all')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'all'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                All ({counts.all})
+              </button>
+              <button
+                onClick={() => handleTabChange('active')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'active'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Active ({counts.active})
+              </button>
+              <button
+                onClick={() => handleTabChange('scheduled')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'scheduled'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Scheduled ({counts.scheduled})
+              </button>
+              <button
+                onClick={() => handleTabChange('draft')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'draft'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Draft ({counts.draft})
+              </button>
+              <button
+                onClick={() => handleTabChange('closed')}
+                className={cn(
+                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                  activeTab === 'closed'
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-slate-200"
+                )}
+              >
+                Closed ({counts.closed})
+              </button>
+            </div>
+
+            {/* Search Box */}
+            <div className="relative w-full sm:w-56">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search polls..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Content Table */}
+        {filteredPolls.length === 0 ? (
+          <div className="p-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800">
+            <p className="font-semibold text-slate-300">No {activeTab !== 'all' ? activeTab : ''} polls found.</p>
+            <p className="text-[11px] text-slate-500 mt-1">There are currently no polls matching this filter.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
+            <table className="w-full text-left text-xs text-slate-300">
+              <thead className="uppercase bg-slate-950/90 text-slate-400 border-b border-slate-800 text-[11px] font-semibold tracking-wider">
+                <tr>
+                  <th className="px-5 py-3.5">POLL TITLE</th>
+                  <th className="px-5 py-3.5">TYPE</th>
+                  <th className="px-5 py-3.5">STATUS</th>
+                  <th className="px-5 py-3.5">VOTES</th>
+                  <th className="px-5 py-3.5">PARTICIPATION</th>
+                  <th className="px-5 py-3.5 text-right">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 bg-slate-900/30">
+                {filteredPolls.map((poll) => {
+                  const status = poll.status;
+                  return (
+                    <tr key={poll.id} className="hover:bg-slate-800/40 transition-colors group">
+                      {/* Poll Title & Context Description */}
+                      <td className="px-5 py-3.5 max-w-sm">
+                        <div className="font-bold text-white text-sm group-hover:text-blue-300 transition-colors">
+                          {poll.title}
+                        </div>
+                        {poll.description && (
+                          <div className="text-xs text-slate-400 mt-0.5 line-clamp-2">
+                            {poll.description}
+                          </div>
+                        )}
+                      </td>
+
+                      {/* Type */}
+                      <td className="px-5 py-3.5 capitalize text-xs text-slate-300 whitespace-nowrap">
+                        {poll.voting_type.replace('_', ' ')}
+                      </td>
+
+                      {/* Status */}
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border",
+                            status === 'active' && "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
+                            status === 'scheduled' && "bg-blue-500/10 text-blue-400 border-blue-500/30",
+                            status === 'draft' && "bg-purple-500/10 text-purple-400 border-purple-500/30",
+                            status === 'closed' && "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "w-1.5 h-1.5 rounded-full",
+                              status === 'active' && "bg-emerald-400 animate-pulse",
+                              status === 'scheduled' && "bg-blue-400",
+                              status === 'draft' && "bg-purple-400",
+                              status === 'closed' && "bg-amber-400"
+                            )}
+                          />
+                          <span className="capitalize">{status}</span>
+                        </span>
+                      </td>
+
+                      {/* Votes */}
+                      <td className="px-5 py-3.5 font-mono text-xs font-bold text-white">
+                        {poll.total_votes || 0}
+                      </td>
+
+                      {/* Participation */}
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <div className="w-20 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                            <div
+                              className="bg-blue-500 h-1.5 rounded-full"
+                              style={{ width: `${poll.participation_rate || 0}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-mono text-slate-400">{poll.participation_rate || 0}%</span>
+                        </div>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Active Polls: View, Edit, Resubmit, Delete */}
+                          {status === 'active' && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleView(poll)}
+                                className="text-sky-400 border-sky-500/30 hover:bg-sky-500/15 hover:border-sky-500/50 hover:text-sky-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="View voting results & analytics"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>View</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenEdit(poll)}
+                                className="text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/15 hover:border-indigo-500/50 hover:text-indigo-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Edit poll input method and settings"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenResubmitModal(poll)}
+                                className="text-amber-400 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 hover:text-amber-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Allow an employee to re-submit their vote"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>Resubmit</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenDelete(poll)}
+                                className="text-rose-400 border-rose-500/30 hover:bg-rose-500/15 hover:border-rose-500/50 hover:text-rose-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Delete this poll with confirmation"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </Button>
+                            </>
+                          )}
+
+                          {/* Scheduled Polls: Edit, Delete */}
+                          {status === 'scheduled' && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenEdit(poll)}
+                                className="text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/15 hover:border-indigo-500/50 hover:text-indigo-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Edit scheduled poll"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenDelete(poll)}
+                                className="text-rose-400 border-rose-500/30 hover:bg-rose-500/15 hover:border-rose-500/50 hover:text-rose-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Delete scheduled poll"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </Button>
+                            </>
+                          )}
+
+                          {/* Draft Polls: Edit, Delete */}
+                          {status === 'draft' && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenEdit(poll)}
+                                className="text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/15 hover:border-indigo-500/50 hover:text-indigo-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Edit draft poll"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenDelete(poll)}
+                                className="text-rose-400 border-rose-500/30 hover:bg-rose-500/15 hover:border-rose-500/50 hover:text-rose-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Delete draft poll"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </Button>
+                            </>
+                          )}
+
+                          {/* Closed Polls: View, Delete */}
+                          {status === 'closed' && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleView(poll)}
+                                className="text-sky-400 border-sky-500/30 hover:bg-sky-500/15 hover:border-sky-500/50 hover:text-sky-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="View voting results & analytics"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>View</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenDelete(poll)}
+                                className="text-rose-400 border-rose-500/30 hover:bg-rose-500/15 hover:border-rose-500/50 hover:text-rose-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Delete closed poll record"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      {/* ========================================================================= */}
+      {/* MODAL 1: EDIT POLL (Input Method & Details) */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingPoll(null);
+        }}
+        title={editingPoll ? `Edit Poll: ${editingPoll.title}` : 'Edit Poll'}
+        description="Update poll input method, options, and operational parameters"
+        maxWidth="xl"
+      >
+        {editingPoll && (
+          <form onSubmit={handleSaveEdit} className="space-y-4 text-xs text-slate-300">
+            {editError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-400 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{editError}</span>
+              </div>
+            )}
+
+            {/* Poll Title */}
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Poll Title *
+              </label>
+              <input
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="e.g. Choose Annual Outing Destination"
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                required
+              />
+            </div>
+
+            {/* Context Description */}
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Context Description
+              </label>
+              <textarea
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Provide voting context, guidelines, or instructions..."
+                rows={2}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+              />
+            </div>
+
+            {/* Type & Visibility Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Voting Input Method
+                </label>
+                <select
+                  value={editVotingType}
+                  onChange={(e) => setEditVotingType(e.target.value)}
+                  disabled={(editingPoll.total_votes || 0) > 0}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 disabled:opacity-50"
+                >
+                  <option value="single_choice">Single Choice (Radio)</option>
+                  <option value="multiple_choice">Multiple Choice (Checkboxes)</option>
+                  <option value="rating">Rating (1 to 5 Stars)</option>
+                  <option value="ranked_choice">Ranked Choice (Priority Ordering)</option>
+                </select>
+                {(editingPoll.total_votes || 0) > 0 && (
+                  <p className="text-[10px] text-amber-400 flex items-center gap-1 mt-0.5">
+                    <Lock className="w-3 h-3" /> Locked because votes have already been cast.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Results Visibility
+                </label>
+                <select
+                  value={editResultsVisibility}
+                  onChange={(e) => setEditResultsVisibility(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                >
+                  <option value="always">Always Live</option>
+                  <option value="after_voting">After Employee Votes</option>
+                  <option value="after_close">Only After Poll Closes</option>
+                  <option value="admin_only">Admin Only (Hidden from Voters)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Start and End Times (IST) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  Start Date & Time (IST)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={editStartDatetime}
+                  onChange={(e) => setEditStartDatetime(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                  End Date & Time (IST)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={editEndDatetime}
+                  onChange={(e) => setEditEndDatetime(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Options Editing */}
+            {['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType) && (
+              <div className="space-y-2 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    Ballot Options
+                  </label>
+                  {(editingPoll.total_votes || 0) === 0 && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleAddOption}
+                      className="text-[11px] py-1 px-2.5 h-auto gap-1"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Add Option</span>
+                    </Button>
+                  )}
+                </div>
+
+                {(editingPoll.total_votes || 0) > 0 ? (
+                  <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-1.5">
+                    <div className="text-[11px] text-amber-400 flex items-center gap-1.5 mb-2">
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      <span>Options locked because {editingPoll.total_votes} votes are already recorded.</span>
+                    </div>
+                    {editOptions.map((opt, i) => (
+                      <div key={i} className="px-3 py-1.5 bg-slate-900 rounded border border-slate-800 text-xs text-white">
+                        {opt.text}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {editOptions.map((opt, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <span className="w-5 text-right font-mono text-slate-500 text-xs">{i + 1}.</span>
+                        <input
+                          type="text"
+                          value={opt.text}
+                          onChange={(e) => handleOptionChange(i, e.target.value)}
+                          placeholder={`Option ${i + 1}`}
+                          className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                          required
+                        />
+                        {editOptions.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveOption(i)}
+                            className="p-1.5 text-slate-500 hover:text-rose-400 transition-colors"
+                          >
+                            <Trash className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Modal Actions */}
+            <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsEditModalOpen(false);
+                  setEditingPoll(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" isLoading={editLoading} className="gap-1.5">
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Save Changes</span>
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* MODAL 2: RESUBMIT VOTE FOR PARTICULAR USER (Employee Voter Records) */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isResubmitModalOpen}
+        onClose={() => {
+          setIsResubmitModalOpen(false);
+          setResubmitPoll(null);
+        }}
+        title={resubmitPoll ? `Employee Voter Records & Re-submit - ${resubmitPoll.title}` : 'Employee Voter Records'}
+        description="Select an employee to reset their vote record and permit them to re-submit"
+        maxWidth="xl"
+      >
+        <div className="space-y-4 text-xs text-slate-300">
+          {/* Header search bar inside modal */}
+          <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-800">
+            <div className="relative flex-1">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search voter by name or employee ID..."
+                value={voterSearch}
+                onChange={(e) => setVoterSearch(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <span className="text-xs text-slate-400 font-mono">
+              Total Voters: <strong className="text-white">{resubmitVoters.length}</strong>
+            </span>
+          </div>
+
+          {votersLoading ? (
+            <div className="py-10 text-center text-slate-400 space-y-2">
+              <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
+              <p>Loading employee voter records...</p>
+            </div>
+          ) : filteredVoters.length === 0 ? (
+            <div className="py-12 text-center text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800">
+              <Sparkles className="w-8 h-8 text-slate-600 mx-auto mb-2 opacity-50" />
+              <p className="font-semibold text-slate-300">No voter records found</p>
+              <p className="text-[11px] text-slate-500 mt-1">
+                {voterSearch ? 'No voters match your search query.' : 'No employees have cast a ballot for this poll yet.'}
+              </p>
+            </div>
+          ) : (
+            <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/50">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[10px] font-semibold sticky top-0">
+                  <tr>
+                    <th className="px-4 py-2.5">Emp ID</th>
+                    <th className="px-4 py-2.5">Employee Name</th>
+                    <th className="px-4 py-2.5">Selection(s)</th>
+                    <th className="px-4 py-2.5">Voted At</th>
+                    <th className="px-4 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {filteredVoters.map((voter: any) => (
+                    <tr key={voter.employee_pk} className="hover:bg-slate-900/60 transition-colors">
+                      <td className="px-4 py-2.5 font-mono text-blue-400 whitespace-nowrap">
+                        <span className="bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded">
+                          {voter.employee_id}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 font-medium text-white whitespace-nowrap">
+                        {voter.employee_name}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex flex-wrap gap-1 max-w-xs">
+                          {voter.selections.map((sel: string, sIdx: number) => (
+                            <span
+                              key={sIdx}
+                              className="px-2 py-0.5 rounded text-[11px] bg-blue-500/15 border border-blue-500/30 text-blue-200 inline-block font-medium"
+                            >
+                              {sel}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                        {formatIndiaDateTime(voter.voted_at, true)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handlePromptReset(voter)}
+                          className="text-amber-400 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 hover:text-amber-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                          title="Allow this employee to re-submit"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Allow Re-submit</span>
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="pt-2 flex justify-end border-t border-slate-800">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsResubmitModalOpen(false);
+                setResubmitPoll(null);
+              }}
+            >
+              Close
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* SUB-MODAL: CONFIRM RESET FOR PARTICULAR USER */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isConfirmResetOpen}
+        onClose={() => {
+          setIsConfirmResetOpen(false);
+          setSelectedVoterForReset(null);
+        }}
+        title="Allow Employee to Re-Submit Vote"
+        description="Prior voting record will be permanently deleted"
+        maxWidth="md"
+      >
+        {selectedVoterForReset && (
+          <div className="space-y-4 text-xs text-slate-300">
+            {resetError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-400 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{resetError}</span>
+              </div>
+            )}
+
+            <p>
+              Are you sure you want to allow{' '}
+              <span className="font-bold text-white">{selectedVoterForReset.employee_name}</span> (
+              <span className="text-blue-400 font-mono">{selectedVoterForReset.employee_id}</span>) to re-submit their
+              vote for this poll?
+            </p>
+
+            <div className="p-3 bg-slate-950 rounded-lg border border-slate-800 space-y-1">
+              <span className="text-slate-400 text-xs block">Current Selection to be Deleted:</span>
+              <div className="flex flex-wrap gap-1 mt-1">
+                {selectedVoterForReset.selections.map((s: string, idx: number) => (
+                  <span key={idx} className="px-2 py-0.5 rounded bg-slate-800 text-white font-medium text-xs">
+                    {s}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsConfirmResetOpen(false);
+                  setSelectedVoterForReset(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={handleExecuteReset}
+                isLoading={resetLoading}
+                className="gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Confirm & Allow Re-submit</span>
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* MODAL 3: DELETE POLL CONFIRMATION */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setDeletingPoll(null);
+        }}
+        title="Delete Poll Confirmation"
+        description="Permanent removal warning"
+        maxWidth="md"
+      >
+        {deletingPoll && (
+          <div className="space-y-4 text-xs text-slate-300">
+            {deleteError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-400 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-start gap-3 text-rose-300">
+              <ShieldAlert className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold text-white text-sm">
+                  Delete &quot;{deletingPoll.title}&quot;?
+                </p>
+                <p className="text-xs text-rose-300/90 leading-relaxed">
+                  This action is permanent and cannot be undone. All ballot options, registered employee votes, and
+                  analytics will be irreversibly removed.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  setDeletingPoll(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                onClick={handleConfirmDelete}
+                isLoading={deleteLoading}
+                className="gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Poll</span>
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};
