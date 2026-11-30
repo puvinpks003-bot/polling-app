@@ -49,17 +49,17 @@ export const AdminDashboard: React.FC = () => {
   ];
 
   const pollStats = [
-    { label: 'Active Polls', value: data.active_polls, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/polls?status=active' },
-    { label: 'Scheduled Polls', value: data.scheduled_polls ?? 0, icon: Clock, color: 'text-sky-400', bg: 'bg-sky-500/10', path: '/admin/polls?status=scheduled' },
-    { label: 'Draft Polls', value: data.draft_polls, icon: FileEdit, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/admin/polls?status=draft' },
-    { label: 'Closed Polls', value: data.closed_polls, icon: BarChart2, color: 'text-amber-400', bg: 'bg-amber-500/10', path: '/admin/polls?status=closed' },
+    { label: 'Active Polls', value: data.active_polls, icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/polls/active' },
+    { label: 'Scheduled Polls', value: data.scheduled_polls ?? 0, icon: Clock, color: 'text-sky-400', bg: 'bg-sky-500/10', path: '/admin/polls/scheduled' },
+    { label: 'Draft Polls', value: data.draft_polls, icon: FileEdit, color: 'text-purple-400', bg: 'bg-purple-500/10', path: '/admin/polls/draft' },
+    { label: 'Closed Polls', value: data.closed_polls, icon: BarChart2, color: 'text-amber-400', bg: 'bg-amber-500/10', path: '/admin/polls/closed' },
   ];
 
   const pollStatusData = [
-    { name: 'Active Polls', shortName: 'Active', count: data.active_polls, color: '#10b981', start: '#34d399', end: '#059669', gradId: 'dash-grad-active', badge: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', path: '/admin/polls?status=active' },
-    { name: 'Scheduled Polls', shortName: 'Scheduled', count: data.scheduled_polls ?? 0, color: '#38bdf8', start: '#38bdf8', end: '#2563eb', gradId: 'dash-grad-scheduled', badge: 'text-sky-400 bg-sky-500/10 border-sky-500/20', path: '/admin/polls?status=scheduled' },
-    { name: 'Draft Polls', shortName: 'Draft', count: data.draft_polls, color: '#c084fc', start: '#c084fc', end: '#7c3aed', gradId: 'dash-grad-draft', badge: 'text-purple-400 bg-purple-500/10 border-purple-500/20', path: '/admin/polls?status=draft' },
-    { name: 'Closed Polls', shortName: 'Closed', count: data.closed_polls, color: '#fbbf24', start: '#fbbf24', end: '#d97706', gradId: 'dash-grad-closed', badge: 'text-amber-400 bg-amber-500/10 border-amber-500/20', path: '/admin/polls?status=closed' },
+    { name: 'Active Polls', shortName: 'Active', count: data.active_polls, color: '#10b981', start: '#34d399', end: '#059669', gradId: 'dash-grad-active', badge: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', path: '/admin/polls/active' },
+    { name: 'Scheduled Polls', shortName: 'Scheduled', count: data.scheduled_polls ?? 0, color: '#38bdf8', start: '#38bdf8', end: '#2563eb', gradId: 'dash-grad-scheduled', badge: 'text-sky-400 bg-sky-500/10 border-sky-500/20', path: '/admin/polls/scheduled' },
+    { name: 'Draft Polls', shortName: 'Draft', count: data.draft_polls, color: '#c084fc', start: '#c084fc', end: '#7c3aed', gradId: 'dash-grad-draft', badge: 'text-purple-400 bg-purple-500/10 border-purple-500/20', path: '/admin/polls/draft' },
+    { name: 'Closed Polls', shortName: 'Closed', count: data.closed_polls, color: '#fbbf24', start: '#fbbf24', end: '#d97706', gradId: 'dash-grad-closed', badge: 'text-amber-400 bg-amber-500/10 border-amber-500/20', path: '/admin/polls/closed' },
   ];
 
   const CustomDashboardTooltip = ({ active, payload }: any) => {
@@ -363,7 +363,7 @@ export const AdminDashboard: React.FC = () => {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => navigate('/admin/polls?status=all')}
+            onClick={() => navigate('/admin/polls')}
             className="gap-1 text-blue-400 hover:text-blue-300"
           >
             <span>View All Polls</span>

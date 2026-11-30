@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { pollApi } from '../../lib/api';
 import { Poll } from '../../types';
 import { Card, Badge, Button, Modal, Skeleton, Pagination, cn } from '../../components/ui';
@@ -13,18 +13,55 @@ import {
   formatIndiaDateTime
 } from '../../lib/date';
 
-export const PollStatusPage: React.FC = () => {
+export interface PollStatusPageProps {
+  section?: 'all' | 'active' | 'scheduled' | 'draft' | 'closed';
+}
+
+export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSection }) => {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const currentStatusParam = searchParams.get('status') || 'active';
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  // Determine section from prop, pathname, or query param
+  const sectionFromPath = (() => {
+    if (location.pathname.endsWith('/active')) return 'active';
+    if (location.pathname.endsWith('/scheduled')) return 'scheduled';
+    if (location.pathname.endsWith('/draft')) return 'draft';
+    if (location.pathname.endsWith('/closed')) return 'closed';
+    if (location.pathname.endsWith('/all')) return 'all';
+    return null;
+  })();
+
+  const currentSection: 'all' | 'active' | 'scheduled' | 'draft' | 'closed' =
+    propSection || sectionFromPath || (searchParams.get('status') as any) || 'all';
+
+  const isViewAllScreen = currentSection === 'all';
 
   const [polls, setPolls] = useState<Poll[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'all' | 'active' | 'scheduled' | 'draft' | 'closed'>(
-    (currentStatusParam as any) || 'active'
-  );
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMsg, setToastMsg] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Set dedicated document title per section
+  useEffect(() => {
+    switch (currentSection) {
+      case 'active':
+        document.title = 'Active Polls | SG ONE Admin';
+        break;
+      case 'scheduled':
+        document.title = 'Scheduled Polls | SG ONE Admin';
+        break;
+      case 'draft':
+        document.title = 'Draft Polls | SG ONE Admin';
+        break;
+      case 'closed':
+        document.title = 'Closed Polls | SG ONE Admin';
+        break;
+      default:
+        document.title = 'All Company Polls | SG ONE Admin';
+        break;
+    }
+  }, [currentSection]);
 
   // Live ticking 1-second clock for real-time countdown
   const [nowMs, setNowMs] = useState(Date.now());
@@ -89,17 +126,12 @@ export const PollStatusPage: React.FC = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // Sync tab with query param
-  useEffect(() => {
-    const s = searchParams.get('status');
-    if (s && ['all', 'active', 'scheduled', 'draft', 'closed'].includes(s)) {
-      setActiveTab(s as any);
-    }
-  }, [searchParams]);
-
   const handleTabChange = (tab: 'all' | 'active' | 'scheduled' | 'draft' | 'closed') => {
-    setActiveTab(tab);
-    setSearchParams(tab === 'all' ? { status: 'all' } : { status: tab });
+    if (tab === 'all') {
+      navigate('/admin/polls');
+    } else {
+      navigate(`/admin/polls/${tab}`);
+    }
   };
 
   const loadPolls = async () => {
@@ -291,16 +323,31 @@ export const PollStatusPage: React.FC = () => {
 
   // Filtered polls
   const filteredPolls = polls.filter((p) => {
-    const matchesTab = activeTab === 'all' ? true : p.status === activeTab;
+    const matchesSection = currentSection === 'all' ? true : p.status === currentSection;
     const matchesSearch =
       searchQuery.trim() === '' ||
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesTab && matchesSearch;
+    return matchesSection && matchesSearch;
   });
 
+  const getPageTitle = () => {
+    switch (currentSection) {
+      case 'active':
+        return 'Active Polls';
+      case 'scheduled':
+        return 'Scheduled Polls';
+      case 'draft':
+        return 'Draft Polls';
+      case 'closed':
+        return 'Closed Polls';
+      default:
+        return 'All Company Polls';
+    }
+  };
+
   const getStatusBadgeText = () => {
-    switch (activeTab) {
+    switch (currentSection) {
       case 'active':
         return `Active Polls (${counts.active} Contained)`;
       case 'scheduled':
@@ -315,7 +362,7 @@ export const PollStatusPage: React.FC = () => {
   };
 
   const getStatusSubtitle = () => {
-    switch (activeTab) {
+    switch (currentSection) {
       case 'active':
         return 'Currently open active company polls accepting employee ballots';
       case 'scheduled':
@@ -346,7 +393,7 @@ export const PollStatusPage: React.FC = () => {
 
   useEffect(() => {
     setPollPage(1);
-  }, [activeTab, searchQuery]);
+  }, [currentSection, searchQuery]);
 
   useEffect(() => {
     setVoterPage(1);
@@ -374,13 +421,26 @@ export const PollStatusPage: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Back to Dashboard Navigation */}
-      <button
-        onClick={() => navigate('/admin')}
-        className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer py-1"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Dashboard</span>
-      </button>
+      <div className="flex items-center gap-3 py-1">
+        <button
+          onClick={() => navigate('/admin')}
+          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Dashboard</span>
+        </button>
+        {!isViewAllScreen && (
+          <>
+            <span className="text-slate-600 text-xs">•</span>
+            <button
+              onClick={() => navigate('/admin/polls')}
+              className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+            >
+              <span>View All Overview</span>
+            </button>
+          </>
+        )}
+      </div>
 
       {/* Toast Alert */}
       {toastMsg && (
@@ -416,7 +476,7 @@ export const PollStatusPage: React.FC = () => {
           {/* Title & Badge & Subtitle */}
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="text-xl font-bold tracking-tight text-white">Company Polls</h2>
+              <h2 className="text-xl font-bold tracking-tight text-white">{getPageTitle()}</h2>
               <span className="px-3 py-0.5 rounded-full bg-blue-950/60 text-blue-400 border border-blue-800/80 text-xs font-semibold">
                 {getStatusBadgeText()}
               </span>
@@ -424,73 +484,55 @@ export const PollStatusPage: React.FC = () => {
             <p className="text-xs text-slate-400 mt-1">{getStatusSubtitle()}</p>
           </div>
 
-          {/* Right Controls: Filter Tabs + Search */}
+          {/* Right Controls: Filter Tabs (only on View All Overview) + Search */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* Filter Tabs - always visible across all views */}
-            <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
-              <button
-                onClick={() => handleTabChange('all')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'all'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                All ({counts.all})
-              </button>
-              <button
-                onClick={() => handleTabChange('active')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'active'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Active ({counts.active})
-              </button>
-              <button
-                onClick={() => handleTabChange('scheduled')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'scheduled'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Scheduled ({counts.scheduled})
-              </button>
-              <button
-                onClick={() => handleTabChange('draft')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'draft'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Draft ({counts.draft})
-              </button>
-              <button
-                onClick={() => handleTabChange('closed')}
-                className={cn(
-                  "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                  activeTab === 'closed'
-                    ? "bg-blue-600 text-white shadow-sm"
-                    : "text-slate-400 hover:text-slate-200"
-                )}
-              >
-                Closed ({counts.closed})
-              </button>
-            </div>
+            {/* Filter Tabs - ONLY visible on View All Overview screen */}
+            {isViewAllScreen && (
+              <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+                <button
+                  onClick={() => handleTabChange('all')}
+                  className={cn(
+                    "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                    currentSection === 'all'
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-slate-400 hover:text-slate-200"
+                  )}
+                >
+                  All ({counts.all})
+                </button>
+                <button
+                  onClick={() => handleTabChange('active')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Active ({counts.active})
+                </button>
+                <button
+                  onClick={() => handleTabChange('scheduled')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Scheduled ({counts.scheduled})
+                </button>
+                <button
+                  onClick={() => handleTabChange('draft')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Draft ({counts.draft})
+                </button>
+                <button
+                  onClick={() => handleTabChange('closed')}
+                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
+                >
+                  Closed ({counts.closed})
+                </button>
+              </div>
+            )}
 
             {/* Search Box */}
             <div className="relative w-full sm:w-64">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
-                placeholder={`Search ${activeTab !== 'all' ? activeTab : ''} polls...`}
+                placeholder={`Search ${currentSection !== 'all' ? currentSection : ''} polls...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
@@ -502,7 +544,7 @@ export const PollStatusPage: React.FC = () => {
         {/* Content Table */}
         {filteredPolls.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800">
-            <p className="font-semibold text-slate-300">No {activeTab !== 'all' ? activeTab : ''} polls found.</p>
+            <p className="font-semibold text-slate-300">No {currentSection !== 'all' ? currentSection : ''} polls found.</p>
             <p className="text-[11px] text-slate-500 mt-1">There are currently no polls matching this filter.</p>
           </div>
         ) : (
@@ -1233,3 +1275,10 @@ export const PollStatusPage: React.FC = () => {
     </div>
   );
 };
+
+// Dedicated Page Components for each button / section
+export const AllPollsPage: React.FC = () => <PollStatusPage section="all" />;
+export const ActivePollsPage: React.FC = () => <PollStatusPage section="active" />;
+export const ScheduledPollsPage: React.FC = () => <PollStatusPage section="scheduled" />;
+export const DraftPollsPage: React.FC = () => <PollStatusPage section="draft" />;
+export const ClosedPollsPage: React.FC = () => <PollStatusPage section="closed" />;

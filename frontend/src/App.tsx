@@ -23,6 +23,11 @@ const AdminSignupPage = lazy(() => import('./pages/auth/AdminSignupPage').then(m
 // Admin Pages
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
 const PollStatusPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.PollStatusPage })));
+const AllPollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.AllPollsPage })));
+const ActivePollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.ActivePollsPage })));
+const ScheduledPollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.ScheduledPollsPage })));
+const DraftPollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.DraftPollsPage })));
+const ClosedPollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.ClosedPollsPage })));
 const EmployeeManagement = lazy(() => import('./pages/admin/EmployeeManagement').then(m => ({ default: m.EmployeeManagement })));
 const DepartmentManagement = lazy(() => import('./pages/admin/DepartmentManagement').then(m => ({ default: m.DepartmentManagement })));
 const CreateEditPoll = lazy(() => import('./pages/admin/CreateEditPoll').then(m => ({ default: m.CreateEditPoll })));
@@ -108,7 +113,12 @@ export function App() {
               <Route path="employees" element={<EmployeeManagement />} />
               {/* <Route path="departments" element={<DepartmentManagement />} /> -- Retained for future use */}
               <Route path="departments" element={<Navigate to="/admin" replace />} />
-              <Route path="polls" element={<PollStatusPage />} />
+              <Route path="polls" element={<AllPollsPage />} />
+              <Route path="polls/all" element={<AllPollsPage />} />
+              <Route path="polls/active" element={<ActivePollsPage />} />
+              <Route path="polls/scheduled" element={<ScheduledPollsPage />} />
+              <Route path="polls/draft" element={<DraftPollsPage />} />
+              <Route path="polls/closed" element={<ClosedPollsPage />} />
               <Route path="polls/create" element={<CreateEditPoll />} />
               <Route path="results" element={<PollResultsPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
