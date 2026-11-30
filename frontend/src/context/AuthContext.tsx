@@ -9,6 +9,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   loginAdmin: (credentials: { username: string; password: string }) => Promise<void>;
+  signupAdmin: (data: { name_or_id: string; mobile_number: string; designation: string; email?: string }) => Promise<any>;
   loginEmployee: (data: { full_name: string; mobile_number: string }) => Promise<any>;
   requestEmployeeOtp: (data: { full_name: string; mobile_number: string }) => Promise<any>;
   verifyEmployeeOtp: (data: { mobile_number: string; otp: string }) => Promise<void>;
@@ -76,6 +77,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(data.user);
   };
 
+  const signupAdmin = async (data: {
+    name_or_id: string;
+    mobile_number: string;
+    designation: string;
+    email?: string;
+  }) => {
+    const res = await authApi.adminSignup(data);
+    if (res.access) {
+      const userRole = res.role || 'admin';
+      const userData = res.user;
+      localStorage.setItem('cp_access_token', res.access);
+      localStorage.setItem('cp_refresh_token', res.refresh);
+      localStorage.setItem('cp_user_role', userRole);
+      localStorage.setItem('cp_user_data', JSON.stringify(userData));
+      setToken(res.access);
+      setRole(userRole);
+      setUser(userData);
+    }
+    return res;
+  };
+
   const requestEmployeeOtp = async (data: { full_name: string; mobile_number: string }) => {
     const res = await authApi.employeeRequestOtp(data);
     if (res.access) {
@@ -130,6 +152,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!token && !!user,
         isLoading,
         loginAdmin,
+        signupAdmin,
         loginEmployee,
         requestEmployeeOtp,
         verifyEmployeeOtp,

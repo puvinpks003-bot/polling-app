@@ -18,6 +18,7 @@ const PageLoadingFallback: React.FC = () => (
 
 // Lazy Loaded Pages
 const LoginPage = lazy(() => import('./pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
+const AdminSignupPage = lazy(() => import('./pages/auth/AdminSignupPage').then(m => ({ default: m.AdminSignupPage })));
 
 // Admin Pages
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
@@ -91,6 +92,8 @@ export function App() {
             {/* Public Root & Login */}
             <Route path="/" element={<RootRedirect />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/login/admin_user_signup" element={<AdminSignupPage />} />
+            <Route path="/login/admin" element={<Navigate to="/login/admin_user_signup" replace />} />
 
             {/* Admin Routes */}
             <Route

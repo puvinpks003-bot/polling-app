@@ -2,7 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
-    AdminLoginView, EmployeeRequestOTPView, EmployeeVerifyOTPView, CurrentUserView,
+    AdminLoginView, AdminSignupView, EmployeeRequestOTPView, EmployeeVerifyOTPView, CurrentUserView,
     EmployeeViewSet, DepartmentViewSet, PollCategoryViewSet, PollViewSet,
     PollCommentViewSet, VotingHistoryView, DashboardAnalyticsView, ExportReportView,
     NotificationViewSet, AuditLogViewSet
@@ -20,6 +20,7 @@ router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
 urlpatterns = [
     # Auth endpoints
     path('auth/admin/login/', AdminLoginView.as_view(), name='admin-login'),
+    path('auth/admin/signup/', AdminSignupView.as_view(), name='admin-signup'),
     path('auth/employee/request-otp/', EmployeeRequestOTPView.as_view(), name='employee-request-otp'),
     path('auth/employee/verify-otp/', EmployeeVerifyOTPView.as_view(), name='employee-verify-otp'),
     path('auth/token/refresh/', TokenRefreshView.as_view(), name='token-refresh'),

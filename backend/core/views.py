@@ -1,4 +1,5 @@
 import io
+import re
 import openpyxl
 import zoneinfo
 from datetime import timedelta
@@ -78,6 +79,121 @@ class AdminLoginView(views.APIView):
         return Response(token_data, status=status.HTTP_200_OK)
 
 
+class AdminSignupView(views.APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        name_or_id = request.data.get('name_or_id', '').strip()
+        mobile_number = request.data.get('mobile_number', '').strip()
+        designation = request.data.get('designation', '').strip()
+        email = request.data.get('email', '').strip()
+
+        if not name_or_id:
+            return Response(
+                {'error': 'Full Name or Employee ID is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not mobile_number:
+            return Response(
+                {'error': 'Mobile number is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        digits = re.sub(r'\D', '', mobile_number)
+        if len(digits) < 10:
+            return Response(
+                {'error': 'Please provide a valid 10-digit mobile number.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        norm_mobile = f"+91{digits[-10:]}"
+
+        if not designation:
+            return Response(
+                {'error': 'Designation is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Base username from name/ID
+        clean_user_slug = re.sub(r'[^a-zA-Z0-9_]', '_', name_or_id).lower().strip('_')
+        if not clean_user_slug:
+            clean_user_slug = f"admin_{digits[-6:]}"
+
+        # If email provided, check duplicate on another account
+        if email:
+            email_match = AdminUser.objects.filter(email__iexact=email).first()
+            if email_match:
+                match_phone = (email_match.phone_number or '').replace(' ', '')
+                if not match_phone.endswith(digits[-10:]):
+                    return Response(
+                        {'error': 'This Gmail address is already registered to another administrator.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+            final_email = email.lower()
+        else:
+            final_email = f"{clean_user_slug}_{digits[-4:]}@companypulse.admin"
+
+        # Check if Admin already exists with this phone number
+        admin = AdminUser.objects.filter(
+            Q(phone_number=norm_mobile) | Q(phone_number__endswith=digits[-10:])
+        ).first()
+
+        if admin:
+            # Update existing admin
+            admin.first_name = name_or_id
+            admin.department = designation
+            if email and not AdminUser.objects.filter(email__iexact=final_email).exclude(id=admin.id).exists():
+                admin.email = final_email
+            admin.is_staff = True
+            admin.is_superuser = True
+            admin.is_super_admin = True
+            admin.is_active = True
+            admin.save()
+        else:
+            # Ensure unique username
+            base_username = clean_user_slug
+            username = base_username
+            counter = 1
+            while AdminUser.objects.filter(username__iexact=username).exists():
+                username = f"{base_username}_{digits[-4:]}_{counter}"
+                counter += 1
+
+            # Ensure unique email if fallback generated
+            if not email:
+                mail_counter = 1
+                while AdminUser.objects.filter(email__iexact=final_email).exists():
+                    final_email = f"{clean_user_slug}_{digits[-4:]}_{mail_counter}@companypulse.admin"
+                    mail_counter += 1
+
+            admin = AdminUser(
+                username=username,
+                first_name=name_or_id,
+                email=final_email,
+                phone_number=norm_mobile,
+                department=designation,
+                is_staff=True,
+                is_superuser=True,
+                is_super_admin=True,
+                is_active=True
+            )
+            admin.set_unusable_password()
+            admin.save()
+
+        # Audit log
+        AuditLog.objects.create(
+            action='ADMIN_SIGNUP',
+            user_type='admin',
+            actor_id=str(admin.id),
+            actor_name=admin.username,
+            details={'mobile': norm_mobile, 'designation': designation, 'email': final_email},
+            ip_address=request.META.get('REMOTE_ADDR')
+        )
+
+        token_data = create_jwt_for_admin(admin)
+        token_data['message'] = f'Administrator {name_or_id} registered successfully!'
+        return Response(token_data, status=status.HTTP_201_CREATED)
+
+
 class EmployeeRequestOTPView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -115,13 +231,24 @@ class EmployeeRequestOTPView(views.APIView):
                 admin_match.phone_number = '+919384813589'
                 admin_match.save(update_fields=['phone_number'])
         else:
-            # Also check if any AdminUser matches username and registered phone
-            admin_match = AdminUser.objects.filter(
-                is_active=True,
-                username__iexact=norm_name
+            # Also check if any AdminUser matches username, first_name, or email and registered phone
+            admin_match = AdminUser.objects.filter(is_active=True).filter(
+                Q(username__iexact=norm_name) |
+                Q(first_name__iexact=norm_name) |
+                Q(email__iexact=norm_name)
             ).filter(
                 Q(phone_number=norm_mobile) | Q(phone_number__endswith=norm_mobile[-10:])
             ).first()
+
+            if not admin_match:
+                for a in AdminUser.objects.filter(is_active=True):
+                    a_mobile = (a.phone_number or '').replace(' ', '')
+                    if a_mobile.endswith(norm_mobile[-10:]):
+                        if (normalize_name(a.first_name) == norm_name or
+                            normalize_name(a.username) == norm_name or
+                            a.username.lower() == norm_name.lower().replace(' ', '_')):
+                            admin_match = a
+                            break
 
         if admin_match:
             AuditLog.objects.create(

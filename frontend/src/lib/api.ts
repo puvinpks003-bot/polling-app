@@ -46,6 +46,15 @@ export const authApi = {
     const res = await apiClient.post('/auth/admin/login/', data);
     return res.data;
   },
+  adminSignup: async (data: {
+    name_or_id: string;
+    mobile_number: string;
+    designation: string;
+    email?: string;
+  }) => {
+    const res = await apiClient.post('/auth/admin/signup/', data);
+    return res.data;
+  },
   employeeRequestOtp: async (data: { full_name: string; mobile_number: string }) => {
     const res = await apiClient.post('/auth/employee/request-otp/', data);
     return res.data;
