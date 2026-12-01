@@ -190,10 +190,12 @@ export const PollResultsPage: React.FC = () => {
   // Remaining Voters filtering & pagination (10 records per page)
   const filteredRemainingVoters = (results?.remaining_voters || []).filter(rem => {
     const q = remainingSearch.toLowerCase();
+    const empStatus = rem.is_active ? 'active' : 'inactive';
     return (
       rem.employee_name.toLowerCase().includes(q) ||
       rem.employee_id.toLowerCase().includes(q) ||
       (rem.mobile_number && rem.mobile_number.toLowerCase().includes(q)) ||
+      empStatus.includes(q) ||
       rem.status.toLowerCase().includes(q)
     );
   });
@@ -987,16 +989,16 @@ export const PollResultsPage: React.FC = () => {
                             <span
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${
                                 rem.is_active
-                                  ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
                                   : 'bg-red-500/10 border-red-500/20 text-red-400'
                               }`}
                             >
                               <span
                                 className={`w-1.5 h-1.5 rounded-full ${
-                                  rem.is_active ? 'bg-amber-400' : 'bg-red-400'
+                                  rem.is_active ? 'bg-emerald-400' : 'bg-red-400'
                                 }`}
                               />
-                              {rem.status}
+                              {rem.is_active ? 'Active' : 'Inactive'}
                             </span>
                           </td>
                           <td className="py-3.5 px-4 whitespace-nowrap">

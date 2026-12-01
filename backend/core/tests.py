@@ -977,7 +977,8 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         rem_before = {r['employee_id']: r for r in res_before.data['remaining_voters']}
         self.assertIn('TEC001', rem_before)
         self.assertIsNotNone(rem_before['TEC001']['last_login'])
-        self.assertEqual(rem_before['TEC001']['status'], 'Pending')
+        self.assertEqual(rem_before['TEC001']['status'], 'Active')
+        self.assertTrue(rem_before['TEC001']['is_active'])
         self.assertIn('TEC009', rem_before)
         self.assertIsNone(rem_before['TEC009']['last_login'])
         self.assertIn('HR001', rem_before)

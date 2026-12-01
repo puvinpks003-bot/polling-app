@@ -1277,7 +1277,7 @@ class PollViewSet(viewsets.ModelViewSet):
                     'employee_name': emp.full_name,
                     'mobile_number': (emp.mobile_number or '').replace('+91', '').replace('+', ''),
                     'is_active': emp.is_active,
-                    'status': 'Pending' if emp.is_active else 'Inactive',
+                    'status': 'Active' if emp.is_active else 'Inactive',
                     'last_login': last_login_str,
                 })
 
