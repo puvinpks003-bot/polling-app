@@ -736,3 +736,53 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertTrue(three_way_res.data['is_tie'])
         self.assertIsNone(three_way_res.data['winner'])
         self.assertEqual(len(three_way_res.data['leaders']), 3)
+
+    def test_employee_registration_and_edit_validations(self):
+        login_res = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login_res.data["access"]}')
+
+        # Scenario 1: Register employee with optional joining_date=None and email=None succeeds
+        create_res = self.client.post(reverse('employee-list'), {
+            'employee_id': 'emp931',
+            'full_name': '  Rahul   Sharma ',
+            'mobile_number': '+919876543210',
+            'email': None,
+            'joining_date': None,
+            'is_active': True,
+        }, format='json')
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(create_res.data['employee_id'], 'EMP931')
+        self.assertEqual(create_res.data['full_name'], 'Rahul Sharma')
+        self.assertIsNotNone(create_res.data['joining_date'])
+
+        # Scenario 2: Invalid mobile number rejected (400)
+        bad_mobile = self.client.post(reverse('employee-list'), {
+            'employee_id': 'EMP932',
+            'full_name': 'Bad Mobile',
+            'mobile_number': '+911234567890',
+            'is_active': True,
+        }, format='json')
+        self.assertEqual(bad_mobile.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Scenario 3: Duplicate employee_id or mobile_number rejected (400)
+        dup_id = self.client.post(reverse('employee-list'), {
+            'employee_id': 'EMP931',
+            'full_name': 'Dup User',
+            'mobile_number': '+919876543211',
+            'is_active': True,
+        }, format='json')
+        self.assertEqual(dup_id.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Scenario 4: Edit existing employee with cleared joining_date and valid email succeeds
+        emp_id = create_res.data['id']
+        edit_res = self.client.put(reverse('employee-detail', kwargs={'pk': emp_id}), {
+            'employee_id': 'EMP931',
+            'full_name': 'Rahul Sharma',
+            'mobile_number': '+919876543210',
+            'email': 'rahul.sharma@gmail.com',
+            'joining_date': None,
+            'is_active': False,
+        }, format='json')
+        self.assertEqual(edit_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(edit_res.data['email'], 'rahul.sharma@gmail.com')
+        self.assertFalse(edit_res.data['is_active'])

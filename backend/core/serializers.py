@@ -106,6 +106,13 @@ class EmployeeSerializer(serializers.ModelSerializer):
         val = ' '.join(value.strip().split())
         return val
 
+    def validate_joining_date(self, value):
+        if value is None:
+            if self.instance and self.instance.joining_date:
+                return self.instance.joining_date
+            return timezone.localdate()
+        return value
+
     def validate_email(self, value):
         if not value or not str(value).strip():
             return None

@@ -181,6 +181,7 @@ export const EmployeeManagement: React.FC = () => {
         mobile_number: `+91${mobileDigits}`,
         designation: formData.designation ? formData.designation.trim() : '',
         email: trimmedEmail || null,
+        joining_date: formData.joining_date || null,
         department: formData.department ? Number(formData.department) : null,
       };
 
@@ -196,6 +197,7 @@ export const EmployeeManagement: React.FC = () => {
       const msg = err.response?.data?.employee_id?.[0] ||
         err.response?.data?.mobile_number?.[0] ||
         err.response?.data?.email?.[0] ||
+        err.response?.data?.joining_date?.[0] ||
         err.response?.data?.department?.[0] ||
         err.response?.data?.designation?.[0] ||
         err.response?.data?.error ||
@@ -281,28 +283,29 @@ export const EmployeeManagement: React.FC = () => {
 
       {/* Filter and Search Bar */}
       <Card className="p-4">
-        <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-center gap-3">
+        <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
           <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by name, employee ID, phone or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              className="w-full h-10 pl-10 pr-4 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
             />
           </div>
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="w-full md:w-40 px-3 py-2 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500"
+            className="w-full md:w-44 h-10 px-3 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500 transition-colors"
           >
             <option value="">All Statuses</option>
             <option value="true">Active Only</option>
             <option value="false">Inactive Only</option>
           </select>
-          <Button type="submit" variant="secondary" size="md">
-            Filter
+          <Button type="submit" variant="secondary" size="md" className="gap-2 shrink-0">
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <span>Filter</span>
           </Button>
         </form>
       </Card>
@@ -411,78 +414,120 @@ export const EmployeeManagement: React.FC = () => {
         isOpen={isAddModalOpen || isEditModalOpen}
         onClose={() => { setIsAddModalOpen(false); setIsEditModalOpen(false); }}
         title={isEditModalOpen ? `Edit Employee (${formData.employee_id})` : 'Register New Employee'}
-        description="Employees can access polls only after registration with authorized mobile number"
+        description="Employees can access polls only after registration with an authorized mobile number"
+        maxWidth="xl"
       >
-        <form onSubmit={handleSaveEmployee} className="space-y-4">
+        <form onSubmit={handleSaveEmployee} className="space-y-5">
           {formError && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-xs text-rose-400 flex items-center gap-2">
+            <div className="p-3.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-400 flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{formError}</span>
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Employee ID *"
-              placeholder="e.g. SGSC025"
-              value={formData.employee_id}
-              onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
-              required
-              disabled={isEditModalOpen}
-            />
-            <Input
-              label="Full Name *"
-              placeholder="e.g. Rahul Sharma"
-              value={formData.full_name}
-              onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
-              required
-            />
-          </div>
+          {/* Section 1: Identity & Contact */}
+          <div className="p-4 rounded-xl bg-slate-950/50 border border-slate-800/80 space-y-4">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-blue-400 pb-2 border-b border-slate-800/80">
+              <Users className="w-3.5 h-3.5" />
+              <span>Identity &amp; Contact Information</span>
+            </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Mobile Number *"
-              placeholder="e.g. 9876543210 (10 digits)"
-              value={formData.mobile_number}
-              onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
-                setFormData({ ...formData, mobile_number: digits });
-              }}
-              maxLength={10}
-              helperText="10-digit mobile number (starts with 6, 7, 8, or 9)"
-              required
-            />
-            <Input
-              label="Email / Gmail Address (Optional)"
-              type="email"
-              placeholder="e.g. rahul@gmail.com"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              helperText="Optional. Must be a valid email or Gmail"
-            />
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              <Input
+                label="Employee ID *"
+                placeholder="e.g. SGSC025"
+                value={formData.employee_id}
+                onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
+                className="font-mono uppercase disabled:opacity-60 disabled:cursor-not-allowed"
+                required
+                disabled={isEditModalOpen}
+              />
+              <Input
+                label="Full Name *"
+                placeholder="e.g. Rahul Sharma"
+                value={formData.full_name}
+                onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                required
+              />
+            </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Joining Date (Optional)"
-              type="date"
-              value={formData.joining_date}
-              onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
-            />
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">Account Status</label>
-              <select
-                value={formData.is_active ? 'true' : 'false'}
-                onChange={(e) => setFormData({ ...formData, is_active: e.target.value === 'true' })}
-                className="w-full px-3 py-2 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500"
-              >
-                <option value="true">Active (Can Login & Vote)</option>
-                <option value="false">Inactive (Suspended)</option>
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              <div className="w-full space-y-1.5">
+                <label
+                  htmlFor="employee-mobile-input"
+                  className="block text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap"
+                >
+                  Mobile Number *
+                </label>
+                <div className="flex items-center w-full bg-slate-950/70 border border-slate-800 rounded-lg focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-colors overflow-hidden">
+                  <span className="px-3 py-2.5 bg-slate-900/90 border-r border-slate-800 text-xs font-mono font-semibold text-slate-400 select-none shrink-0">
+                    +91
+                  </span>
+                  <input
+                    id="employee-mobile-input"
+                    type="tel"
+                    inputMode="numeric"
+                    placeholder="9876543210"
+                    value={formData.mobile_number}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      setFormData({ ...formData, mobile_number: digits });
+                    }}
+                    maxLength={10}
+                    required
+                    className="w-full px-3.5 py-2.5 bg-transparent text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none"
+                  />
+                </div>
+                <p className="text-xs text-slate-400">10 digits starting with 6, 7, 8, or 9</p>
+              </div>
+
+              <Input
+                label="Email Address (Optional)"
+                type="email"
+                placeholder="e.g. rahul@gmail.com"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                helperText="Valid email or Gmail address"
+              />
             </div>
           </div>
 
-          <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+          {/* Section 2: Onboarding & Account Access */}
+          <div className="p-4 rounded-xl bg-slate-950/50 border border-slate-800/80 space-y-4">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400 pb-2 border-b border-slate-800/80">
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Onboarding &amp; Account Access</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              <Input
+                label="Joining Date (Optional)"
+                type="date"
+                value={formData.joining_date}
+                onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
+                className="[color-scheme:dark]"
+              />
+              <div className="w-full space-y-1.5">
+                <label
+                  htmlFor="employee-account-status"
+                  className="block text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap"
+                >
+                  Account Status
+                </label>
+                <select
+                  id="employee-account-status"
+                  value={formData.is_active ? 'true' : 'false'}
+                  onChange={(e) => setFormData({ ...formData, is_active: e.target.value === 'true' })}
+                  className="w-full h-[42px] px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                >
+                  <option value="true">Active (Can Login &amp; Vote)</option>
+                  <option value="false">Inactive (Suspended)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-slate-800/80">
             <Button
               type="button"
               variant="outline"
@@ -490,8 +535,9 @@ export const EmployeeManagement: React.FC = () => {
             >
               Cancel
             </Button>
-            <Button type="submit" isLoading={actionLoading}>
-              {isEditModalOpen ? 'Save Changes' : 'Register Employee'}
+            <Button type="submit" isLoading={actionLoading} className="gap-2 px-5">
+              <UserPlus className="w-4 h-4" />
+              <span>{isEditModalOpen ? 'Save Changes' : 'Register Employee'}</span>
             </Button>
           </div>
         </form>
@@ -503,10 +549,11 @@ export const EmployeeManagement: React.FC = () => {
         onClose={() => setIsViewModalOpen(false)}
         title="Employee Profile Details"
         description="Registered voter record in SG ONE"
+        maxWidth="lg"
       >
         {selectedEmployee && (
           <div className="space-y-4 text-sm">
-            <div className="p-4 bg-slate-950/70 rounded-xl border border-slate-800 flex items-center justify-between">
+            <div className="p-4 bg-slate-950/70 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
               <div>
                 <h4 className="text-base font-bold text-white">{selectedEmployee.full_name}</h4>
                 <p className="text-xs text-blue-400 font-mono mt-0.5">ID: {selectedEmployee.employee_id}</p>
@@ -516,22 +563,33 @@ export const EmployeeManagement: React.FC = () => {
               </Badge>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80">
-                <span className="text-slate-500 block mb-1">Mobile Number (Registered)</span>
-                <span className="text-slate-200 font-mono font-semibold">{(selectedEmployee.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+                <Phone className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Mobile Number (Registered)</span>
+                  <span className="text-slate-200 font-mono font-semibold">
+                    +91 {(selectedEmployee.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}
+                  </span>
+                </div>
               </div>
-              <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80">
-                <span className="text-slate-500 block mb-1">Email Address</span>
-                <span className="text-slate-200">{selectedEmployee.email || '—'}</span>
+              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+                <Mail className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <span className="text-slate-500 block mb-0.5">Email Address</span>
+                  <span className="text-slate-200 break-all">{selectedEmployee.email || '—'}</span>
+                </div>
               </div>
-              <div className="p-3 bg-slate-950/40 rounded-lg border border-slate-800/80 col-span-2">
-                <span className="text-slate-500 block mb-1">Joining Date</span>
-                <span className="text-slate-200 font-mono">{formatIndiaDate(selectedEmployee.joining_date)}</span>
+              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 sm:col-span-2 flex items-start gap-2.5">
+                <Calendar className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Joining Date</span>
+                  <span className="text-slate-200 font-mono">{formatIndiaDate(selectedEmployee.joining_date)}</span>
+                </div>
               </div>
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="pt-3 flex justify-end border-t border-slate-800/80">
               <Button variant="outline" onClick={() => setIsViewModalOpen(false)}>
                 Close
               </Button>
