@@ -179,6 +179,21 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
 
         now = timezone.now()
+
+        # Scenario 1: Creating a poll with end_datetime <= start_datetime is rejected
+        invalid_create = self.client.post(reverse('poll-list'), {
+            'title': 'Invalid Date Poll',
+            'category': self.category.id,
+            'start_datetime': (now + timedelta(days=2)).isoformat(),
+            'end_datetime': (now + timedelta(days=1)).isoformat(),
+            'voting_type': 'single_choice',
+            'target_audience': 'all',
+            'status': 'draft',
+            'options': [{'text': 'Yes'}, {'text': 'No'}]
+        }, format='json')
+        self.assertEqual(invalid_create.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Scenario 2: Draft poll whose end_datetime <= now cannot be published/activated
         expired_draft = Poll.objects.create(
             title='Expired Draft Poll',
             category=self.category,
@@ -186,32 +201,91 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
             end_datetime=now - timedelta(minutes=5),
             status='draft'
         )
-        expired_res = self.client.post(reverse('poll-publish', kwargs={'pk': expired_draft.id}), {'force_active': True}, format='json')
+        expired_res = self.client.post(reverse('poll-publish', kwargs={'pk': expired_draft.id}), format='json')
         self.assertEqual(expired_res.status_code, status.HTTP_400_BAD_REQUEST)
         expired_draft.refresh_from_db()
         self.assertEqual(expired_draft.status, 'draft')
 
+        # Scenario 3: Draft poll with start_datetime >= end_datetime (invalid window) is rejected
+        inverted_draft = Poll.objects.create(
+            title='Inverted Window Draft',
+            category=self.category,
+            start_datetime=now + timedelta(days=3),
+            end_datetime=now + timedelta(days=1),
+            status='draft'
+        )
+        inverted_res = self.client.post(reverse('poll-publish', kwargs={'pk': inverted_draft.id}), format='json')
+        self.assertEqual(inverted_res.status_code, status.HTTP_400_BAD_REQUEST)
+        inverted_draft.refresh_from_db()
+        self.assertEqual(inverted_draft.status, 'draft')
+
+        # Scenario 4: Closed poll cannot be re-published via publish endpoint
+        closed_poll = Poll.objects.create(
+            title='Already Closed Poll',
+            category=self.category,
+            start_datetime=now - timedelta(days=2),
+            end_datetime=now + timedelta(days=2),
+            status='closed'
+        )
+        closed_res = self.client.post(reverse('poll-publish', kwargs={'pk': closed_poll.id}), format='json')
+        self.assertEqual(closed_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Scenario 5: Draft poll with future start_datetime transitions to 'scheduled' and blocks early voting
         future_draft = Poll.objects.create(
             title='Future Start Draft Poll',
             category=self.category,
             start_datetime=now + timedelta(days=1),
             end_datetime=now + timedelta(days=5),
+            voting_type='single_choice',
+            target_audience='all',
             status='draft'
         )
+        opt_f1 = PollOption.objects.create(poll=future_draft, text='Opt 1', order=1)
+        PollOption.objects.create(poll=future_draft, text='Opt 2', order=2)
+
         sched_res = self.client.post(reverse('poll-publish', kwargs={'pk': future_draft.id}), format='json')
         self.assertEqual(sched_res.status_code, status.HTTP_200_OK)
         self.assertEqual(sched_res.data['status'], 'scheduled')
 
+        # Scenario 6: Draft poll already past start_datetime transitions immediately to 'active'
         started_draft = Poll.objects.create(
             title='Already Started Draft Poll',
             category=self.category,
             start_datetime=now - timedelta(hours=1),
             end_datetime=now + timedelta(days=5),
+            voting_type='single_choice',
+            target_audience='all',
             status='draft'
         )
+        opt_a1 = PollOption.objects.create(poll=started_draft, text='Choice A', order=1)
+        PollOption.objects.create(poll=started_draft, text='Choice B', order=2)
+
         active_res = self.client.post(reverse('poll-publish', kwargs={'pk': started_draft.id}), format='json')
         self.assertEqual(active_res.status_code, status.HTTP_200_OK)
         self.assertEqual(active_res.data['status'], 'active')
+
+        # Employee verifies visibility & voting behavior for scheduled vs active polls
+        req_emp = self.client.post(reverse('employee-request-otp'), {'full_name': 'Alice Smith', 'mobile_number': '+919988776655'})
+        v_emp = self.client.post(reverse('employee-verify-otp'), {'mobile_number': '+919988776655', 'otp': req_emp.data['dev_otp']})
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {v_emp.data["access"]}')
+
+        emp_polls_res = self.client.get(reverse('poll-list')).data
+        emp_polls = emp_polls_res.get('results', emp_polls_res) if isinstance(emp_polls_res, dict) else emp_polls_res
+        self.assertTrue(any(p['id'] == started_draft.id for p in emp_polls))
+        self.assertFalse(any(p['id'] == future_draft.id for p in emp_polls))
+
+        early_vote = self.client.post(reverse('poll-vote', kwargs={'pk': future_draft.id}), {'option_ids': [opt_f1.id]}, format='json')
+        self.assertEqual(early_vote.status_code, status.HTTP_404_NOT_FOUND)
+
+        active_vote = self.client.post(reverse('poll-vote', kwargs={'pk': started_draft.id}), {'option_ids': [opt_a1.id]}, format='json')
+        self.assertEqual(active_vote.status_code, status.HTTP_201_CREATED)
+
+        # Scenario 7: Once scheduled poll start_datetime passes, querying polls auto-promotes it to 'active'
+        future_draft.start_datetime = timezone.now() - timedelta(seconds=10)
+        future_draft.save(update_fields=['start_datetime'])
+        promoted_list = self.client.get(reverse('poll-list')).data
+        promoted_polls = promoted_list.get('results', promoted_list) if isinstance(promoted_list, dict) else promoted_list
+        self.assertTrue(any(p['id'] == future_draft.id and p['status'] == 'active' for p in promoted_polls))
 
     # TEST 12: Employee poll visibility (Targeting verification)
     def test_employee_poll_targeting_visibility(self):

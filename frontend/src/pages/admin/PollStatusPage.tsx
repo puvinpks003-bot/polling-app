@@ -12,6 +12,12 @@ import {
   toKolkataIsoString,
   formatIndiaDateTime
 } from '../../lib/date';
+import {
+  validatePollForm,
+  isPollEndCompleted as checkPollEndCompleted,
+  hasPollStarted as checkPollStarted,
+  hasInvalidPollWindow
+} from '../../lib/pollValidation';
 
 export type PollSection = 'all' | 'active' | 'scheduled' | 'draft' | 'closed';
 
@@ -148,15 +154,11 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [activateLoading, setActivateLoading] = useState(false);
   const [activateError, setActivateError] = useState<string | null>(null);
 
-  const isPollEndCompleted = (endDatetime?: string) => {
-    if (!endDatetime) return true;
-    return new Date(endDatetime).getTime() <= nowMs;
-  };
+  const isPollEndCompleted = (endDatetime?: string) =>
+    checkPollEndCompleted(endDatetime, nowMs);
 
-  const hasPollStarted = (startDatetime?: string) => {
-    if (!startDatetime) return true;
-    return new Date(startDatetime).getTime() <= nowMs;
-  };
+  const hasPollStarted = (startDatetime?: string) =>
+    checkPollStarted(startDatetime, nowMs);
 
   const handleOverviewTabChange = (tab: PollSection) => {
     setOverviewFilter(tab);
@@ -221,17 +223,17 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     e.preventDefault();
     if (!editingPoll) return;
 
-    if (!editTitle.trim()) {
-      setEditError('Poll title is required.');
+    const validationErr = validatePollForm({
+      title: editTitle,
+      votingType: editVotingType,
+      options: editOptions,
+      startDatetime: editStartDatetime,
+      endDatetime: editEndDatetime,
+      validateOptions: ['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType),
+    });
+    if (validationErr) {
+      setEditError(validationErr);
       return;
-    }
-
-    if (['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType)) {
-      const validOptions = editOptions.filter((o) => o.text.trim().length > 0);
-      if (validOptions.length < 2) {
-        setEditError('At least 2 non-empty choices are required for this poll type.');
-        return;
-      }
     }
 
     setEditLoading(true);
@@ -343,7 +345,9 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
 
   // Action: Activate Draft Poll
   const handleOpenActivate = (poll: Poll) => {
-    if (isPollEndCompleted(poll.end_datetime)) return;
+    if (isPollEndCompleted(poll.end_datetime) || hasInvalidPollWindow(poll.start_datetime, poll.end_datetime)) {
+      return;
+    }
     setActivatingPoll(poll);
     setActivateError(null);
     setIsActivateModalOpen(true);
@@ -353,6 +357,10 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     if (!activatingPoll) return;
     if (isPollEndCompleted(activatingPoll.end_datetime)) {
       setActivateError('End date and time has already passed. Update the deadline before publishing.');
+      return;
+    }
+    if (hasInvalidPollWindow(activatingPoll.start_datetime, activatingPoll.end_datetime)) {
+      setActivateError('Start date and time must be earlier than end date and time.');
       return;
     }
     setActivateLoading(true);
@@ -724,12 +732,16 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                               <td className="px-5 py-3.5 whitespace-nowrap">
                                 {(() => {
                                   const started = hasPollStarted(poll.start_datetime);
+                                  const invalidWindow = hasInvalidPollWindow(poll.start_datetime, poll.end_datetime);
+                                  const isDisabled = endCompleted || invalidWindow;
                                   return (
                                     <span
-                                      className={cn("inline-block", endCompleted && "cursor-not-allowed")}
+                                      className={cn("inline-block", isDisabled && "cursor-not-allowed")}
                                       title={
                                         endCompleted
                                           ? "End date & time has already passed. Edit the deadline to enable."
+                                          : invalidWindow
+                                          ? "Start date & time must be earlier than end date & time. Edit dates to enable."
                                           : started
                                           ? "Start time reached. Confirm to make this poll active."
                                           : `Starts ${poll.start_datetime ? formatIndiaDateTime(poll.start_datetime, true) : ''}. Confirm to schedule this poll.`
@@ -738,11 +750,11 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                                       <Button
                                         size="sm"
                                         variant="outline"
-                                        disabled={endCompleted}
+                                        disabled={isDisabled}
                                         onClick={() => handleOpenActivate(poll)}
                                         className={cn(
                                           "gap-1.5 text-xs py-1 px-3 transition-all",
-                                          endCompleted
+                                          isDisabled
                                             ? "text-slate-500 border-slate-700/60 bg-slate-900/50"
                                             : started
                                             ? "text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 hover:text-emerald-300 shadow-sm active:scale-95"

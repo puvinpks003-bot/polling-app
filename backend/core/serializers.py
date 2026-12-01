@@ -306,6 +306,15 @@ class PollSerializer(serializers.ModelSerializer):
             'total': len(ratings)
         }
 
+    def validate(self, data):
+        start = data.get('start_datetime', getattr(self.instance, 'start_datetime', None))
+        end = data.get('end_datetime', getattr(self.instance, 'end_datetime', None))
+        if start and end and end <= start:
+            raise serializers.ValidationError({
+                'error': 'End date and time must be later than start date and time.'
+            })
+        return data
+
     def create(self, validated_data):
         options_data = validated_data.pop('options', [])
         dept_ids = validated_data.pop('targeted_departments', [])

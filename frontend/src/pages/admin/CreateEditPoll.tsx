@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { pollApi } from '../../lib/api';
 import { getKolkataDatetimeLocalString, toKolkataIsoString } from '../../lib/date';
+import { validatePollForm } from '../../lib/pollValidation';
 import { Button, Input, Card } from '../../components/ui';
 import { Plus, Trash2, ArrowLeft } from 'lucide-react';
 
@@ -56,17 +57,17 @@ export const CreateEditPoll: React.FC = () => {
 
   const handleSubmit = async (publishDirectly: boolean) => {
     setError(null);
-    if (!title.trim()) {
-      setError('Poll title is required.');
+    const validationErr = validatePollForm({
+      title,
+      votingType,
+      options,
+      startDatetime,
+      endDatetime,
+      requireFutureEnd: publishDirectly,
+    });
+    if (validationErr) {
+      setError(validationErr);
       return;
-    }
-
-    if (votingType !== 'rating') {
-      const validOpts = options.filter(o => o.text.trim() !== '');
-      if (validOpts.length < 2) {
-        setError('At least two options are required for this poll.');
-        return;
-      }
     }
 
     setLoading(true);

@@ -818,6 +818,12 @@ class PollViewSet(viewsets.ModelViewSet):
         poll = self.get_object()
         now = timezone.now()
 
+        if poll.status == 'closed':
+            return Response(
+                {'error': 'Closed polls cannot be published directly. Reopen the poll with a new deadline instead.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         if not poll.end_datetime or poll.end_datetime <= now:
             return Response(
                 {'error': 'Cannot activate or publish this poll because its end date and time has already passed.'},
@@ -825,6 +831,12 @@ class PollViewSet(viewsets.ModelViewSet):
             )
 
         force_active = bool(request.data.get('force_active', False))
+        if not force_active and poll.start_datetime and poll.start_datetime >= poll.end_datetime:
+            return Response(
+                {'error': 'Start date and time must be earlier than end date and time.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         update_fields = ['status', 'updated_at']
         if force_active or poll.start_datetime <= now:
             if force_active and poll.start_datetime > now:
