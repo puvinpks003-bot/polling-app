@@ -65,7 +65,7 @@ export const Pagination: React.FC<PaginationProps> = ({
       </div>
 
       {/* Right side: Page navigation */}
-      <div className="flex items-center gap-1 self-center sm:self-auto">
+      <div className="flex flex-wrap items-center justify-center gap-1 self-center sm:self-auto">
         {/* Previous Button */}
         <button
           type="button"

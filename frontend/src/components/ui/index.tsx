@@ -131,24 +131,33 @@ export const Modal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className={cn("w-full bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl shadow-2xl shadow-black/80 p-6 relative overflow-hidden animate-in zoom-in-95 duration-150", widths[maxWidth])}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+      <div
+        className={cn(
+          "w-full max-h-[90dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl shadow-2xl shadow-black/80 relative overflow-hidden animate-in zoom-in-95 duration-150 my-auto",
+          widths[maxWidth]
+        )}
+      >
         {/* Subtle Ambient Top Glow */}
         <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-blue-500/10 via-transparent to-transparent pointer-events-none" />
 
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80 relative">
-          <div>
-            <h3 className="text-lg font-bold text-white tracking-tight">{title}</h3>
+        <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-slate-800/80 relative shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-base sm:text-lg font-bold text-white tracking-tight break-words">{title}</h3>
             {description && <p className="text-xs text-slate-400 mt-0.5">{description}</p>}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800/80 transition-colors cursor-pointer"
+            aria-label="Close modal"
+            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800/80 transition-colors cursor-pointer shrink-0"
           >
             ✕
           </button>
         </div>
-        <div className="mt-4 relative">{children}</div>
+        <div className="px-4 py-4 sm:px-6 sm:py-5 overflow-y-auto overscroll-contain relative flex-1 min-h-0">
+          {children}
+        </div>
       </div>
     </div>
   );

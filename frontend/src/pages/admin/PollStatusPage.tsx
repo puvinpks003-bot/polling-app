@@ -555,13 +555,13 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
       )}
 
       {/* Main Table Card Styled exactly like Image 2 */}
-      <Card className="p-6 space-y-5">
+      <Card className="p-4 sm:p-6 space-y-5">
         {/* Header + Tabs + Search Row */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Title & Badge & Subtitle */}
           <div>
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-bold tracking-tight text-white">{getPageTitle()}</h2>
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">{getPageTitle()}</h2>
               <span className="px-3 py-0.5 rounded-full bg-blue-950/60 text-blue-400 border border-blue-800/80 text-xs font-semibold">
                 {getStatusBadgeText()}
               </span>
@@ -570,10 +570,10 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
           </div>
 
           {/* Right Controls: Filter Tabs (only on View All Overview) + Search */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto">
             {/* Filter Tabs - ALWAYS visible on the separate View All Overview page */}
             {isViewAllScreen && (
-              <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+              <div className="flex flex-wrap items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
                 {overviewTabs.map((tab) => (
                   <button
                     key={tab.key}
@@ -1061,7 +1061,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                   value={editStartDatetime}
                   onChange={(e) => setEditStartDatetime(e.target.value)}
                   disabled={editingPoll.status === 'active'}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed [color-scheme:dark]"
                   required
                 />
                 {editingPoll.status === 'active' && (
@@ -1079,7 +1079,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                   type="datetime-local"
                   value={editEndDatetime}
                   onChange={(e) => setEditEndDatetime(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 [color-scheme:dark]"
                   required
                 />
               </div>
@@ -1088,7 +1088,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
             {/* Options Editing */}
             {['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType) && (
               <div className="space-y-2 pt-2 border-t border-slate-800">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Ballot Options
                   </label>
@@ -1107,7 +1107,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 </div>
 
                 {(editingPoll.total_votes || 0) > 0 ? (
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-1.5">
+                  <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-1.5 max-h-48 overflow-y-auto">
                     <div className="text-[11px] text-amber-400 flex items-center gap-1.5 mb-2">
                       <Lock className="w-3.5 h-3.5 shrink-0" />
                       <span>Options locked because {editingPoll.total_votes} votes are already recorded.</span>
@@ -1183,7 +1183,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
       >
         <div className="space-y-4 text-xs text-slate-300">
           {/* Header search bar inside modal */}
-          <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-800">
             <div className="relative flex-1">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -1194,7 +1194,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
               />
             </div>
-            <span className="text-xs text-slate-400 font-mono">
+            <span className="text-xs text-slate-400 font-mono shrink-0">
               Total Voters: <strong className="text-white">{resubmitVoters.length}</strong>
             </span>
           </div>

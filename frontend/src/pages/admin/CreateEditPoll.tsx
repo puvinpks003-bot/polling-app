@@ -188,12 +188,14 @@ export const CreateEditPoll: React.FC = () => {
             type="datetime-local"
             value={startDatetime}
             onChange={(e) => setStartDatetime(e.target.value)}
+            className="[color-scheme:dark]"
           />
           <Input
             label="End Date & Time (IST - Indian Standard Time)"
             type="datetime-local"
             value={endDatetime}
             onChange={(e) => setEndDatetime(e.target.value)}
+            className="[color-scheme:dark]"
           />
         </div>
 
@@ -241,7 +243,7 @@ export const CreateEditPoll: React.FC = () => {
         )}
 
         {/* Actions Footer */}
-        <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-3">
+        <div className="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2.5 sm:gap-3">
           <Button
             type="button"
             variant="outline"

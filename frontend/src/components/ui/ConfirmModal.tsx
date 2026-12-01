@@ -66,13 +66,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const style = variantStyles[variant];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl shadow-2xl shadow-black/80 relative overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+      <div className="w-full max-w-md max-h-[90dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl shadow-2xl shadow-black/80 relative overflow-hidden animate-in zoom-in-95 duration-200 my-auto">
         {/* Subtle Ambient Radial Glow */}
         <div className={`absolute top-0 left-0 right-0 h-32 bg-gradient-to-b ${style.glow} pointer-events-none`} />
 
-        {/* Modal Header */}
-        <div className="p-6 relative">
+        {/* Modal Header & Scrollable Body */}
+        <div className="p-5 sm:p-6 relative overflow-y-auto overscroll-contain flex-1 min-h-0">
           <button
             type="button"
             onClick={onClose}
@@ -115,7 +115,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         </div>
 
         {/* Modal Actions */}
-        <div className="p-4 px-6 bg-slate-950/90 border-t border-slate-800/80 flex items-center justify-end gap-2.5">
+        <div className="p-4 px-5 sm:px-6 bg-slate-950/90 border-t border-slate-800/80 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
