@@ -817,11 +817,23 @@ class PollViewSet(viewsets.ModelViewSet):
     def publish(self, request, pk=None):
         poll = self.get_object()
         now = timezone.now()
-        if poll.start_datetime <= now:
+
+        if not poll.end_datetime or poll.end_datetime <= now:
+            return Response(
+                {'error': 'Cannot activate or publish this poll because its end date and time has already passed.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        force_active = bool(request.data.get('force_active', False))
+        update_fields = ['status', 'updated_at']
+        if force_active or poll.start_datetime <= now:
+            if force_active and poll.start_datetime > now:
+                poll.start_datetime = now
+                update_fields.append('start_datetime')
             poll.status = 'active'
         else:
             poll.status = 'scheduled'
-        poll.save(update_fields=['status', 'updated_at'])
+        poll.save(update_fields=update_fields)
 
         # Create notifications for eligible employees
         eligible_employees = []

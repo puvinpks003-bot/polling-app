@@ -160,8 +160,8 @@ export const pollApi = {
     const res = await apiClient.delete(`/polls/${id}/`);
     return res.data;
   },
-  publish: async (id: number) => {
-    const res = await apiClient.post<Poll>(`/polls/${id}/publish/`);
+  publish: async (id: number, forceActive = false) => {
+    const res = await apiClient.post<Poll>(`/polls/${id}/publish/`, { force_active: forceActive });
     return res.data;
   },
   close: async (id: number) => {

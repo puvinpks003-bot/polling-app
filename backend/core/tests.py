@@ -173,6 +173,35 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(pub_res.status_code, status.HTTP_200_OK)
         self.assertEqual(pub_res.data['status'], 'active')
 
+    def test_draft_poll_activate_and_expired_end_datetime(self):
+        login_res = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        token = login_res.data['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
+
+        now = timezone.now()
+        expired_draft = Poll.objects.create(
+            title='Expired Draft Poll',
+            category=self.category,
+            start_datetime=now - timedelta(days=2),
+            end_datetime=now - timedelta(minutes=5),
+            status='draft'
+        )
+        expired_res = self.client.post(reverse('poll-publish', kwargs={'pk': expired_draft.id}), {'force_active': True}, format='json')
+        self.assertEqual(expired_res.status_code, status.HTTP_400_BAD_REQUEST)
+        expired_draft.refresh_from_db()
+        self.assertEqual(expired_draft.status, 'draft')
+
+        future_draft = Poll.objects.create(
+            title='Future Start Draft Poll',
+            category=self.category,
+            start_datetime=now + timedelta(days=1),
+            end_datetime=now + timedelta(days=5),
+            status='draft'
+        )
+        active_res = self.client.post(reverse('poll-publish', kwargs={'pk': future_draft.id}), {'force_active': True}, format='json')
+        self.assertEqual(active_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(active_res.data['status'], 'active')
+
     # TEST 12: Employee poll visibility (Targeting verification)
     def test_employee_poll_targeting_visibility(self):
         now = timezone.now()

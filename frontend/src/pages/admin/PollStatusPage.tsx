@@ -5,7 +5,7 @@ import { Poll } from '../../types';
 import { Card, Badge, Button, Modal, Skeleton, Pagination, cn } from '../../components/ui';
 import {
   ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
-  RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock
+  RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock, Play
 } from 'lucide-react';
 import {
   getKolkataDatetimeLocalString,
@@ -141,6 +141,17 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [deletingPoll, setDeletingPoll] = useState<Poll | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Activate Draft Poll Modal State
+  const [isActivateModalOpen, setIsActivateModalOpen] = useState(false);
+  const [activatingPoll, setActivatingPoll] = useState<Poll | null>(null);
+  const [activateLoading, setActivateLoading] = useState(false);
+  const [activateError, setActivateError] = useState<string | null>(null);
+
+  const isPollEndCompleted = (endDatetime?: string) => {
+    if (!endDatetime) return true;
+    return new Date(endDatetime).getTime() <= nowMs;
+  };
 
   const handleOverviewTabChange = (tab: PollSection) => {
     setOverviewFilter(tab);
@@ -322,6 +333,36 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
       setDeleteError(err.response?.data?.detail || err.response?.data?.error || 'Failed to delete poll.');
     } finally {
       setDeleteLoading(false);
+    }
+  };
+
+  // Action: Activate Draft Poll
+  const handleOpenActivate = (poll: Poll) => {
+    if (isPollEndCompleted(poll.end_datetime)) return;
+    setActivatingPoll(poll);
+    setActivateError(null);
+    setIsActivateModalOpen(true);
+  };
+
+  const handleConfirmActivate = async () => {
+    if (!activatingPoll) return;
+    if (isPollEndCompleted(activatingPoll.end_datetime)) {
+      setActivateError('End date and time has already passed. Update the deadline before activating.');
+      return;
+    }
+    setActivateLoading(true);
+    setActivateError(null);
+    try {
+      await pollApi.publish(activatingPoll.id, true);
+      setToastMsg({ message: `Poll "${activatingPoll.title}" is now an Active Poll!`, type: 'success' });
+      setIsActivateModalOpen(false);
+      setActivatingPoll(null);
+      loadPolls();
+    } catch (err: any) {
+      console.error('Failed to activate poll:', err);
+      setActivateError(err.response?.data?.detail || err.response?.data?.error || 'Failed to activate poll.');
+    } finally {
+      setActivateLoading(false);
     }
   };
 
@@ -548,125 +589,174 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
             <p className="text-[11px] text-slate-500 mt-1">There are currently no polls matching this filter.</p>
           </div>
         ) : (
-          <>
-            <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="uppercase bg-slate-950/90 text-slate-400 border-b border-slate-800 text-[11px] font-semibold tracking-wider">
-                <tr>
-                  <th className="px-5 py-3.5">POLL TITLE</th>
-                  <th className="px-5 py-3.5">TYPE</th>
-                  <th className="px-5 py-3.5">STATUS</th>
-                  <th className="px-5 py-3.5">ENDED AT</th>
-                  <th className="px-5 py-3.5">VOTES</th>
-                  <th className="px-5 py-3.5">PARTICIPATION</th>
-                  <th className="px-5 py-3.5 text-right">ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 bg-slate-900/30">
-                {paginatedPolls.map((poll) => {
-                  const status = poll.status;
-                  return (
-                    <tr key={poll.id} className="hover:bg-slate-800/40 transition-colors group">
-                      {/* Poll Title & Context Description */}
-                      <td className="px-5 py-3.5 max-w-sm">
-                        <div className="font-bold text-white text-sm group-hover:text-blue-300 transition-colors">
-                          {poll.title}
-                        </div>
-                        {poll.description && (
-                          <div className="text-xs text-slate-400 mt-0.5 line-clamp-2">
-                            {poll.description}
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Type */}
-                      <td className="px-5 py-3.5 capitalize text-xs text-slate-300 whitespace-nowrap">
-                        {poll.voting_type.replace('_', ' ')}
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-5 py-3.5 whitespace-nowrap">
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border",
-                            status === 'active' && "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
-                            status === 'scheduled' && "bg-blue-500/10 text-blue-400 border-blue-500/30",
-                            status === 'draft' && "bg-purple-500/10 text-purple-400 border-purple-500/30",
-                            status === 'closed' && "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "w-1.5 h-1.5 rounded-full",
-                              status === 'active' && "bg-emerald-400 animate-pulse",
-                              status === 'scheduled' && "bg-blue-400",
-                              status === 'draft' && "bg-purple-400",
-                              status === 'closed' && "bg-amber-400"
-                            )}
-                          />
-                          <span className="capitalize">{status}</span>
-                        </span>
-                      </td>
-
-                      {/* ENDED AT Column with live ticking countdown */}
-                      <td className="px-5 py-3.5 whitespace-nowrap">
-                        {status === 'active' ? (
-                          (() => {
-                            const countdown = getEndedAtCountdown(poll.end_datetime);
-                            return (
-                              <div>
-                                <div
-                                  className={cn(
-                                    "font-mono text-xs font-bold flex items-center gap-1.5",
-                                    countdown.isExpired
-                                      ? "text-rose-400"
-                                      : countdown.isNear
-                                      ? "text-amber-400 animate-pulse"
-                                      : "text-emerald-400"
-                                  )}
-                                >
-                                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                                  <span>{countdown.text}</span>
-                                </div>
-                                <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                                  Ends: {formatIndiaDateTime(poll.end_datetime, true)}
-                                </div>
-                              </div>
-                            );
-                          })()
+          (() => {
+            const isDraftView = activeFilter === 'draft';
+            return (
+              <>
+                <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
+                  <table className="w-full text-left text-xs text-slate-300">
+                    <thead className="uppercase bg-slate-950/90 text-slate-400 border-b border-slate-800 text-[11px] font-semibold tracking-wider">
+                      <tr>
+                        <th className="px-5 py-3.5">POLL TITLE</th>
+                        <th className="px-5 py-3.5">TYPE</th>
+                        <th className="px-5 py-3.5">STATUS</th>
+                        <th className="px-5 py-3.5">ENDED AT</th>
+                        {isDraftView ? (
+                          <th className="px-5 py-3.5">ACTIVE POLL</th>
                         ) : (
-                          <div>
-                            <div className="text-xs text-slate-300 font-mono font-medium">
-                              {poll.end_datetime ? formatIndiaDateTime(poll.end_datetime, true) : '—'}
-                            </div>
-                            <div className="text-[10px] text-slate-500 font-mono mt-0.5">
-                              {status === 'closed'
-                                ? 'Concluded'
-                                : status === 'scheduled'
-                                ? 'Scheduled Deadline'
-                                : 'Draft Target'}
-                            </div>
-                          </div>
+                          <>
+                            <th className="px-5 py-3.5">VOTES</th>
+                            <th className="px-5 py-3.5">PARTICIPATION</th>
+                          </>
                         )}
-                      </td>
+                        <th className="px-5 py-3.5 text-right">ACTIONS</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60 bg-slate-900/30">
+                      {paginatedPolls.map((poll) => {
+                        const status = poll.status;
+                        const endCompleted = isPollEndCompleted(poll.end_datetime);
+                        return (
+                          <tr key={poll.id} className="hover:bg-slate-800/40 transition-colors group">
+                            {/* Poll Title & Context Description */}
+                            <td className="px-5 py-3.5 max-w-sm">
+                              <div className="font-bold text-white text-sm group-hover:text-blue-300 transition-colors">
+                                {poll.title}
+                              </div>
+                              {poll.description && (
+                                <div className="text-xs text-slate-400 mt-0.5 line-clamp-2">
+                                  {poll.description}
+                                </div>
+                              )}
+                            </td>
 
-                      {/* Votes */}
-                      <td className="px-5 py-3.5 font-mono text-xs font-bold text-white">
-                        {poll.total_votes || 0}
-                      </td>
+                            {/* Type */}
+                            <td className="px-5 py-3.5 capitalize text-xs text-slate-300 whitespace-nowrap">
+                              {poll.voting_type.replace('_', ' ')}
+                            </td>
 
-                      {/* Participation */}
-                      <td className="px-5 py-3.5 whitespace-nowrap">
-                        <div className="flex items-center gap-2">
-                          <div className="w-20 bg-slate-800 rounded-full h-1.5 overflow-hidden">
-                            <div
-                              className="bg-blue-500 h-1.5 rounded-full"
-                              style={{ width: `${poll.participation_rate || 0}%` }}
-                            />
-                          </div>
-                          <span className="text-xs font-mono text-slate-400">{poll.participation_rate || 0}%</span>
-                        </div>
-                      </td>
+                            {/* Status */}
+                            <td className="px-5 py-3.5 whitespace-nowrap">
+                              <span
+                                className={cn(
+                                  "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border",
+                                  status === 'active' && "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
+                                  status === 'scheduled' && "bg-blue-500/10 text-blue-400 border-blue-500/30",
+                                  status === 'draft' && "bg-purple-500/10 text-purple-400 border-purple-500/30",
+                                  status === 'closed' && "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    "w-1.5 h-1.5 rounded-full",
+                                    status === 'active' && "bg-emerald-400 animate-pulse",
+                                    status === 'scheduled' && "bg-blue-400",
+                                    status === 'draft' && "bg-purple-400",
+                                    status === 'closed' && "bg-amber-400"
+                                  )}
+                                />
+                                <span className="capitalize">{status}</span>
+                              </span>
+                            </td>
+
+                            {/* ENDED AT Column with live ticking countdown */}
+                            <td className="px-5 py-3.5 whitespace-nowrap">
+                              {status === 'active' ? (
+                                (() => {
+                                  const countdown = getEndedAtCountdown(poll.end_datetime);
+                                  return (
+                                    <div>
+                                      <div
+                                        className={cn(
+                                          "font-mono text-xs font-bold flex items-center gap-1.5",
+                                          countdown.isExpired
+                                            ? "text-rose-400"
+                                            : countdown.isNear
+                                            ? "text-amber-400 animate-pulse"
+                                            : "text-emerald-400"
+                                        )}
+                                      >
+                                        <Clock className="w-3.5 h-3.5 shrink-0" />
+                                        <span>{countdown.text}</span>
+                                      </div>
+                                      <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                                        Ends: {formatIndiaDateTime(poll.end_datetime, true)}
+                                      </div>
+                                    </div>
+                                  );
+                                })()
+                              ) : (
+                                <div>
+                                  <div className="text-xs text-slate-300 font-mono font-medium">
+                                    {poll.end_datetime ? formatIndiaDateTime(poll.end_datetime, true) : '—'}
+                                  </div>
+                                  <div
+                                    className={cn(
+                                      "text-[10px] font-mono mt-0.5",
+                                      status === 'draft' && endCompleted ? "text-rose-400" : "text-slate-500"
+                                    )}
+                                  >
+                                    {status === 'closed'
+                                      ? 'Concluded'
+                                      : status === 'scheduled'
+                                      ? 'Scheduled Deadline'
+                                      : endCompleted
+                                      ? 'Deadline Completed'
+                                      : 'Draft Target'}
+                                  </div>
+                                </div>
+                              )}
+                            </td>
+
+                            {isDraftView ? (
+                              /* Active Poll Button Column (Draft Polls only) */
+                              <td className="px-5 py-3.5 whitespace-nowrap">
+                                <span
+                                  className={cn("inline-block", endCompleted && "cursor-not-allowed")}
+                                  title={
+                                    endCompleted
+                                      ? "End date & time has already passed. Edit the deadline to enable activation."
+                                      : "Confirm deadline and make this poll active"
+                                  }
+                                >
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={endCompleted}
+                                    onClick={() => handleOpenActivate(poll)}
+                                    className={cn(
+                                      "gap-1.5 text-xs py-1 px-3 transition-all",
+                                      endCompleted
+                                        ? "text-slate-500 border-slate-700/60 bg-slate-900/50"
+                                        : "text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/15 hover:border-emerald-500/50 hover:text-emerald-300 shadow-sm active:scale-95"
+                                    )}
+                                  >
+                                    <Play className="w-3 h-3" />
+                                    <span>Active Poll</span>
+                                  </Button>
+                                </span>
+                              </td>
+                            ) : (
+                              <>
+                                {/* Votes */}
+                                <td className="px-5 py-3.5 font-mono text-xs font-bold text-white">
+                                  {poll.total_votes || 0}
+                                </td>
+
+                                {/* Participation */}
+                                <td className="px-5 py-3.5 whitespace-nowrap">
+                                  <div className="flex items-center gap-2">
+                                    <div className="w-20 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                                      <div
+                                        className="bg-blue-500 h-1.5 rounded-full"
+                                        style={{ width: `${poll.participation_rate || 0}%` }}
+                                      />
+                                    </div>
+                                    <span className="text-xs font-mono text-slate-400">{poll.participation_rate || 0}%</span>
+                                  </div>
+                                </td>
+                              </>
+                            )}
 
                       {/* Actions */}
                       <td className="px-5 py-3.5 text-right whitespace-nowrap">
@@ -809,15 +899,17 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
             </table>
           </div>
 
-            {/* 10 Records Pagination */}
-            <Pagination
-              currentPage={pollPage}
-              totalItems={filteredPolls.length}
-              pageSize={POLL_PAGE_SIZE}
-              onPageChange={setPollPage}
-              itemLabel="polls"
-            />
-          </>
+                {/* 10 Records Pagination */}
+                <Pagination
+                  currentPage={pollPage}
+                  totalItems={filteredPolls.length}
+                  pageSize={POLL_PAGE_SIZE}
+                  onPageChange={setPollPage}
+                  itemLabel="polls"
+                />
+              </>
+            );
+          })()
         )}
       </Card>
 
@@ -1271,6 +1363,101 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* MODAL 4: ACTIVATE DRAFT POLL CONFIRMATION */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isActivateModalOpen}
+        onClose={() => {
+          setIsActivateModalOpen(false);
+          setActivatingPoll(null);
+        }}
+        title="Activate Draft Poll"
+        description="Confirm end date & time before publishing live"
+        maxWidth="md"
+      >
+        {activatingPoll && (() => {
+          const endCompleted = isPollEndCompleted(activatingPoll.end_datetime);
+          const countdown = getEndedAtCountdown(activatingPoll.end_datetime);
+          return (
+            <div className="space-y-4 text-xs text-slate-300">
+              {activateError && (
+                <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-400 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{activateError}</span>
+                </div>
+              )}
+
+              <div
+                className={cn(
+                  "p-3.5 rounded-xl border flex items-start gap-3",
+                  endCompleted
+                    ? "bg-rose-500/10 border-rose-500/20 text-rose-300"
+                    : "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                )}
+              >
+                {endCompleted ? (
+                  <AlertCircle className="w-5 h-5 shrink-0 text-rose-400 mt-0.5" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400 mt-0.5" />
+                )}
+                <div className="space-y-1.5 flex-1">
+                  <p className="font-bold text-white text-sm">
+                    Activate &quot;{activatingPoll.title}&quot;?
+                  </p>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {endCompleted
+                      ? 'The poll end date and time has already passed compared to the current time. Update the deadline before activating.'
+                      : 'This poll still has active voting time remaining before its scheduled end deadline. Activating it will move it to Active Polls immediately.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 font-mono text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">Current Time (IST):</span>
+                  <span className="text-slate-200">{formatIndiaDateTime(new Date(nowMs).toISOString(), true)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">End Date &amp; Time (IST):</span>
+                  <span className="text-white font-semibold">
+                    {activatingPoll.end_datetime ? formatIndiaDateTime(activatingPoll.end_datetime, true) : '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+                  <span className="text-slate-400">Time Remaining:</span>
+                  <span className={cn("font-bold", endCompleted ? "text-rose-400" : "text-emerald-400")}>
+                    {endCompleted ? 'Completed / Expired' : countdown.text}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsActivateModalOpen(false);
+                    setActivatingPoll(null);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={endCompleted}
+                  onClick={handleConfirmActivate}
+                  isLoading={activateLoading}
+                  className="gap-1.5 bg-emerald-600 hover:bg-emerald-500 shadow-emerald-500/20"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>Make Active Poll</span>
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
       </Modal>
     </div>
   );
