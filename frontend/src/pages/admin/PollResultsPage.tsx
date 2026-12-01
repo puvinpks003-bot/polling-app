@@ -67,6 +67,7 @@ export const PollResultsPage: React.FC = () => {
   const [resetSuccessMsg, setResetSuccessMsg] = useState<string | null>(null);
   const [resetErrorMsg, setResetErrorMsg] = useState<string | null>(null);
   const [voterSearch, setVoterSearch] = useState('');
+  const [remainingSearch, setRemainingSearch] = useState('');
   const [exportingFormat, setExportingFormat] = useState<string | null>(null);
   const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('vertical');
   const [hoveredSlice, setHoveredSlice] = useState<any | null>(null);
@@ -184,6 +185,29 @@ export const PollResultsPage: React.FC = () => {
   const paginatedVoters = filteredVoters.slice(
     (voterPage - 1) * VOTER_PAGE_SIZE,
     voterPage * VOTER_PAGE_SIZE
+  );
+
+  // Remaining Voters filtering & pagination (10 records per page)
+  const filteredRemainingVoters = (results?.remaining_voters || []).filter(rem => {
+    const q = remainingSearch.toLowerCase();
+    return (
+      rem.employee_name.toLowerCase().includes(q) ||
+      rem.employee_id.toLowerCase().includes(q) ||
+      (rem.mobile_number && rem.mobile_number.toLowerCase().includes(q)) ||
+      rem.status.toLowerCase().includes(q)
+    );
+  });
+
+  const [remainingPage, setRemainingPage] = useState(1);
+  const REMAINING_PAGE_SIZE = 10;
+
+  useEffect(() => {
+    setRemainingPage(1);
+  }, [remainingSearch, selectedPollId]);
+
+  const paginatedRemainingVoters = filteredRemainingVoters.slice(
+    (remainingPage - 1) * REMAINING_PAGE_SIZE,
+    remainingPage * REMAINING_PAGE_SIZE
   );
 
   return (
@@ -860,6 +884,137 @@ export const PollResultsPage: React.FC = () => {
                   pageSize={VOTER_PAGE_SIZE}
                   onPageChange={setVoterPage}
                   itemLabel="voters"
+                />
+              </>
+            )}
+          </Card>
+
+          {/* REMAINING VOTERS LIST */}
+          <Card className="p-6 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2.5 flex-wrap">
+                  <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <span>Remaining Voters List</span>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-slate-300 font-medium font-mono">
+                    {filteredRemainingVoters.length} {filteredRemainingVoters.length === 1 ? 'record' : 'records'}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 pl-8">
+                  Eligible employees who have not yet voted in this poll
+                </p>
+              </div>
+
+              {/* Search remaining voter */}
+              <div className="relative w-full sm:w-72">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  placeholder="Search voter, ID, or status..."
+                  value={remainingSearch}
+                  onChange={(e) => setRemainingSearch(e.target.value)}
+                  className="w-full pl-9 pr-8 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-1 focus:ring-blue-500/30 transition-all"
+                />
+                {remainingSearch && (
+                  <button
+                    onClick={() => setRemainingSearch('')}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-white text-xs px-1"
+                    title="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {(!results.remaining_voters || results.remaining_voters.length === 0) ? (
+              <div className="p-10 text-center text-xs text-emerald-400/90 bg-slate-950/40 rounded-xl border border-slate-800/50 flex flex-col items-center gap-2">
+                <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                <span>All eligible employees have submitted their ballots for this poll.</span>
+              </div>
+            ) : filteredRemainingVoters.length === 0 ? (
+              <div className="p-10 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800/50">
+                No remaining voters match &ldquo;{remainingSearch}&rdquo;.
+              </div>
+            ) : (
+              <>
+                <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/30">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-800/80 bg-slate-900/60 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <th className="py-3 px-4">Employee ID</th>
+                        <th className="py-3 px-4">Voter Name</th>
+                        <th className="py-3 px-4">Status</th>
+                        <th className="py-3 px-4">Last Login Date &amp; Time (IST)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/60 text-xs">
+                      {paginatedRemainingVoters.map((rem) => (
+                        <tr
+                          key={rem.employee_id}
+                          className="hover:bg-slate-900/40 transition-colors"
+                        >
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-400 font-mono text-xs font-semibold">
+                              {rem.employee_id}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="flex items-center gap-3">
+                              <div className="w-7 h-7 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 font-bold flex items-center justify-center text-xs shrink-0">
+                                {rem.employee_name?.charAt(0)?.toUpperCase() || '?'}
+                              </div>
+                              <div>
+                                <div className="font-semibold text-white">{rem.employee_name}</div>
+                                {rem.mobile_number && (
+                                  <div className="text-[11px] text-slate-400 font-mono">{rem.mobile_number}</div>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${
+                                rem.is_active
+                                  ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                                  : 'bg-red-500/10 border-red-500/20 text-red-400'
+                              }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full ${
+                                  rem.is_active ? 'bg-amber-400' : 'bg-red-400'
+                                }`}
+                              />
+                              {rem.status}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {rem.last_login ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900/80 border border-slate-800 text-xs text-slate-300 font-mono">
+                                <Clock className="w-3.5 h-3.5 text-slate-400" />
+                                {formatIndiaDateTime(rem.last_login, true)}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900/50 border border-slate-800/70 text-xs text-slate-500 italic">
+                                Never Logged In
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 10 Records Pagination */}
+                <Pagination
+                  currentPage={remainingPage}
+                  totalItems={filteredRemainingVoters.length}
+                  pageSize={REMAINING_PAGE_SIZE}
+                  onPageChange={setRemainingPage}
+                  itemLabel="remaining voters"
                 />
               </>
             )}

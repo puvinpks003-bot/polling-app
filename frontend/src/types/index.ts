@@ -135,6 +135,15 @@ export interface PollResults {
     selections: string[];
     voted_at: string;
   }[];
+  remaining_voters?: {
+    employee_pk: number;
+    employee_id: string;
+    employee_name: string;
+    mobile_number?: string;
+    is_active: boolean;
+    status: string;
+    last_login: string | null;
+  }[];
 }
 
 export interface PollComment {

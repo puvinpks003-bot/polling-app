@@ -919,3 +919,114 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         gamma = anon_poll.options.get(text='Gamma')
         anon_revote = self.client.post(reverse('poll-vote', kwargs={'pk': anon_poll.id}), {'option_ids': [gamma.id]}, format='json')
         self.assertEqual(anon_revote.status_code, status.HTTP_201_CREATED)
+
+    def test_poll_results_remaining_voters_and_last_login(self):
+        # Create additional employees: one more active in Tech (who won't login), one inactive in Tech
+        emp_tech_no_login = Employee.objects.create(
+            employee_id='TEC009',
+            full_name='No Login User',
+            mobile_number='+919988776699',
+            email='nologin@test.com',
+            department=self.dept_tech,
+            is_active=True
+        )
+        Employee.objects.create(
+            employee_id='TEC010',
+            full_name='Inactive Tech User',
+            mobile_number='+919988776688',
+            email='inactive@test.com',
+            department=self.dept_tech,
+            is_active=False
+        )
+
+        # Log in self.emp_tech via OTP so EMPLOYEE_LOGIN AuditLog is recorded
+        req_res = self.client.post(reverse('employee-request-otp'), {
+            'full_name': 'Alice Smith',
+            'mobile_number': '+919988776655'
+        })
+        self.assertEqual(req_res.status_code, status.HTTP_200_OK)
+        v_res = self.client.post(reverse('employee-verify-otp'), {
+            'mobile_number': '+919988776655',
+            'otp': req_res.data['dev_otp']
+        })
+        self.assertEqual(v_res.status_code, status.HTTP_200_OK)
+        emp_token = v_res.data['access']
+
+        admin_res = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        admin_token = admin_res.data['access']
+
+        # Scenario 1 & 2: All-audience poll where emp_tech votes, emp_hr + emp_tech_no_login remain, inactive excluded
+        now = timezone.now()
+        poll = Poll.objects.create(
+            title='Remaining Voters Check',
+            category=self.category,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(days=2),
+            voting_type='single_choice',
+            target_audience='all',
+            results_visibility='always',
+            status='active'
+        )
+        opt_a = PollOption.objects.create(poll=poll, text='Option A', order=1)
+        PollOption.objects.create(poll=poll, text='Option B', order=2)
+
+        # Before voting, emp_tech is in remaining_voters WITH a non-null last_login
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        res_before = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(res_before.status_code, status.HTTP_200_OK)
+        rem_before = {r['employee_id']: r for r in res_before.data['remaining_voters']}
+        self.assertIn('TEC001', rem_before)
+        self.assertIsNotNone(rem_before['TEC001']['last_login'])
+        self.assertEqual(rem_before['TEC001']['status'], 'Pending')
+        self.assertIn('TEC009', rem_before)
+        self.assertIsNone(rem_before['TEC009']['last_login'])
+        self.assertIn('HR001', rem_before)
+        self.assertNotIn('TEC010', rem_before)  # inactive employee excluded
+
+        # emp_tech votes -> removed from remaining_voters
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {emp_token}')
+        vote_res = self.client.post(reverse('poll-vote', kwargs={'pk': poll.id}), {'option_ids': [opt_a.id]}, format='json')
+        self.assertEqual(vote_res.status_code, status.HTTP_201_CREATED)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        res_after = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        rem_ids_after = {r['employee_id'] for r in res_after.data['remaining_voters']}
+        self.assertNotIn('TEC001', rem_ids_after)
+        self.assertEqual(rem_ids_after, {'TEC009', 'HR001'})
+
+        # Scenario 3: Department-targeted poll filters remaining_voters to targeted department only
+        dept_poll = Poll.objects.create(
+            title='Tech Only Poll',
+            category=self.category,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(days=2),
+            voting_type='single_choice',
+            target_audience='department',
+            status='active'
+        )
+        PollOption.objects.create(poll=dept_poll, text='Yes', order=1)
+        PollOption.objects.create(poll=dept_poll, text='No', order=2)
+        PollTarget.objects.create(poll=dept_poll, department=self.dept_tech)
+
+        dept_res = self.client.get(reverse('poll-results', kwargs={'pk': dept_poll.id}))
+        dept_rem_ids = {r['employee_id'] for r in dept_res.data['remaining_voters']}
+        self.assertEqual(dept_rem_ids, {'TEC001', emp_tech_no_login.employee_id})
+        self.assertNotIn('HR001', dept_rem_ids)
+
+        # Scenario 4: Admin reset-vote brings voter back into remaining_voters
+        reset_res = self.client.post(
+            reverse('poll-reset-vote', kwargs={'pk': poll.id}),
+            {'employee_id': self.emp_tech.id},
+            format='json'
+        )
+        self.assertEqual(reset_res.status_code, status.HTTP_200_OK)
+        res_after_reset = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        rem_ids_reset = {r['employee_id'] for r in res_after_reset.data['remaining_voters']}
+        self.assertIn('TEC001', rem_ids_reset)
+
+        # Scenario 5: Non-admin employee cannot view remaining_voters list
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {emp_token}')
+        emp_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(emp_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(emp_res.data['remaining_voters'], [])
+

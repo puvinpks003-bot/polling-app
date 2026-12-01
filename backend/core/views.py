@@ -4,7 +4,7 @@ import openpyxl
 import zoneinfo
 from datetime import timedelta
 from django.db import transaction
-from django.db.models import Count, Q, F
+from django.db.models import Count, Max, Q, F
 from django.utils import timezone
 from django.http import HttpResponse
 from django.contrib.auth import authenticate
@@ -1178,8 +1178,9 @@ class PollViewSet(viewsets.ModelViewSet):
                     'distribution': {i: list(ratings).count(i) for i in range(1, 11)}
                 }
 
-        # Voters list for Admin inspection
+        # Voters & Remaining Voters lists for Admin inspection
         voters = []
+        remaining_voters = []
         kolkata_tz = zoneinfo.ZoneInfo('Asia/Kolkata')
         if role == 'admin':
             if not poll.anonymous_voting:
@@ -1226,6 +1227,60 @@ class PollViewSet(viewsets.ModelViewSet):
                         'voted_at': ap_dt.strftime('%d-%m-%Y %I:%M:%S %p'),
                     })
 
+            # Remaining eligible voters who have not yet voted
+            if poll.target_audience == 'all':
+                eligible_qs = Employee.objects.filter(is_active=True)
+            elif poll.target_audience == 'department':
+                dept_ids = poll.targets.filter(department__isnull=False).values_list('department_id', flat=True)
+                eligible_qs = Employee.objects.filter(department_id__in=dept_ids, is_active=True)
+            elif poll.target_audience == 'selected_employees':
+                emp_ids = poll.targets.filter(employee__isnull=False).values_list('employee_id', flat=True)
+                eligible_qs = Employee.objects.filter(id__in=emp_ids, is_active=True)
+            else:
+                eligible_qs = Employee.objects.filter(is_active=True)
+
+            if poll.anonymous_voting:
+                voted_emp_ids = set(AnonymousParticipation.objects.filter(poll=poll).values_list('employee_id', flat=True))
+            else:
+                voted_emp_ids = set(Vote.objects.filter(poll=poll).values_list('employee_id', flat=True))
+
+            remaining_emps = list(eligible_qs.exclude(id__in=voted_emp_ids).order_by('employee_id'))
+            rem_emp_codes = [e.employee_id for e in remaining_emps if e.employee_id]
+            login_map = {}
+            if rem_emp_codes:
+                login_logs = (
+                    AuditLog.objects.filter(
+                        action='EMPLOYEE_LOGIN',
+                        user_type='employee',
+                        actor_id__in=rem_emp_codes
+                    )
+                    .values('actor_id')
+                    .annotate(last_login=Max('timestamp'))
+                )
+                for entry in login_logs:
+                    login_map[(entry['actor_id'] or '').upper()] = entry['last_login']
+
+            for emp in remaining_emps:
+                ll_dt = login_map.get((emp.employee_id or '').upper())
+                if ll_dt:
+                    if timezone.is_aware(ll_dt):
+                        ll_dt = ll_dt.astimezone(kolkata_tz)
+                    else:
+                        ll_dt = timezone.make_aware(ll_dt, zoneinfo.ZoneInfo('UTC')).astimezone(kolkata_tz)
+                    last_login_str = ll_dt.strftime('%d-%m-%Y %I:%M:%S %p')
+                else:
+                    last_login_str = None
+
+                remaining_voters.append({
+                    'employee_pk': emp.id,
+                    'employee_id': emp.employee_id,
+                    'employee_name': emp.full_name,
+                    'mobile_number': (emp.mobile_number or '').replace('+91', '').replace('+', ''),
+                    'is_active': emp.is_active,
+                    'status': 'Pending' if emp.is_active else 'Inactive',
+                    'last_login': last_login_str,
+                })
+
         return Response({
             'poll_id': poll.id,
             'title': poll.title,
@@ -1242,6 +1297,7 @@ class PollViewSet(viewsets.ModelViewSet):
             'department_breakdown': department_breakdown,
             'rating_stats': rating_stats,
             'voters': voters,
+            'remaining_voters': remaining_voters,
         })
 
     @action(detail=True, methods=['post'], url_path='reset-vote', permission_classes=[IsAdminRole])
