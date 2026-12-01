@@ -198,7 +198,18 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
             end_datetime=now + timedelta(days=5),
             status='draft'
         )
-        active_res = self.client.post(reverse('poll-publish', kwargs={'pk': future_draft.id}), {'force_active': True}, format='json')
+        sched_res = self.client.post(reverse('poll-publish', kwargs={'pk': future_draft.id}), format='json')
+        self.assertEqual(sched_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(sched_res.data['status'], 'scheduled')
+
+        started_draft = Poll.objects.create(
+            title='Already Started Draft Poll',
+            category=self.category,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(days=5),
+            status='draft'
+        )
+        active_res = self.client.post(reverse('poll-publish', kwargs={'pk': started_draft.id}), format='json')
         self.assertEqual(active_res.status_code, status.HTTP_200_OK)
         self.assertEqual(active_res.data['status'], 'active')
 
