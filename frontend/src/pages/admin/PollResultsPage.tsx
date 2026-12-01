@@ -899,7 +899,9 @@ export const PollResultsPage: React.FC = () => {
                   </div>
                   <span>Remaining Voters List</span>
                   <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800/90 border border-slate-700/80 text-slate-300 font-medium font-mono">
-                    {filteredRemainingVoters.length} {filteredRemainingVoters.length === 1 ? 'record' : 'records'}
+                    {Array.isArray(results.remaining_voters)
+                      ? `${filteredRemainingVoters.length} ${filteredRemainingVoters.length === 1 ? 'record' : 'records'}`
+                      : `${Math.max(0, (results.total_eligible || 0) - (results.total_participants || 0))} pending (backend sync required)`}
                   </span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 pl-8">
@@ -929,7 +931,14 @@ export const PollResultsPage: React.FC = () => {
               </div>
             </div>
 
-            {(!results.remaining_voters || results.remaining_voters.length === 0) ? (
+            {!Array.isArray(results.remaining_voters) ? (
+              <div className="p-8 text-center text-xs text-amber-300 bg-amber-500/5 rounded-xl border border-amber-500/20 flex flex-col items-center gap-2">
+                <AlertCircle className="w-6 h-6 text-amber-400" />
+                <span>
+                  Remaining voters data was not returned by the running backend server. Please restart the Django backend (or wait for backend deployment to finish) and refresh.
+                </span>
+              </div>
+            ) : results.remaining_voters.length === 0 ? (
               <div className="p-10 text-center text-xs text-emerald-400/90 bg-slate-950/40 rounded-xl border border-slate-800/50 flex flex-col items-center gap-2">
                 <CheckCircle2 className="w-6 h-6 text-emerald-400" />
                 <span>All eligible employees have submitted their ballots for this poll.</span>
