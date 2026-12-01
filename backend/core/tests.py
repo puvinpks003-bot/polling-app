@@ -287,6 +287,95 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         promoted_polls = promoted_list.get('results', promoted_list) if isinstance(promoted_list, dict) else promoted_list
         self.assertTrue(any(p['id'] == future_draft.id and p['status'] == 'active' for p in promoted_polls))
 
+    def test_active_poll_edit_restrictions(self):
+        login_res = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login_res.data["access"]}')
+
+        now = timezone.now()
+        original_start = now - timedelta(hours=2)
+        original_end = now + timedelta(days=3)
+
+        active_poll = Poll.objects.create(
+            title='Active Poll To Restrict',
+            description='Initial desc',
+            category=self.category,
+            start_datetime=original_start,
+            end_datetime=original_end,
+            voting_type='single_choice',
+            target_audience='all',
+            status='active'
+        )
+        PollOption.objects.create(poll=active_poll, text='Opt 1', order=1)
+        PollOption.objects.create(poll=active_poll, text='Opt 2', order=2)
+
+        # Fetch serialized poll (simulates frontend Edit Modal initial state)
+        detail_res = self.client.get(reverse('poll-detail', kwargs={'pk': active_poll.id}))
+        self.assertEqual(detail_res.status_code, status.HTTP_200_OK)
+        serialized_start = detail_res.data['start_datetime']
+
+        # Scenario A: Attempting to change start_datetime on an active poll is blocked (400)
+        bad_start_res = self.client.put(reverse('poll-detail', kwargs={'pk': active_poll.id}), {
+            'title': 'Active Poll Updated',
+            'description': 'Initial desc',
+            'voting_type': 'single_choice',
+            'start_datetime': (original_start + timedelta(minutes=10)).isoformat(),
+            'end_datetime': (original_end + timedelta(days=1)).isoformat(),
+            'results_visibility': 'always',
+        }, format='json')
+        self.assertEqual(bad_start_res.status_code, status.HTTP_400_BAD_REQUEST)
+        active_poll.refresh_from_db()
+        self.assertEqual(active_poll.start_datetime, original_start)
+        self.assertEqual(active_poll.title, 'Active Poll To Restrict')
+
+        # Scenario B: Attempting to set active poll end_datetime into the past is blocked (400)
+        past_end_res = self.client.put(reverse('poll-detail', kwargs={'pk': active_poll.id}), {
+            'title': 'Active Poll Updated',
+            'description': 'Initial desc',
+            'voting_type': 'single_choice',
+            'start_datetime': serialized_start,
+            'end_datetime': (now - timedelta(minutes=5)).isoformat(),
+            'results_visibility': 'always',
+        }, format='json')
+        self.assertEqual(past_end_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Scenario C: Editing title & extending end_datetime while keeping start_datetime unchanged succeeds (200)
+        new_end = original_end + timedelta(days=2)
+        valid_active_edit = self.client.put(reverse('poll-detail', kwargs={'pk': active_poll.id}), {
+            'title': 'Active Poll Renamed',
+            'description': 'Extended deadline',
+            'voting_type': 'single_choice',
+            'start_datetime': serialized_start,
+            'end_datetime': new_end.isoformat(),
+            'results_visibility': 'always',
+        }, format='json')
+        self.assertEqual(valid_active_edit.status_code, status.HTTP_200_OK)
+        active_poll.refresh_from_db()
+        self.assertEqual(active_poll.title, 'Active Poll Renamed')
+        self.assertEqual(active_poll.start_datetime, original_start)
+
+        # Scenario D: Draft and Scheduled polls still allow modifying start_datetime
+        draft_poll = Poll.objects.create(
+            title='Draft Poll Editable Start',
+            category=self.category,
+            start_datetime=now + timedelta(days=1),
+            end_datetime=now + timedelta(days=5),
+            voting_type='single_choice',
+            target_audience='all',
+            status='draft'
+        )
+        new_draft_start = now + timedelta(days=2)
+        draft_edit = self.client.put(reverse('poll-detail', kwargs={'pk': draft_poll.id}), {
+            'title': 'Draft Poll Editable Start',
+            'description': '',
+            'voting_type': 'single_choice',
+            'start_datetime': new_draft_start.isoformat(),
+            'end_datetime': (now + timedelta(days=6)).isoformat(),
+            'results_visibility': 'always',
+        }, format='json')
+        self.assertEqual(draft_edit.status_code, status.HTTP_200_OK)
+        draft_poll.refresh_from_db()
+        self.assertEqual(draft_poll.start_datetime, new_draft_start)
+
     # TEST 12: Employee poll visibility (Targeting verification)
     def test_employee_poll_targeting_visibility(self):
         now = timezone.now()

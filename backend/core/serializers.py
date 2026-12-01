@@ -309,6 +309,21 @@ class PollSerializer(serializers.ModelSerializer):
     def validate(self, data):
         start = data.get('start_datetime', getattr(self.instance, 'start_datetime', None))
         end = data.get('end_datetime', getattr(self.instance, 'end_datetime', None))
+
+        if self.instance and self.instance.status == 'active':
+            if 'start_datetime' in data:
+                diff_seconds = abs((data['start_datetime'] - self.instance.start_datetime).total_seconds())
+                if diff_seconds >= 1:
+                    raise serializers.ValidationError({
+                        'error': 'Start date and time cannot be changed because this poll is already active.'
+                    })
+                # Preserve exact original timestamp (including microseconds) on serialized round-trips
+                data['start_datetime'] = self.instance.start_datetime
+            if 'end_datetime' in data and data['end_datetime'] <= timezone.now():
+                raise serializers.ValidationError({
+                    'error': 'End date and time for an active poll must be in the future.'
+                })
+
         if start and end and end <= start:
             raise serializers.ValidationError({
                 'error': 'End date and time must be later than start date and time.'

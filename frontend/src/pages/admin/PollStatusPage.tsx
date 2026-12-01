@@ -223,12 +223,16 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     e.preventDefault();
     if (!editingPoll) return;
 
+    const isActivePoll = editingPoll.status === 'active';
+    const effectiveStartDatetime = isActivePoll ? editingPoll.start_datetime : editStartDatetime;
+
     const validationErr = validatePollForm({
       title: editTitle,
       votingType: editVotingType,
       options: editOptions,
-      startDatetime: editStartDatetime,
+      startDatetime: effectiveStartDatetime,
       endDatetime: editEndDatetime,
+      requireFutureEnd: isActivePoll,
       validateOptions: ['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType),
     });
     if (validationErr) {
@@ -244,7 +248,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
         title: editTitle.trim(),
         description: editDescription.trim(),
         voting_type: editVotingType,
-        start_datetime: toKolkataIsoString(editStartDatetime),
+        start_datetime: isActivePoll ? editingPoll.start_datetime : toKolkataIsoString(editStartDatetime),
         end_datetime: toKolkataIsoString(editEndDatetime),
         results_visibility: editResultsVisibility,
       };
@@ -1056,9 +1060,15 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                   type="datetime-local"
                   value={editStartDatetime}
                   onChange={(e) => setEditStartDatetime(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                  disabled={editingPoll.status === 'active'}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                   required
                 />
+                {editingPoll.status === 'active' && (
+                  <p className="text-[10px] text-amber-400 flex items-center gap-1 mt-0.5">
+                    <Lock className="w-3 h-3" /> Locked because this poll is already active.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1">
