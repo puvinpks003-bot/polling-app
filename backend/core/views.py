@@ -1126,8 +1126,6 @@ class PollViewSet(viewsets.ModelViewSet):
         # Calculate votes per option
         total_selections = VoteSelection.objects.filter(poll=poll).count()
         options_data = []
-        winner = None
-        max_votes = -1
 
         for opt in poll.options.all():
             v_count = VoteSelection.objects.filter(poll=poll, option=opt).count()
@@ -1139,9 +1137,11 @@ class PollViewSet(viewsets.ModelViewSet):
                 'vote_count': v_count,
                 'percentage': pct
             })
-            if v_count > max_votes and v_count > 0:
-                max_votes = v_count
-                winner = {'id': opt.id, 'text': opt.text, 'vote_count': v_count, 'percentage': pct}
+
+        max_votes = max((o['vote_count'] for o in options_data), default=0)
+        leaders = [o for o in options_data if o['vote_count'] == max_votes and max_votes > 0]
+        is_tie = len(leaders) > 1
+        winner = leaders[0] if len(leaders) == 1 else None
 
         # Participation counts
         if poll.anonymous_voting:
@@ -1237,6 +1237,8 @@ class PollViewSet(viewsets.ModelViewSet):
             'total_selections': total_selections,
             'options': options_data,
             'winner': winner,
+            'leaders': leaders,
+            'is_tie': is_tie,
             'department_breakdown': department_breakdown,
             'rating_stats': rating_stats,
             'voters': voters,

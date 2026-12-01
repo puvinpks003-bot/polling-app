@@ -108,6 +108,14 @@ export interface PollResults {
     vote_count: number;
     percentage: number;
   } | null;
+  leaders?: {
+    id: number;
+    text: string;
+    order?: number;
+    vote_count: number;
+    percentage: number;
+  }[];
+  is_tie?: boolean;
   department_breakdown?: {
     department: string;
     count: number;

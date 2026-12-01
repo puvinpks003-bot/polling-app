@@ -663,3 +663,76 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertIn('refresh', res.data)
         self.assertEqual(res.data.get('otp_required'), False)
         self.assertEqual(res.data.get('employee', {}).get('employee_id'), self.emp_tech.employee_id)
+
+    def test_poll_results_winning_vs_leading_choice(self):
+        login_res = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {login_res.data["access"]}')
+
+        now = timezone.now()
+        poll = Poll.objects.create(
+            title='Movie Outing Tie Test',
+            category=self.category,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(days=2),
+            voting_type='single_choice',
+            target_audience='all',
+            status='active'
+        )
+        opt_a = PollOption.objects.create(poll=poll, text='Captain Prabhakaran', order=1)
+        opt_b = PollOption.objects.create(poll=poll, text='Senthoora Poove', order=2)
+        opt_c = PollOption.objects.create(poll=poll, text='Pulikesi', order=3)
+
+        # Scenario 1: Zero votes -> no winner and no leaders
+        zero_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(zero_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(zero_res.data['winner'])
+        self.assertEqual(zero_res.data['leaders'], [])
+        self.assertFalse(zero_res.data['is_tie'])
+
+        # Scenario 2: Single highest choice -> Winning Choice (not a tie)
+        v1 = Vote.objects.create(poll=poll, employee=self.emp_tech)
+        VoteSelection.objects.create(poll=poll, vote=v1, option=opt_a)
+        single_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(single_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(single_res.data['is_tie'])
+        self.assertEqual(single_res.data['winner']['id'], opt_a.id)
+        self.assertEqual([l['text'] for l in single_res.data['leaders']], ['Captain Prabhakaran'])
+
+        # Scenario 3: Tie between 2 choices (1 vs 1, 3rd option 0) -> Leading Choice with both names
+        v2 = Vote.objects.create(poll=poll, employee=self.emp_hr)
+        VoteSelection.objects.create(poll=poll, vote=v2, option=opt_b)
+        tie_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(tie_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(tie_res.data['is_tie'])
+        self.assertIsNone(tie_res.data['winner'])
+        self.assertEqual(
+            [l['text'] for l in tie_res.data['leaders']],
+            ['Captain Prabhakaran', 'Senthoora Poove']
+        )
+
+        # Scenario 4: Tie broken by third employee voting for opt_b -> opt_b becomes sole Winning Choice
+        emp3 = Employee.objects.create(
+            employee_id='EMP003',
+            full_name='Carol Lee',
+            mobile_number='+919988776611',
+            department=self.dept_tech
+        )
+        v3 = Vote.objects.create(poll=poll, employee=emp3)
+        VoteSelection.objects.create(poll=poll, vote=v3, option=opt_b)
+        resolved_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(resolved_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(resolved_res.data['is_tie'])
+        self.assertEqual(resolved_res.data['winner']['id'], opt_b.id)
+        self.assertEqual([l['text'] for l in resolved_res.data['leaders']], ['Senthoora Poove'])
+
+        # Scenario 5: 3-way tie (opt_c catches up to 2? Need emp4 & emp5)
+        emp4 = Employee.objects.create(employee_id='EMP004', full_name='Dan Kim', mobile_number='+919988776622', department=self.dept_tech)
+        emp5 = Employee.objects.create(employee_id='EMP005', full_name='Eva Roy', mobile_number='+919988776633', department=self.dept_hr)
+        emp6 = Employee.objects.create(employee_id='EMP006', full_name='Fay Lin', mobile_number='+919988776644', department=self.dept_hr)
+        VoteSelection.objects.create(poll=poll, vote=Vote.objects.create(poll=poll, employee=emp4), option=opt_a)
+        VoteSelection.objects.create(poll=poll, vote=Vote.objects.create(poll=poll, employee=emp5), option=opt_c)
+        VoteSelection.objects.create(poll=poll, vote=Vote.objects.create(poll=poll, employee=emp6), option=opt_c)
+        three_way_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertTrue(three_way_res.data['is_tie'])
+        self.assertIsNone(three_way_res.data['winner'])
+        self.assertEqual(len(three_way_res.data['leaders']), 3)
