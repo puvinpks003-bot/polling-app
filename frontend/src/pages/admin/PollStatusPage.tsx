@@ -128,6 +128,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [editStartDatetime, setEditStartDatetime] = useState('');
   const [editEndDatetime, setEditEndDatetime] = useState('');
   const [editResultsVisibility, setEditResultsVisibility] = useState<string>('always');
+  const [resetVotesOnSave, setResetVotesOnSave] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
@@ -199,8 +200,31 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     setEditStartDatetime(getKolkataDatetimeLocalString(poll.start_datetime));
     setEditEndDatetime(getKolkataDatetimeLocalString(poll.end_datetime));
     setEditResultsVisibility(poll.results_visibility || 'always');
+    setResetVotesOnSave(false);
     setEditError(null);
     setIsEditModalOpen(true);
+  };
+
+  const hasPollStructuralChange = (poll: Poll) => {
+    if (editVotingType !== poll.voting_type) return true;
+    const existingTexts = (poll.options || []).map((o) => o.text.trim());
+    const currentTexts =
+      editVotingType === 'rating'
+        ? ['Rating (1-10)']
+        : editOptions.map((o) => o.text.trim()).filter((t) => t.length > 0);
+    return (
+      existingTexts.length !== currentTexts.length ||
+      existingTexts.some((t, idx) => t !== currentTexts[idx])
+    );
+  };
+
+  const handleEditVotingTypeChange = (nextType: string) => {
+    setEditVotingType(nextType);
+    if (nextType === 'yes_no') {
+      setEditOptions([{ text: 'Yes' }, { text: 'No' }]);
+    } else if (nextType !== 'rating' && editOptions.filter((o) => o.text.trim().length > 0 && o.text !== 'Rating (1-10)').length < 2) {
+      setEditOptions([{ text: 'Option 1' }, { text: 'Option 2' }]);
+    }
   };
 
   const handleOptionChange = (idx: number, val: string) => {
@@ -225,6 +249,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
 
     const isActivePoll = editingPoll.status === 'active';
     const effectiveStartDatetime = isActivePoll ? editingPoll.start_datetime : editStartDatetime;
+    const isChoiceType = ['single_choice', 'multiple_choice', 'yes_no', 'ranked_choice'].includes(editVotingType);
 
     const validationErr = validatePollForm({
       title: editTitle,
@@ -233,12 +258,15 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
       startDatetime: effectiveStartDatetime,
       endDatetime: editEndDatetime,
       requireFutureEnd: isActivePoll,
-      validateOptions: ['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType),
+      validateOptions: isChoiceType,
     });
     if (validationErr) {
       setEditError(validationErr);
       return;
     }
+
+    const hasVotes = (editingPoll.total_votes || 0) > 0;
+    const willResetVotes = hasVotes && (hasPollStructuralChange(editingPoll) || resetVotesOnSave);
 
     setEditLoading(true);
     setEditError(null);
@@ -251,17 +279,25 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
         start_datetime: isActivePoll ? editingPoll.start_datetime : toKolkataIsoString(editStartDatetime),
         end_datetime: toKolkataIsoString(editEndDatetime),
         results_visibility: editResultsVisibility,
+        reset_votes: willResetVotes,
+        options:
+          editVotingType === 'rating'
+            ? [{ text: 'Rating (1-10)' }]
+            : editOptions
+                .filter((o) => o.text.trim().length > 0)
+                .map((o) => ({
+                  ...(o.id ? { id: o.id } : {}),
+                  text: o.text.trim(),
+                })),
       };
 
-      if ((editingPoll.total_votes || 0) === 0) {
-        payload.options = editOptions.map((o) => ({
-          ...(o.id ? { id: o.id } : {}),
-          text: o.text.trim(),
-        }));
-      }
-
       await pollApi.update(editingPoll.id, payload);
-      setToastMsg({ message: `Poll "${editTitle}" updated successfully!`, type: 'success' });
+      setToastMsg({
+        message: willResetVotes
+          ? `Poll "${editTitle}" updated! Existing votes were cleared so employees can resubmit.`
+          : `Poll "${editTitle}" updated successfully!`,
+        type: 'success',
+      });
       setIsEditModalOpen(false);
       setEditingPoll(null);
       loadPolls();
@@ -1017,20 +1053,15 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 </label>
                 <select
                   value={editVotingType}
-                  onChange={(e) => setEditVotingType(e.target.value)}
-                  disabled={(editingPoll.total_votes || 0) > 0}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 disabled:opacity-50"
+                  onChange={(e) => handleEditVotingTypeChange(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
                 >
                   <option value="single_choice">Single Choice (Radio)</option>
                   <option value="multiple_choice">Multiple Choice (Checkboxes)</option>
-                  <option value="rating">Rating (1 to 5 Stars)</option>
+                  <option value="yes_no">Yes / No</option>
+                  <option value="rating">Rating (Scale 1 to 10)</option>
                   <option value="ranked_choice">Ranked Choice (Priority Ordering)</option>
                 </select>
-                {(editingPoll.total_votes || 0) > 0 && (
-                  <p className="text-[10px] text-amber-400 flex items-center gap-1 mt-0.5">
-                    <Lock className="w-3 h-3" /> Locked because votes have already been cast.
-                  </p>
-                )}
               </div>
 
               <div className="space-y-1">
@@ -1044,7 +1075,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 >
                   <option value="always">Always Live</option>
                   <option value="after_voting">After Employee Votes</option>
-                  <option value="after_close">Only After Poll Closes</option>
+                  <option value="after_closing">Only After Poll Closes</option>
                   <option value="admin_only">Admin Only (Hidden from Voters)</option>
                 </select>
               </div>
@@ -1085,14 +1116,14 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
               </div>
             </div>
 
-            {/* Options Editing */}
-            {['single_choice', 'multiple_choice', 'ranked_choice'].includes(editVotingType) && (
+            {/* Options Editing (Always Editable) */}
+            {['single_choice', 'multiple_choice', 'yes_no', 'ranked_choice'].includes(editVotingType) && (
               <div className="space-y-2 pt-2 border-t border-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
                     Ballot Options
                   </label>
-                  {(editingPoll.total_votes || 0) === 0 && (
+                  {editVotingType !== 'yes_no' && (
                     <Button
                       type="button"
                       size="sm"
@@ -1106,46 +1137,68 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                   )}
                 </div>
 
-                {(editingPoll.total_votes || 0) > 0 ? (
-                  <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-1.5 max-h-48 overflow-y-auto">
-                    <div className="text-[11px] text-amber-400 flex items-center gap-1.5 mb-2">
-                      <Lock className="w-3.5 h-3.5 shrink-0" />
-                      <span>Options locked because {editingPoll.total_votes} votes are already recorded.</span>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {editOptions.map((opt, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="w-5 text-right font-mono text-slate-500 text-xs">{i + 1}.</span>
+                      <input
+                        type="text"
+                        value={opt.text}
+                        onChange={(e) => handleOptionChange(i, e.target.value)}
+                        placeholder={`Option ${i + 1}`}
+                        disabled={editVotingType === 'yes_no'}
+                        className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 disabled:opacity-60"
+                        required
+                      />
+                      {editVotingType !== 'yes_no' && editOptions.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveOption(i)}
+                          className="p-1.5 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                          title="Remove option"
+                        >
+                          <Trash className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
-                    {editOptions.map((opt, i) => (
-                      <div key={i} className="px-3 py-1.5 bg-slate-900 rounded border border-slate-800 text-xs text-white">
-                        {opt.text}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                    {editOptions.map((opt, i) => (
-                      <div key={i} className="flex items-center gap-2">
-                        <span className="w-5 text-right font-mono text-slate-500 text-xs">{i + 1}.</span>
-                        <input
-                          type="text"
-                          value={opt.text}
-                          onChange={(e) => handleOptionChange(i, e.target.value)}
-                          placeholder={`Option ${i + 1}`}
-                          className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
-                          required
-                        />
-                        {editOptions.length > 2 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveOption(i)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400 transition-colors"
-                          >
-                            <Trash className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  ))}
+                </div>
               </div>
             )}
+
+            {/* Existing Votes Resubmit Handling */}
+            {(editingPoll.total_votes || 0) > 0 && (() => {
+              const structuralChanged = hasPollStructuralChange(editingPoll);
+              const checked = structuralChanged || resetVotesOnSave;
+              return (
+                <div
+                  className={cn(
+                    "p-3 rounded-xl border text-xs space-y-2",
+                    checked
+                      ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
+                      : "bg-slate-950/70 border-slate-800 text-slate-300"
+                  )}
+                >
+                  <label className="flex items-start gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={structuralChanged}
+                      onChange={(e) => setResetVotesOnSave(e.target.checked)}
+                      className="mt-0.5 rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-amber-500 disabled:opacity-80"
+                    />
+                    <span className="leading-relaxed">
+                      <strong>Allow {editingPoll.total_votes} voted employee(s) to re-submit</strong>
+                      <span className="block text-[11px] text-slate-400 mt-0.5">
+                        {structuralChanged
+                          ? 'Voting input method or ballot options were modified — prior votes will be automatically cleared on save so all employees can vote fresh.'
+                          : 'Optional: Check this to reset previously recorded votes so polled users can vote again as a fresh poll.'}
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              );
+            })()}
 
             {/* Modal Actions */}
             <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">

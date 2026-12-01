@@ -803,3 +803,119 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         upper_active_res = self.client.get(reverse('employee-list'), {'is_active': 'True'})
         upper_rows = upper_active_res.data.get('results', upper_active_res.data) if isinstance(upper_active_res.data, dict) else upper_active_res.data
         self.assertEqual(len(upper_rows), 2)
+
+    def test_edit_voted_active_poll_and_resubmit_scenarios(self):
+        now = timezone.now()
+        poll = Poll.objects.create(
+            title='Team Outing Lunch',
+            description='Pick a restaurant',
+            category=self.category,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(days=2),
+            voting_type='single_choice',
+            target_audience='all',
+            status='active'
+        )
+        opt_taj = PollOption.objects.create(poll=poll, text='Taj Restaurant', order=1)
+        PollOption.objects.create(poll=poll, text='Marina Hotel', order=2)
+
+        # Employee Alice votes for Taj Restaurant
+        req_emp = self.client.post(reverse('employee-request-otp'), {'full_name': 'Alice Smith', 'mobile_number': '+919988776655'})
+        emp_token = self.client.post(reverse('employee-verify-otp'), {'mobile_number': '+919988776655', 'otp': req_emp.data['dev_otp']}).data['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {emp_token}')
+        vote1 = self.client.post(reverse('poll-vote', kwargs={'pk': poll.id}), {'option_ids': [opt_taj.id]}, format='json')
+        self.assertEqual(vote1.status_code, status.HTTP_201_CREATED)
+
+        # Admin logs in and reads serialized start_datetime
+        admin_token = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'}).data['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        serialized_start = self.client.get(reverse('poll-detail', kwargs={'pk': poll.id})).data['start_datetime']
+
+        # Scenario 1: Duplicate or < 2 options rejected without wiping votes
+        bad_dup = self.client.put(reverse('poll-detail', kwargs={'pk': poll.id}), {
+            'title': 'Team Outing Lunch',
+            'description': 'Pick a restaurant',
+            'voting_type': 'single_choice',
+            'start_datetime': serialized_start,
+            'end_datetime': (now + timedelta(days=2)).isoformat(),
+            'results_visibility': 'always',
+            'options': [{'text': 'Taj Restaurant'}, {'text': 'taj restaurant'}],
+        }, format='json')
+        self.assertEqual(bad_dup.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(Vote.objects.filter(poll=poll).count(), 1)
+
+        # Scenario 2: Non-structural edit (title/description only) keeps existing votes intact
+        title_edit = self.client.put(reverse('poll-detail', kwargs={'pk': poll.id}), {
+            'title': 'Team Outing Lunch Updated',
+            'description': 'Updated desc',
+            'voting_type': 'single_choice',
+            'start_datetime': serialized_start,
+            'end_datetime': (now + timedelta(days=3)).isoformat(),
+            'results_visibility': 'always',
+            'reset_votes': False,
+            'options': [{'text': 'Taj Restaurant'}, {'text': 'Marina Hotel'}],
+        }, format='json')
+        self.assertEqual(title_edit.status_code, status.HTTP_200_OK)
+        self.assertEqual(Vote.objects.filter(poll=poll).count(), 1)
+
+        # Scenario 3: Editing options & voting_type clears prior votes so Alice can resubmit fresh
+        struct_edit = self.client.put(reverse('poll-detail', kwargs={'pk': poll.id}), {
+            'title': 'Team Outing Lunch Updated',
+            'description': 'Updated options',
+            'voting_type': 'multiple_choice',
+            'start_datetime': serialized_start,
+            'end_datetime': (now + timedelta(days=3)).isoformat(),
+            'results_visibility': 'always',
+            'options': [{'text': 'Taj Restaurant'}, {'text': 'Marina Hotel'}, {'text': 'Thindal Punjabi'}],
+        }, format='json')
+        self.assertEqual(struct_edit.status_code, status.HTTP_200_OK)
+        self.assertEqual(struct_edit.data['voting_type'], 'multiple_choice')
+        self.assertEqual(Vote.objects.filter(poll=poll).count(), 0)
+        self.assertEqual(VoteSelection.objects.filter(poll=poll).count(), 0)
+
+        # Alice can now re-submit her vote with multiple options including the new option
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {emp_token}')
+        new_opts = {o.text: o.id for o in poll.options.all()}
+        resubmit_vote = self.client.post(
+            reverse('poll-vote', kwargs={'pk': poll.id}),
+            {'option_ids': [new_opts['Marina Hotel'], new_opts['Thindal Punjabi']]},
+            format='json'
+        )
+        self.assertEqual(resubmit_vote.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Vote.objects.filter(poll=poll, employee=self.emp_tech).count(), 1)
+        self.assertEqual(VoteSelection.objects.filter(poll=poll).count(), 2)
+
+        # Scenario 4: Anonymous poll structural edit clears AnonymousParticipation so user can re-submit
+        anon_poll = Poll.objects.create(
+            title='Anon Voted Active Poll',
+            category=self.category,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(days=2),
+            voting_type='single_choice',
+            target_audience='all',
+            anonymous_voting=True,
+            status='active'
+        )
+        ao1 = PollOption.objects.create(poll=anon_poll, text='Alpha', order=1)
+        PollOption.objects.create(poll=anon_poll, text='Beta', order=2)
+        self.client.post(reverse('poll-vote', kwargs={'pk': anon_poll.id}), {'option_ids': [ao1.id]}, format='json')
+        self.assertEqual(AnonymousParticipation.objects.filter(poll=anon_poll).count(), 1)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        anon_start = self.client.get(reverse('poll-detail', kwargs={'pk': anon_poll.id})).data['start_datetime']
+        anon_edit = self.client.put(reverse('poll-detail', kwargs={'pk': anon_poll.id}), {
+            'title': 'Anon Voted Active Poll',
+            'description': '',
+            'voting_type': 'single_choice',
+            'start_datetime': anon_start,
+            'end_datetime': (now + timedelta(days=2)).isoformat(),
+            'results_visibility': 'always',
+            'options': [{'text': 'Alpha'}, {'text': 'Gamma'}],
+        }, format='json')
+        self.assertEqual(anon_edit.status_code, status.HTTP_200_OK)
+        self.assertEqual(AnonymousParticipation.objects.filter(poll=anon_poll).count(), 0)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {emp_token}')
+        gamma = anon_poll.options.get(text='Gamma')
+        anon_revote = self.client.post(reverse('poll-vote', kwargs={'pk': anon_poll.id}), {'option_ids': [gamma.id]}, format='json')
+        self.assertEqual(anon_revote.status_code, status.HTTP_201_CREATED)

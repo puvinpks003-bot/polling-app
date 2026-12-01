@@ -335,6 +335,18 @@ class PollSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 'error': 'End date and time must be later than start date and time.'
             })
+
+        target_type = data.get('voting_type', getattr(self.instance, 'voting_type', 'single_choice'))
+        if 'options' in data and target_type in ('single_choice', 'multiple_choice', 'ranked_choice', 'yes_no'):
+            trimmed = [o.get('text', '').strip() for o in (data.get('options') or []) if o.get('text', '').strip()]
+            if len(trimmed) < 2:
+                raise serializers.ValidationError({
+                    'error': 'At least 2 non-empty choices are required for this poll type.'
+                })
+            if len({t.lower() for t in trimmed}) != len(trimmed):
+                raise serializers.ValidationError({
+                    'error': 'Duplicate poll options are not allowed.'
+                })
         return data
 
     def create(self, validated_data):
@@ -378,17 +390,54 @@ class PollSerializer(serializers.ModelSerializer):
         dept_ids = validated_data.pop('targeted_departments', None)
         emp_ids = validated_data.pop('targeted_employees', None)
 
-        # If poll already has votes, block altering options
-        has_votes = instance.votes.exists() or instance.anonymous_participations.exists()
-        if options_data is not None and has_votes:
-            # cannot edit options once voting has begun
-            pass
-        elif options_data is not None:
+        old_voting_type = instance.voting_type
+        new_voting_type = validated_data.get('voting_type', old_voting_type)
+        voting_type_changed = new_voting_type != old_voting_type
+
+        existing_option_texts = [o.text.strip() for o in instance.options.order_by('order', 'id')]
+        new_option_texts = (
+            [opt.get('text', '').strip() for opt in options_data if opt.get('text', '').strip()]
+            if options_data is not None
+            else None
+        )
+        options_changed = (new_option_texts is not None and new_option_texts != existing_option_texts)
+
+        reset_flag = self.initial_data.get('reset_votes', False)
+        reset_requested = (reset_flag is True) or (str(reset_flag).lower() in ('true', '1'))
+        should_reset_votes = voting_type_changed or options_changed or reset_requested
+
+        if should_reset_votes:
+            had_votes = (
+                instance.votes.exists()
+                or instance.anonymous_participations.exists()
+                or instance.selections.exists()
+            )
+            if had_votes:
+                VoteSelection.objects.filter(poll=instance).delete()
+                Vote.objects.filter(poll=instance).delete()
+                AnonymousParticipation.objects.filter(poll=instance).delete()
+                request = self.context.get('request')
+                AuditLog.objects.create(
+                    action='RESET_POLL_VOTES_ON_EDIT',
+                    user_type='admin',
+                    actor_name=getattr(getattr(request, 'user', None), 'username', 'admin'),
+                    target_model='Poll',
+                    target_id=str(instance.id),
+                    details={
+                        'title': validated_data.get('title', instance.title),
+                        'voting_type_changed': voting_type_changed,
+                        'options_changed': options_changed,
+                    }
+                )
+
+        if options_data is not None and (options_changed or voting_type_changed):
             instance.options.all().delete()
             for idx, opt in enumerate(options_data):
                 text = opt.get('text', '').strip()
                 if text:
                     PollOption.objects.create(poll=instance, text=text, order=idx + 1)
+        elif voting_type_changed and new_voting_type == 'rating' and not instance.options.exists():
+            PollOption.objects.create(poll=instance, text='Rating (1-10)', order=1)
 
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
