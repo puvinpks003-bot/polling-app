@@ -115,6 +115,7 @@ export function App() {
               <Route path="departments" element={<Navigate to="/admin" replace />} />
               <Route path="polls" element={<AllPollsPage />} />
               <Route path="polls/all" element={<AllPollsPage />} />
+              <Route path="polls/overview" element={<AllPollsPage />} />
               <Route path="polls/active" element={<ActivePollsPage />} />
               <Route path="polls/scheduled" element={<ScheduledPollsPage />} />
               <Route path="polls/draft" element={<DraftPollsPage />} />

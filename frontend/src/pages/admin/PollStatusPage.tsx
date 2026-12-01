@@ -13,14 +13,16 @@ import {
   formatIndiaDateTime
 } from '../../lib/date';
 
+export type PollSection = 'all' | 'active' | 'scheduled' | 'draft' | 'closed';
+
 export interface PollStatusPageProps {
-  section?: 'all' | 'active' | 'scheduled' | 'draft' | 'closed';
+  section?: PollSection;
 }
 
 export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSection }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Determine section from prop, pathname, or query param
   const sectionFromPath = (() => {
@@ -28,19 +30,33 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     if (location.pathname.endsWith('/scheduled')) return 'scheduled';
     if (location.pathname.endsWith('/draft')) return 'draft';
     if (location.pathname.endsWith('/closed')) return 'closed';
-    if (location.pathname.endsWith('/all')) return 'all';
+    if (location.pathname.endsWith('/all') || location.pathname.endsWith('/overview')) return 'all';
     return null;
   })();
 
-  const currentSection: 'all' | 'active' | 'scheduled' | 'draft' | 'closed' =
-    propSection || sectionFromPath || (searchParams.get('status') as any) || 'all';
+  const currentSection: PollSection =
+    propSection || sectionFromPath || (searchParams.get('status') as PollSection) || 'all';
 
   const isViewAllScreen = currentSection === 'all';
+
+  // Overview page keeps its own filter state so all filter tabs remain visible while filtering
+  const [overviewFilter, setOverviewFilter] = useState<PollSection>('all');
+  const activeFilter: PollSection = isViewAllScreen ? overviewFilter : currentSection;
 
   const [polls, setPolls] = useState<Poll[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMsg, setToastMsg] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    if (!isViewAllScreen) return;
+    const param = searchParams.get('filter') as PollSection | null;
+    if (param && ['all', 'active', 'scheduled', 'draft', 'closed'].includes(param)) {
+      setOverviewFilter(param);
+    } else {
+      setOverviewFilter('all');
+    }
+  }, [isViewAllScreen, location.pathname, searchParams]);
 
   // Set dedicated document title per section
   useEffect(() => {
@@ -58,7 +74,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
         document.title = 'Closed Polls | SG ONE Admin';
         break;
       default:
-        document.title = 'All Company Polls | SG ONE Admin';
+        document.title = 'All Company Polls Overview | SG ONE Admin';
         break;
     }
   }, [currentSection]);
@@ -126,12 +142,9 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const handleTabChange = (tab: 'all' | 'active' | 'scheduled' | 'draft' | 'closed') => {
-    if (tab === 'all') {
-      navigate('/admin/polls');
-    } else {
-      navigate(`/admin/polls/${tab}`);
-    }
+  const handleOverviewTabChange = (tab: PollSection) => {
+    setOverviewFilter(tab);
+    setSearchParams(tab === 'all' ? {} : { filter: tab }, { replace: true });
   };
 
   const loadPolls = async () => {
@@ -323,13 +336,21 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
 
   // Filtered polls
   const filteredPolls = polls.filter((p) => {
-    const matchesSection = currentSection === 'all' ? true : p.status === currentSection;
+    const matchesSection = activeFilter === 'all' ? true : p.status === activeFilter;
     const matchesSearch =
       searchQuery.trim() === '' ||
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (p.description && p.description.toLowerCase().includes(searchQuery.toLowerCase()));
     return matchesSection && matchesSearch;
   });
+
+  const overviewTabs: { key: PollSection; label: string; count: number }[] = [
+    { key: 'all', label: 'All', count: counts.all },
+    { key: 'active', label: 'Active', count: counts.active },
+    { key: 'scheduled', label: 'Scheduled', count: counts.scheduled },
+    { key: 'draft', label: 'Draft', count: counts.draft },
+    { key: 'closed', label: 'Closed', count: counts.closed },
+  ];
 
   const getPageTitle = () => {
     switch (currentSection) {
@@ -393,7 +414,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
 
   useEffect(() => {
     setPollPage(1);
-  }, [currentSection, searchQuery]);
+  }, [activeFilter, searchQuery]);
 
   useEffect(() => {
     setVoterPage(1);
@@ -433,7 +454,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
           <>
             <span className="text-slate-600 text-xs">•</span>
             <button
-              onClick={() => navigate('/admin/polls')}
+              onClick={() => navigate('/admin/polls/overview')}
               className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
             >
               <span>View All Overview</span>
@@ -486,44 +507,23 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
 
           {/* Right Controls: Filter Tabs (only on View All Overview) + Search */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* Filter Tabs - ONLY visible on View All Overview screen */}
+            {/* Filter Tabs - ALWAYS visible on the separate View All Overview page */}
             {isViewAllScreen && (
               <div className="flex items-center bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
-                <button
-                  onClick={() => handleTabChange('all')}
-                  className={cn(
-                    "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
-                    currentSection === 'all'
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-400 hover:text-slate-200"
-                  )}
-                >
-                  All ({counts.all})
-                </button>
-                <button
-                  onClick={() => handleTabChange('active')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Active ({counts.active})
-                </button>
-                <button
-                  onClick={() => handleTabChange('scheduled')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Scheduled ({counts.scheduled})
-                </button>
-                <button
-                  onClick={() => handleTabChange('draft')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Draft ({counts.draft})
-                </button>
-                <button
-                  onClick={() => handleTabChange('closed')}
-                  className="px-3 py-1 rounded-lg font-medium transition-all cursor-pointer text-slate-400 hover:text-slate-200"
-                >
-                  Closed ({counts.closed})
-                </button>
+                {overviewTabs.map((tab) => (
+                  <button
+                    key={tab.key}
+                    onClick={() => handleOverviewTabChange(tab.key)}
+                    className={cn(
+                      "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                      overviewFilter === tab.key
+                        ? "bg-blue-600 text-white shadow-sm"
+                        : "text-slate-400 hover:text-slate-200"
+                    )}
+                  >
+                    {tab.label} ({tab.count})
+                  </button>
+                ))}
               </div>
             )}
 
@@ -532,7 +532,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
-                placeholder={`Search ${currentSection !== 'all' ? currentSection : ''} polls...`}
+                placeholder={`Search ${activeFilter !== 'all' ? activeFilter : ''} polls...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
@@ -544,7 +544,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
         {/* Content Table */}
         {filteredPolls.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800">
-            <p className="font-semibold text-slate-300">No {currentSection !== 'all' ? currentSection : ''} polls found.</p>
+            <p className="font-semibold text-slate-300">No {activeFilter !== 'all' ? activeFilter : ''} polls found.</p>
             <p className="text-[11px] text-slate-500 mt-1">There are currently no polls matching this filter.</p>
           </div>
         ) : (
