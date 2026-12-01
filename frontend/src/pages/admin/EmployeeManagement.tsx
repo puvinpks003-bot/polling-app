@@ -1,23 +1,65 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { employeeApi, departmentApi } from '../../lib/api';
 import { formatIndiaDate, getKolkataDateInputString } from '../../lib/date';
 import { Employee, Department } from '../../types';
 import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal, Pagination } from '../../components/ui';
 import {
-  Users, UserPlus, FileSpreadsheet, Upload, Download,
-  Search, Filter, CheckCircle2, XCircle, Edit, Trash2,
-  Phone, Mail, Building, Briefcase, Calendar, AlertCircle
+  Users, UserPlus, Upload, Download,
+  Search, Filter, Edit, Trash2,
+  Phone, Mail, Calendar, AlertCircle, ArrowLeft
 } from 'lucide-react';
 
-export const EmployeeManagement: React.FC = () => {
+export type EmployeeStatusFilter = '' | 'true' | 'false';
+
+export interface EmployeeManagementProps {
+  initialStatusFilter?: EmployeeStatusFilter;
+}
+
+function resolveEmployeeStatus(
+  propFilter: EmployeeStatusFilter | undefined,
+  pathname: string,
+  searchParams: URLSearchParams
+): EmployeeStatusFilter {
+  if (propFilter !== undefined) return propFilter;
+  if (pathname.endsWith('/active')) return 'true';
+  if (pathname.endsWith('/inactive')) return 'false';
+
+  const statusParam = (searchParams.get('status') || searchParams.get('is_active') || '').toLowerCase();
+  if (statusParam === 'active' || statusParam === 'true') return 'true';
+  if (statusParam === 'inactive' || statusParam === 'false') return 'false';
+  return '';
+}
+
+export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialStatusFilter }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const resolvedRouteStatus = resolveEmployeeStatus(initialStatusFilter, location.pathname, searchParams);
+
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('');
-  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const [selectedStatus, setSelectedStatus] = useState<EmployeeStatusFilter>(resolvedRouteStatus);
   const [employeePage, setEmployeePage] = useState(1);
   const EMPLOYEE_PAGE_SIZE = 10;
+  const latestRequestRef = useRef(0);
+
+  useEffect(() => {
+    setSelectedStatus(resolvedRouteStatus);
+  }, [resolvedRouteStatus]);
+
+  useEffect(() => {
+    if (selectedStatus === 'true') {
+      document.title = 'Active Employees | SG ONE Admin';
+    } else if (selectedStatus === 'false') {
+      document.title = 'Inactive Employees | SG ONE Admin';
+    } else {
+      document.title = 'Employee Management | SG ONE Admin';
+    }
+  }, [selectedStatus]);
 
   useEffect(() => {
     setEmployeePage(1);
@@ -48,17 +90,19 @@ export const EmployeeManagement: React.FC = () => {
     is_active: true,
   });
 
-  const loadData = async () => {
+  const loadData = async (statusOverride: EmployeeStatusFilter = selectedStatus) => {
+    const reqId = ++latestRequestRef.current;
     setLoading(true);
     try {
       const [empRes, deptRes] = await Promise.allSettled([
         employeeApi.list({
           search: search || undefined,
           department: selectedDept || undefined,
-          is_active: selectedStatus !== '' ? selectedStatus : undefined,
+          is_active: statusOverride !== '' ? statusOverride : undefined,
         }),
         departmentApi.list(),
       ]);
+      if (reqId !== latestRequestRef.current) return;
       if (empRes.status === 'fulfilled') {
         setEmployees(empRes.value);
       }
@@ -68,17 +112,30 @@ export const EmployeeManagement: React.FC = () => {
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      if (reqId === latestRequestRef.current) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadData();
-  }, [selectedDept, selectedStatus]);
+    loadData(resolvedRouteStatus);
+  }, [selectedDept, resolvedRouteStatus]);
+
+  const handleStatusFilterChange = (nextStatus: EmployeeStatusFilter) => {
+    setSelectedStatus(nextStatus);
+    if (nextStatus === 'true') {
+      navigate('/admin/employees/active');
+    } else if (nextStatus === 'false') {
+      navigate('/admin/employees/inactive');
+    } else {
+      navigate('/admin/employees');
+    }
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    loadData();
+    loadData(selectedStatus);
   };
 
   const handleOpenAdd = () => {
@@ -252,13 +309,60 @@ export const EmployeeManagement: React.FC = () => {
     }
   };
 
+  const displayedEmployees =
+    selectedStatus === 'true'
+      ? employees.filter((e) => e.is_active)
+      : selectedStatus === 'false'
+      ? employees.filter((e) => !e.is_active)
+      : employees;
+
+  const pageTitle =
+    selectedStatus === 'true'
+      ? 'Active Employees'
+      : selectedStatus === 'false'
+      ? 'Inactive Employees'
+      : 'Employee Management';
+
+  const pageSubtitle =
+    selectedStatus === 'true'
+      ? 'Currently active company employees authorized to log in and vote'
+      : selectedStatus === 'false'
+      ? 'Inactive or suspended employee accounts excluded from live voting'
+      : 'Register, manage, and verify company employee voting credentials';
+
   return (
     <div className="space-y-6">
+      {selectedStatus !== '' && (
+        <div className="flex items-center gap-3 py-1">
+          <button
+            onClick={() => navigate('/admin')}
+            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Dashboard</span>
+          </button>
+          <span className="text-slate-600 text-xs">•</span>
+          <button
+            onClick={() => handleStatusFilterChange('')}
+            className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+          >
+            <span>View All Employees</span>
+          </button>
+        </div>
+      )}
+
       {/* Header & Main Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white">Employee Management</h1>
-          <p className="text-sm text-slate-400">Register, manage, and verify company employee voting credentials</p>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-2xl font-black tracking-tight text-white">{pageTitle}</h1>
+            {selectedStatus !== '' && (
+              <Badge variant={selectedStatus === 'true' ? 'emerald' : 'rose'}>
+                {selectedStatus === 'true' ? 'Active Only' : 'Inactive Only'} ({displayedEmployees.length})
+              </Badge>
+            )}
+          </div>
+          <p className="text-sm text-slate-400 mt-0.5">{pageSubtitle}</p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
           <Button onClick={handleOpenAdd} className="gap-2">
@@ -296,7 +400,7 @@ export const EmployeeManagement: React.FC = () => {
           </div>
           <select
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
+            onChange={(e) => handleStatusFilterChange(e.target.value as EmployeeStatusFilter)}
             className="w-full md:w-44 h-10 px-3 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500 transition-colors"
           >
             <option value="">All Statuses</option>
@@ -318,11 +422,21 @@ export const EmployeeManagement: React.FC = () => {
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        ) : employees.length === 0 ? (
+        ) : displayedEmployees.length === 0 ? (
           <div className="p-12 text-center text-slate-400">
             <Users className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-            <p className="text-base font-semibold text-slate-300">No employees found</p>
-            <p className="text-xs text-slate-500 mt-1">Add your first employee to get started with polling.</p>
+            <p className="text-base font-semibold text-slate-300">
+              {selectedStatus === 'true'
+                ? 'No active employees found'
+                : selectedStatus === 'false'
+                ? 'No inactive employees found'
+                : 'No employees found'}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              {selectedStatus === ''
+                ? 'Add your first employee to get started with polling.'
+                : 'No employee records match this status filter.'}
+            </p>
           </div>
         ) : (
           <>
@@ -338,7 +452,7 @@ export const EmployeeManagement: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {employees
+                {displayedEmployees
                   .slice((employeePage - 1) * EMPLOYEE_PAGE_SIZE, employeePage * EMPLOYEE_PAGE_SIZE)
                   .map((emp) => (
                   <tr key={emp.id} className="hover:bg-slate-800/40 transition-colors">
@@ -399,7 +513,7 @@ export const EmployeeManagement: React.FC = () => {
           <div className="px-5 pb-3">
             <Pagination
               currentPage={employeePage}
-              totalItems={employees.length}
+              totalItems={displayedEmployees.length}
               pageSize={EMPLOYEE_PAGE_SIZE}
               onPageChange={setEmployeePage}
               itemLabel="employees"
@@ -661,3 +775,6 @@ export const EmployeeManagement: React.FC = () => {
     </div>
   );
 };
+
+export const ActiveEmployeesPage: React.FC = () => <EmployeeManagement initialStatusFilter="true" />;
+export const InactiveEmployeesPage: React.FC = () => <EmployeeManagement initialStatusFilter="false" />;

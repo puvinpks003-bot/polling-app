@@ -42,8 +42,8 @@ export const AdminDashboard: React.FC = () => {
 
   const employeeStats = [
     { label: 'Total Employees', value: data.total_employees, icon: Users, color: 'text-blue-400', bg: 'bg-blue-500/10', path: '/admin/employees' },
-    { label: 'Active Employees', value: data.active_employees, icon: UserCheck, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/employees' },
-    { label: 'Inactive Employees', value: data.inactive_employees, icon: XCircle, color: 'text-slate-400', bg: 'bg-slate-500/10', path: '/admin/employees' },
+    { label: 'Active Employees', value: data.active_employees, icon: UserCheck, color: 'text-emerald-400', bg: 'bg-emerald-500/10', path: '/admin/employees/active' },
+    { label: 'Inactive Employees', value: data.inactive_employees, icon: XCircle, color: 'text-slate-400', bg: 'bg-slate-500/10', path: '/admin/employees/inactive' },
   ];
 
   const pollStats = [
@@ -124,14 +124,20 @@ export const AdminDashboard: React.FC = () => {
               <Card
                 key={idx}
                 onClick={() => navigate(s.path)}
-                className="flex items-center gap-4 hover:border-slate-700 transition-all cursor-pointer hover:bg-slate-900/60"
+                className="flex items-center gap-4 hover:border-blue-500/50 hover:bg-slate-900/80 transition-all cursor-pointer group"
+                title={`Click to view ${s.label.toLowerCase()}`}
               >
-                <div className={`p-3 rounded-xl ${s.bg} ${s.color}`}>
+                <div className={`p-3 rounded-xl ${s.bg} ${s.color} transition-transform group-hover:scale-105`}>
                   <Icon className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">{s.label}</p>
-                  <p className="text-2xl font-bold tracking-tight text-white mt-0.5">{s.value}</p>
+                  <p className="text-xs font-medium text-slate-400 uppercase tracking-wider group-hover:text-blue-300 transition-colors">
+                    {s.label}
+                  </p>
+                  <div className="flex items-baseline gap-1.5 mt-0.5">
+                    <p className="text-2xl font-bold tracking-tight text-white">{s.value}</p>
+                    <span className="text-[11px] text-slate-500 font-medium">view →</span>
+                  </div>
                 </div>
               </Card>
             );

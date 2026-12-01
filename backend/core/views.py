@@ -522,7 +522,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         qs = super().get_queryset()
         dept_id = self.request.query_params.get('department')
-        status_param = self.request.query_params.get('is_active')
+        status_param = (self.request.query_params.get('is_active') or '').strip().lower()
         search = self.request.query_params.get('search', '').strip()
 
         if dept_id:

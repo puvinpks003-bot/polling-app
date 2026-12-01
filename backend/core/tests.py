@@ -786,3 +786,20 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(edit_res.status_code, status.HTTP_200_OK)
         self.assertEqual(edit_res.data['email'], 'rahul.sharma@gmail.com')
         self.assertFalse(edit_res.data['is_active'])
+
+        # Scenario 5: Employee list filters strictly by active vs inactive status
+        all_res = self.client.get(reverse('employee-list'))
+        all_rows = all_res.data.get('results', all_res.data) if isinstance(all_res.data, dict) else all_res.data
+        self.assertEqual(len(all_rows), 3)
+
+        active_res = self.client.get(reverse('employee-list'), {'is_active': 'true'})
+        active_rows = active_res.data.get('results', active_res.data) if isinstance(active_res.data, dict) else active_res.data
+        self.assertTrue(len(active_rows) == 2 and all(r['is_active'] for r in active_rows))
+
+        inactive_res = self.client.get(reverse('employee-list'), {'is_active': 'false'})
+        inactive_rows = inactive_res.data.get('results', inactive_res.data) if isinstance(inactive_res.data, dict) else inactive_res.data
+        self.assertTrue(len(inactive_rows) == 1 and all(not r['is_active'] for r in inactive_rows))
+
+        upper_active_res = self.client.get(reverse('employee-list'), {'is_active': 'True'})
+        upper_rows = upper_active_res.data.get('results', upper_active_res.data) if isinstance(upper_active_res.data, dict) else upper_active_res.data
+        self.assertEqual(len(upper_rows), 2)
