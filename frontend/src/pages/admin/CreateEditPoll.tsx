@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { pollApi } from '../../lib/api';
+import { employeeApi, pollApi } from '../../lib/api';
+import { Employee, TargetAudience } from '../../types';
 import { getKolkataDatetimeLocalString, toKolkataIsoString } from '../../lib/date';
 import { validatePollForm } from '../../lib/pollValidation';
 import { Button, Input, Card } from '../../components/ui';
+import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector';
 import { Plus, Trash2, ArrowLeft } from 'lucide-react';
 
 export const CreateEditPoll: React.FC = () => {
@@ -17,6 +19,18 @@ export const CreateEditPoll: React.FC = () => {
   const [votingType, setVotingType] = useState<'single_choice' | 'multiple_choice' | 'yes_no' | 'rating'>('single_choice');
   const [allowComments, setAllowComments] = useState(true);
   const [resultsVisibility, setResultsVisibility] = useState<'always' | 'after_voting' | 'after_closing' | 'admin_only'>('after_voting');
+  const [targetAudience, setTargetAudience] = useState<TargetAudience>('all');
+  const [targetedEmployeeIds, setTargetedEmployeeIds] = useState<number[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(true);
+
+  useEffect(() => {
+    employeeApi
+      .list({ is_active: true })
+      .then((list) => setEmployees(list))
+      .catch((err) => console.error('Failed to load employees:', err))
+      .finally(() => setLoadingEmployees(false));
+  }, []);
 
   const now = new Date();
   const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -64,6 +78,9 @@ export const CreateEditPoll: React.FC = () => {
       startDatetime,
       endDatetime,
       requireFutureEnd: publishDirectly,
+      targetAudience,
+      targetedEmployeeIds,
+      activeEmployeeCount: employees.filter((e) => e.is_active).length,
     });
     if (validationErr) {
       setError(validationErr);
@@ -77,8 +94,12 @@ export const CreateEditPoll: React.FC = () => {
         description,
         category: null,
         voting_type: votingType,
-        target_audience: 'all',
+        target_audience: targetAudience,
         targeted_departments: [],
+        targeted_employees:
+          targetAudience === 'selected_employees' || targetAudience === 'excluded_employees'
+            ? targetedEmployeeIds
+            : [],
         anonymous_voting: false,
         allow_comments: allowComments,
         results_visibility: resultsVisibility,
@@ -196,6 +217,18 @@ export const CreateEditPoll: React.FC = () => {
             value={endDatetime}
             onChange={(e) => setEndDatetime(e.target.value)}
             className="[color-scheme:dark]"
+          />
+        </div>
+
+        {/* Audience Privacy Settings (WhatsApp Status style) */}
+        <div className="pt-4 border-t border-slate-800">
+          <PollAudienceSelector
+            targetAudience={targetAudience}
+            onTargetAudienceChange={setTargetAudience}
+            selectedEmployeeIds={targetedEmployeeIds}
+            onSelectedEmployeeIdsChange={setTargetedEmployeeIds}
+            employees={employees}
+            loadingEmployees={loadingEmployees}
           />
         </div>
 

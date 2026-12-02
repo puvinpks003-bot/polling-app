@@ -8,6 +8,40 @@ from .models import (
 )
 
 
+def get_eligible_employees_queryset(poll):
+    """
+    Returns active Employee queryset eligible to view and vote on a poll
+    based on its target_audience privacy setting.
+    """
+    if poll.target_audience == 'all':
+        return Employee.objects.filter(is_active=True)
+    if poll.target_audience == 'department':
+        dept_ids = poll.targets.filter(department__isnull=False).values_list('department_id', flat=True)
+        return Employee.objects.filter(department_id__in=dept_ids, is_active=True)
+    if poll.target_audience == 'selected_employees':
+        emp_ids = poll.targets.filter(employee__isnull=False).values_list('employee_id', flat=True)
+        return Employee.objects.filter(id__in=emp_ids, is_active=True)
+    if poll.target_audience == 'excluded_employees':
+        excluded_ids = poll.targets.filter(employee__isnull=False).values_list('employee_id', flat=True)
+        return Employee.objects.filter(is_active=True).exclude(id__in=excluded_ids)
+    return Employee.objects.filter(is_active=True)
+
+
+def is_employee_eligible_for_poll(poll, employee):
+    """Checks whether a specific employee is allowed to access and vote in a poll."""
+    if not employee or not getattr(employee, 'is_active', False):
+        return False
+    if poll.target_audience == 'all':
+        return True
+    if poll.target_audience == 'department':
+        return poll.targets.filter(department_id=employee.department_id).exists()
+    if poll.target_audience == 'selected_employees':
+        return poll.targets.filter(employee_id=employee.id).exists()
+    if poll.target_audience == 'excluded_employees':
+        return not poll.targets.filter(employee_id=employee.id).exists()
+    return True
+
+
 class DepartmentSerializer(serializers.ModelSerializer):
     employee_count = serializers.SerializerMethodField()
     code = serializers.CharField(required=False)
@@ -208,6 +242,7 @@ class PollSerializer(serializers.ModelSerializer):
     targeted_departments = serializers.ListField(child=serializers.IntegerField(), write_only=True, required=False)
     targeted_employees = serializers.ListField(child=serializers.IntegerField(), write_only=True, required=False)
     target_department_names = serializers.SerializerMethodField()
+    target_employee_ids = serializers.SerializerMethodField()
     has_voted = serializers.SerializerMethodField()
     my_selections = serializers.SerializerMethodField()
     total_votes = serializers.SerializerMethodField()
@@ -224,13 +259,16 @@ class PollSerializer(serializers.ModelSerializer):
             'target_audience', 'anonymous_voting', 'allow_comments',
             'results_visibility', 'status', 'created_by', 'created_at',
             'updated_at', 'options', 'targeted_departments', 'targeted_employees',
-            'target_department_names', 'has_voted', 'my_selections', 'total_votes',
+            'target_department_names', 'target_employee_ids', 'has_voted', 'my_selections', 'total_votes',
             'participation_rate', 'can_view_results', 'rating_stats', 'comments_count'
         ]
         read_only_fields = ['created_by', 'created_at', 'updated_at']
 
     def get_target_department_names(self, obj):
         return list(obj.targets.filter(department__isnull=False).values_list('department__name', flat=True))
+
+    def get_target_employee_ids(self, obj):
+        return list(obj.targets.filter(employee__isnull=False).values_list('employee_id', flat=True))
 
     def get_comments_count(self, obj):
         return obj.comments.count()
@@ -273,14 +311,7 @@ class PollSerializer(serializers.ModelSerializer):
         return 0.0
 
     def get_eligible_count(self, obj):
-        if obj.target_audience == 'all':
-            return Employee.objects.filter(is_active=True).count()
-        elif obj.target_audience == 'department':
-            dept_ids = obj.targets.filter(department__isnull=False).values_list('department_id', flat=True)
-            return Employee.objects.filter(department_id__in=dept_ids, is_active=True).count()
-        elif obj.target_audience == 'selected_employees':
-            return obj.targets.filter(employee__isnull=False, employee__is_active=True).count()
-        return Employee.objects.filter(is_active=True).count()
+        return get_eligible_employees_queryset(obj).count()
 
     def get_can_view_results(self, obj):
         request = self.context.get('request')
@@ -347,6 +378,35 @@ class PollSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'error': 'Duplicate poll options are not allowed.'
                 })
+
+        audience = data.get('target_audience', getattr(self.instance, 'target_audience', 'all'))
+        if audience in ('selected_employees', 'excluded_employees') and (
+            self.instance is None or 'target_audience' in data or 'targeted_employees' in data
+        ):
+            if 'targeted_employees' in data:
+                candidate_emp_ids = list(dict.fromkeys(data['targeted_employees'] or []))
+            elif self.instance and self.instance.target_audience == audience:
+                candidate_emp_ids = list(
+                    self.instance.targets.filter(employee__isnull=False).values_list('employee_id', flat=True)
+                )
+            else:
+                candidate_emp_ids = []
+
+            valid_emp_ids = list(
+                Employee.objects.filter(id__in=candidate_emp_ids, is_active=True).values_list('id', flat=True)
+            )
+            if not valid_emp_ids:
+                msg = (
+                    'Please select at least one active employee under "Only Share With".'
+                    if audience == 'selected_employees'
+                    else 'Please select at least one active employee to restrict, or choose "All Employees".'
+                )
+                raise serializers.ValidationError({'error': msg})
+
+            if audience == 'excluded_employees' and not Employee.objects.filter(is_active=True).exclude(id__in=valid_emp_ids).exists():
+                raise serializers.ValidationError({
+                    'error': 'Cannot restrict all active employees — at least one eligible employee must remain.'
+                })
         return data
 
     def create(self, validated_data):
@@ -377,11 +437,12 @@ class PollSerializer(serializers.ModelSerializer):
 
         # Create targets
         if poll.target_audience == 'department':
-            for did in dept_ids:
+            for did in dict.fromkeys(dept_ids or []):
                 PollTarget.objects.create(poll=poll, department_id=did)
-        elif poll.target_audience == 'selected_employees':
-            for eid in emp_ids:
-                PollTarget.objects.create(poll=poll, employee_id=eid)
+        elif poll.target_audience in ('selected_employees', 'excluded_employees'):
+            for eid in dict.fromkeys(emp_ids or []):
+                if Employee.objects.filter(id=eid).exists():
+                    PollTarget.objects.create(poll=poll, employee_id=eid)
 
         return poll
 
@@ -443,15 +504,18 @@ class PollSerializer(serializers.ModelSerializer):
             setattr(instance, attr, value)
         instance.save()
 
-        # Update targets if passed
-        if dept_ids is not None and instance.target_audience == 'department':
+        # Update targets based on effective target_audience
+        if instance.target_audience == 'all':
             instance.targets.all().delete()
-            for did in dept_ids:
+        elif dept_ids is not None and instance.target_audience == 'department':
+            instance.targets.all().delete()
+            for did in dict.fromkeys(dept_ids):
                 PollTarget.objects.create(poll=instance, department_id=did)
-        elif emp_ids is not None and instance.target_audience == 'selected_employees':
+        elif emp_ids is not None and instance.target_audience in ('selected_employees', 'excluded_employees'):
             instance.targets.all().delete()
-            for eid in emp_ids:
-                PollTarget.objects.create(poll=instance, employee_id=eid)
+            for eid in dict.fromkeys(emp_ids):
+                if Employee.objects.filter(id=eid).exists():
+                    PollTarget.objects.create(poll=instance, employee_id=eid)
 
         return instance
 

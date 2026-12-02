@@ -116,7 +116,8 @@ class Poll(models.Model):
     TARGET_AUDIENCES = [
         ('all', 'All Employees'),
         ('department', 'Specific Departments'),
-        ('selected_employees', 'Selected Employees'),
+        ('selected_employees', 'Only Share With (Selected Employees)'),
+        ('excluded_employees', 'Restricted Employees (Exclude Selected)'),
     ]
 
     STATUS_CHOICES = [

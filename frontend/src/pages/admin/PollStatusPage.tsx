@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { pollApi } from '../../lib/api';
-import { Poll } from '../../types';
+import { employeeApi, pollApi } from '../../lib/api';
+import { Employee, Poll, TargetAudience } from '../../types';
 import { Card, Badge, Button, Modal, Skeleton, Pagination, cn } from '../../components/ui';
+import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector';
 import {
   ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
   RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock, Play
@@ -128,6 +129,10 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [editStartDatetime, setEditStartDatetime] = useState('');
   const [editEndDatetime, setEditEndDatetime] = useState('');
   const [editResultsVisibility, setEditResultsVisibility] = useState<string>('always');
+  const [editTargetAudience, setEditTargetAudience] = useState<TargetAudience>('all');
+  const [editTargetedEmployeeIds, setEditTargetedEmployeeIds] = useState<number[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [resetVotesOnSave, setResetVotesOnSave] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -179,6 +184,12 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
 
   useEffect(() => {
     loadPolls();
+    setLoadingEmployees(true);
+    employeeApi
+      .list({ is_active: true })
+      .then((list) => setEmployees(list))
+      .catch((err) => console.error('Failed to load employees:', err))
+      .finally(() => setLoadingEmployees(false));
   }, []);
 
   // Action: View (voting results only)
@@ -200,6 +211,8 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     setEditStartDatetime(getKolkataDatetimeLocalString(poll.start_datetime));
     setEditEndDatetime(getKolkataDatetimeLocalString(poll.end_datetime));
     setEditResultsVisibility(poll.results_visibility || 'always');
+    setEditTargetAudience(poll.target_audience || 'all');
+    setEditTargetedEmployeeIds(poll.target_employee_ids || []);
     setResetVotesOnSave(false);
     setEditError(null);
     setIsEditModalOpen(true);
@@ -259,6 +272,9 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
       endDatetime: editEndDatetime,
       requireFutureEnd: isActivePoll,
       validateOptions: isChoiceType,
+      targetAudience: editTargetAudience,
+      targetedEmployeeIds: editTargetedEmployeeIds,
+      activeEmployeeCount: employees.filter((emp) => emp.is_active).length,
     });
     if (validationErr) {
       setEditError(validationErr);
@@ -279,6 +295,11 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
         start_datetime: isActivePoll ? editingPoll.start_datetime : toKolkataIsoString(editStartDatetime),
         end_datetime: toKolkataIsoString(editEndDatetime),
         results_visibility: editResultsVisibility,
+        target_audience: editTargetAudience,
+        targeted_employees:
+          editTargetAudience === 'selected_employees' || editTargetAudience === 'excluded_employees'
+            ? editTargetedEmployeeIds
+            : [],
         reset_votes: willResetVotes,
         options:
           editVotingType === 'rating'
@@ -1114,6 +1135,19 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                   required
                 />
               </div>
+            </div>
+
+            {/* Audience Privacy Setting */}
+            <div className="pt-2 border-t border-slate-800">
+              <PollAudienceSelector
+                targetAudience={editTargetAudience}
+                onTargetAudienceChange={setEditTargetAudience}
+                selectedEmployeeIds={editTargetedEmployeeIds}
+                onSelectedEmployeeIdsChange={setEditTargetedEmployeeIds}
+                employees={employees}
+                loadingEmployees={loadingEmployees}
+                compact
+              />
             </div>
 
             {/* Options Editing (Always Editable) */}

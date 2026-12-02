@@ -8,10 +8,13 @@ export interface PollFormValidationInput {
   endDatetime: string;
   requireFutureEnd?: boolean;
   validateOptions?: boolean;
+  targetAudience?: string;
+  targetedEmployeeIds?: number[];
+  activeEmployeeCount?: number;
 }
 
 /**
- * Validates poll title, unique ballot choices, and start/end schedule window.
+ * Validates poll title, unique ballot choices, audience privacy selection, and schedule window.
  * Returns a human-readable error message or null when valid.
  */
 export function validatePollForm({
@@ -22,6 +25,9 @@ export function validatePollForm({
   endDatetime,
   requireFutureEnd = false,
   validateOptions = true,
+  targetAudience = 'all',
+  targetedEmployeeIds = [],
+  activeEmployeeCount,
 }: PollFormValidationInput): string | null {
   if (!title.trim()) {
     return 'Poll title is required.';
@@ -35,6 +41,19 @@ export function validatePollForm({
     const uniqueOpts = new Set(trimmedOpts.map((t) => t.toLowerCase()));
     if (uniqueOpts.size !== trimmedOpts.length) {
       return 'Duplicate poll options are not allowed.';
+    }
+  }
+
+  if (targetAudience === 'selected_employees' && targetedEmployeeIds.length === 0) {
+    return 'Please select at least one employee under "Only Share With".';
+  }
+
+  if (targetAudience === 'excluded_employees') {
+    if (targetedEmployeeIds.length === 0) {
+      return 'Please select at least one employee under "Restricted Employees", or choose "All Employees".';
+    }
+    if (typeof activeEmployeeCount === 'number' && activeEmployeeCount > 0 && targetedEmployeeIds.length >= activeEmployeeCount) {
+      return 'Cannot restrict all active employees — at least one eligible employee must remain.';
     }
   }
 

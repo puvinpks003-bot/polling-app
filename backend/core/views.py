@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.http import HttpResponse
 from django.contrib.auth import authenticate
 from rest_framework import views, viewsets, status, permissions
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.conf import settings
@@ -22,7 +23,8 @@ from .models import (
 from .serializers import (
     DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
     PollSerializer, PollOptionSerializer, PollCommentSerializer,
-    NotificationSerializer, AuditLogSerializer
+    NotificationSerializer, AuditLogSerializer,
+    get_eligible_employees_queryset, is_employee_eligible_for_poll
 )
 from .auth import (
     normalize_mobile, normalize_name, hash_otp, generate_secure_otp,
@@ -794,13 +796,15 @@ class PollViewSet(viewsets.ModelViewSet):
             emp = user
             dept_id = emp.department_id
 
-            # Filter polls targeted to all, or employee's department, or specifically to this employee
+            # Filter polls targeted to all, employee's department, specifically shared, or all except restricted employees
+            excluded_poll_ids = PollTarget.objects.filter(employee_id=emp.id).values('poll_id')
             qs = qs.filter(
                 status__in=['active', 'closed']
             ).filter(
                 Q(target_audience='all') |
                 Q(target_audience='department', targets__department_id=dept_id) |
-                Q(target_audience='selected_employees', targets__employee_id=emp.id)
+                Q(target_audience='selected_employees', targets__employee_id=emp.id) |
+                (Q(target_audience='excluded_employees') & ~Q(id__in=excluded_poll_ids))
             ).distinct()
 
             filter_type = self.request.query_params.get('filter')  # 'active', 'pending', 'voted', 'completed'
@@ -812,6 +816,46 @@ class PollViewSet(viewsets.ModelViewSet):
             return qs
 
         return qs.none()
+
+    def _sync_poll_notifications(self, poll, skip_existing=False):
+        """Send poll notifications strictly to eligible employees and prune newly restricted ones."""
+        eligible_employees = list(get_eligible_employees_queryset(poll))
+        eligible_ids = [emp.id for emp in eligible_employees]
+        poll_link = f"/employee/polls/{poll.id}"
+
+        # Remove stale notifications for employees who are no longer eligible
+        Notification.objects.filter(link=poll_link).exclude(recipient_employee_id__in=eligible_ids).delete()
+
+        existing_emp_ids = set()
+        if skip_existing and eligible_ids:
+            existing_emp_ids = set(
+                Notification.objects.filter(
+                    link=poll_link,
+                    recipient_employee_id__in=eligible_ids,
+                ).values_list('recipient_employee_id', flat=True)
+            )
+
+        kolkata_tz = zoneinfo.ZoneInfo('Asia/Kolkata')
+        deadline_ist = poll.end_datetime.astimezone(kolkata_tz).strftime('%d-%m-%Y %I:%M %p IST') if poll.end_datetime else 'N/A'
+        notifs = [
+            Notification(
+                recipient_employee=emp,
+                title=f"New Poll: {poll.title}",
+                message=f"You are invited to vote in '{poll.title}'. Deadline: {deadline_ist}.",
+                notification_type='poll_new',
+                link=poll_link
+            )
+            for emp in eligible_employees
+            if emp.id not in existing_emp_ids
+        ]
+        if notifs:
+            Notification.objects.bulk_create(notifs, ignore_conflicts=True)
+        return len(eligible_employees)
+
+    def perform_update(self, serializer):
+        poll = serializer.save()
+        if poll.status == 'active':
+            self._sync_poll_notifications(poll, skip_existing=True)
 
     @action(detail=True, methods=['post'])
     def publish(self, request, pk=None):
@@ -847,30 +891,7 @@ class PollViewSet(viewsets.ModelViewSet):
             poll.status = 'scheduled'
         poll.save(update_fields=update_fields)
 
-        # Create notifications for eligible employees
-        eligible_employees = []
-        if poll.target_audience == 'all':
-            eligible_employees = Employee.objects.filter(is_active=True)
-        elif poll.target_audience == 'department':
-            dept_ids = poll.targets.filter(department__isnull=False).values_list('department_id', flat=True)
-            eligible_employees = Employee.objects.filter(department_id__in=dept_ids, is_active=True)
-        elif poll.target_audience == 'selected_employees':
-            emp_ids = poll.targets.filter(employee__isnull=False).values_list('employee_id', flat=True)
-            eligible_employees = Employee.objects.filter(id__in=emp_ids, is_active=True)
-
-        kolkata_tz = zoneinfo.ZoneInfo('Asia/Kolkata')
-        deadline_ist = poll.end_datetime.astimezone(kolkata_tz).strftime('%d-%m-%Y %I:%M %p IST') if poll.end_datetime else 'N/A'
-        notifs = [
-            Notification(
-                recipient_employee=emp,
-                title=f"New Poll: {poll.title}",
-                message=f"You are invited to vote in '{poll.title}'. Deadline: {deadline_ist}.",
-                notification_type='poll_new',
-                link=f"/employee/polls/{poll.id}"
-            )
-            for emp in eligible_employees
-        ]
-        Notification.objects.bulk_create(notifs, ignore_conflicts=True)
+        eligible_count = self._sync_poll_notifications(poll, skip_existing=False)
 
         AuditLog.objects.create(
             action='PUBLISH_POLL',
@@ -878,7 +899,7 @@ class PollViewSet(viewsets.ModelViewSet):
             actor_name=request.user.username,
             target_model='Poll',
             target_id=str(poll.id),
-            details={'title': poll.title, 'status': poll.status, 'eligible_count': len(notifs)}
+            details={'title': poll.title, 'status': poll.status, 'eligible_count': eligible_count}
         )
 
         return Response(PollSerializer(poll, context={'request': request}).data)
@@ -986,12 +1007,8 @@ class PollViewSet(viewsets.ModelViewSet):
             )
 
         # 2. Eligibility validation
-        if poll.target_audience == 'department':
-            if not poll.targets.filter(department_id=employee.department_id).exists():
-                return Response({'error': 'You are not eligible to vote in this poll.'}, status=status.HTTP_403_FORBIDDEN)
-        elif poll.target_audience == 'selected_employees':
-            if not poll.targets.filter(employee_id=employee.id).exists():
-                return Response({'error': 'You are not eligible to vote in this poll.'}, status=status.HTTP_403_FORBIDDEN)
+        if not is_employee_eligible_for_poll(poll, employee):
+            return Response({'error': 'You are not eligible to vote in this poll.'}, status=status.HTTP_403_FORBIDDEN)
 
         # 3. Input payload validation
         selected_option_ids = request.data.get('option_ids', [])
@@ -1228,16 +1245,7 @@ class PollViewSet(viewsets.ModelViewSet):
                     })
 
             # Remaining eligible voters who have not yet voted
-            if poll.target_audience == 'all':
-                eligible_qs = Employee.objects.filter(is_active=True)
-            elif poll.target_audience == 'department':
-                dept_ids = poll.targets.filter(department__isnull=False).values_list('department_id', flat=True)
-                eligible_qs = Employee.objects.filter(department_id__in=dept_ids, is_active=True)
-            elif poll.target_audience == 'selected_employees':
-                emp_ids = poll.targets.filter(employee__isnull=False).values_list('employee_id', flat=True)
-                eligible_qs = Employee.objects.filter(id__in=emp_ids, is_active=True)
-            else:
-                eligible_qs = Employee.objects.filter(is_active=True)
+            eligible_qs = get_eligible_employees_queryset(poll)
 
             if poll.anonymous_voting:
                 voted_emp_ids = set(AnonymousParticipation.objects.filter(poll=poll).values_list('employee_id', flat=True))
@@ -1371,14 +1379,22 @@ class PollCommentViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         poll_id = self.request.query_params.get('poll')
-        if poll_id:
-            return PollComment.objects.filter(poll_id=poll_id)
-        return PollComment.objects.none()
+        if not poll_id:
+            return PollComment.objects.none()
+        user = self.request.user
+        if getattr(user, 'role', None) == 'employee':
+            poll = Poll.objects.filter(id=poll_id).first()
+            if not poll or not is_employee_eligible_for_poll(poll, user):
+                return PollComment.objects.none()
+        return PollComment.objects.filter(poll_id=poll_id)
 
     def perform_create(self, serializer):
         user = self.request.user
         poll_id = self.request.data.get('poll')
         poll = Poll.objects.get(id=poll_id)
+
+        if getattr(user, 'role', None) == 'employee' and not is_employee_eligible_for_poll(poll, user):
+            raise PermissionDenied('You do not have access to comment on this poll.')
 
         is_anon = self.request.data.get('is_anonymous', False) or poll.anonymous_voting
 

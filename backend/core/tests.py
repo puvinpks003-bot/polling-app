@@ -6,7 +6,7 @@ from rest_framework.test import APITestCase
 from core.models import (
     AdminUser, Employee, Department, PollCategory, Poll,
     PollOption, PollTarget, Vote, AnonymousParticipation,
-    OTPVerification, VoteSelection
+    OTPVerification, VoteSelection, Notification
 )
 from core.auth import hash_otp
 
@@ -1030,4 +1030,177 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         emp_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
         self.assertEqual(emp_res.status_code, status.HTTP_200_OK)
         self.assertEqual(emp_res.data['remaining_voters'], [])
+
+    def test_poll_audience_privacy_whatsapp_settings(self):
+        # Create a 3rd active employee so Restricted Employees & Only Share With have rich coverage
+        emp_tech_2 = Employee.objects.create(
+            employee_id='TEC002',
+            full_name='Charlie Tech',
+            mobile_number='+919988776677',
+            email='charlie@test.com',
+            department=self.dept_tech,
+            is_active=True
+        )
+
+        admin_login = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        admin_token = admin_login.data['access']
+
+        def get_emp_token(emp):
+            req = self.client.post(reverse('employee-request-otp'), {
+                'full_name': emp.full_name,
+                'mobile_number': emp.mobile_number
+            })
+            ver = self.client.post(reverse('employee-verify-otp'), {
+                'mobile_number': emp.mobile_number,
+                'otp': req.data['dev_otp']
+            })
+            return ver.data['access']
+
+        tech_token = get_emp_token(self.emp_tech)
+        hr_token = get_emp_token(self.emp_hr)
+        tech2_token = get_emp_token(emp_tech_2)
+
+        now = timezone.now()
+        base_payload = {
+            'description': 'Privacy targeted poll',
+            'voting_type': 'single_choice',
+            'results_visibility': 'always',
+            'start_datetime': (now - timedelta(minutes=5)).isoformat(),
+            'end_datetime': (now + timedelta(days=2)).isoformat(),
+            'options': [{'text': 'Yes'}, {'text': 'No'}],
+        }
+
+        # Scenario 1: Validation errors on empty or all-restricted employee selections
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        bad_share = self.client.post(reverse('poll-list'), {
+            **base_payload,
+            'title': 'Empty Share',
+            'target_audience': 'selected_employees',
+            'targeted_employees': [],
+        }, format='json')
+        self.assertEqual(bad_share.status_code, status.HTTP_400_BAD_REQUEST)
+
+        bad_restrict_empty = self.client.post(reverse('poll-list'), {
+            **base_payload,
+            'title': 'Empty Restrict',
+            'target_audience': 'excluded_employees',
+            'targeted_employees': [],
+        }, format='json')
+        self.assertEqual(bad_restrict_empty.status_code, status.HTTP_400_BAD_REQUEST)
+
+        bad_restrict_all = self.client.post(reverse('poll-list'), {
+            **base_payload,
+            'title': 'Restrict Everyone',
+            'target_audience': 'excluded_employees',
+            'targeted_employees': [self.emp_tech.id, self.emp_hr.id, emp_tech_2.id],
+        }, format='json')
+        self.assertEqual(bad_restrict_all.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Scenario 2: "Only Share With" (selected_employees) sends notifications & access ONLY to selected employees
+        share_res = self.client.post(reverse('poll-list'), {
+            **base_payload,
+            'title': 'Only Share With Tech1',
+            'target_audience': 'selected_employees',
+            'targeted_employees': [self.emp_tech.id],
+        }, format='json')
+        self.assertEqual(share_res.status_code, status.HTTP_201_CREATED)
+        share_poll_id = share_res.data['id']
+        self.assertEqual(share_res.data['target_employee_ids'], [self.emp_tech.id])
+
+        pub_share = self.client.post(reverse('poll-publish', kwargs={'pk': share_poll_id}), {}, format='json')
+        self.assertEqual(pub_share.status_code, status.HTTP_200_OK)
+
+        # Notification created ONLY for self.emp_tech
+        share_notifs = set(Notification.objects.filter(link=f'/employee/polls/{share_poll_id}').values_list('recipient_employee_id', flat=True))
+        self.assertEqual(share_notifs, {self.emp_tech.id})
+
+        # Unselected employee cannot see, vote, or comment on share_poll
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {hr_token}')
+        hr_polls = self.client.get(reverse('poll-list')).data
+        hr_ids = {p['id'] for p in (hr_polls if isinstance(hr_polls, list) else hr_polls.get('results', []))}
+        self.assertNotIn(share_poll_id, hr_ids)
+        self.assertEqual(self.client.get(reverse('poll-detail', kwargs={'pk': share_poll_id})).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            self.client.post(reverse('comment-list'), {'poll': share_poll_id, 'comment': 'Sneak comment'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN
+        )
+
+        # Selected employee CAN view and vote; total_eligible == 1
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {tech_token}')
+        tech_polls = self.client.get(reverse('poll-list')).data
+        tech_ids = {p['id'] for p in (tech_polls if isinstance(tech_polls, list) else tech_polls.get('results', []))}
+        self.assertIn(share_poll_id, tech_ids)
+        opt_yes = Poll.objects.get(id=share_poll_id).options.first()
+        self.assertEqual(self.client.post(reverse('poll-vote', kwargs={'pk': share_poll_id}), {'option_ids': [opt_yes.id]}, format='json').status_code, status.HTTP_201_CREATED)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        share_results = self.client.get(reverse('poll-results', kwargs={'pk': share_poll_id})).data
+        self.assertEqual(share_results['total_eligible'], 1)
+        self.assertEqual(share_results['remaining_voters'], [])
+
+        # Scenario 3: "Restricted Employees" (excluded_employees) sends notifications & access to all EXCEPT restricted
+        restrict_res = self.client.post(reverse('poll-list'), {
+            **base_payload,
+            'title': 'Except HR User',
+            'target_audience': 'excluded_employees',
+            'targeted_employees': [self.emp_hr.id],
+        }, format='json')
+        self.assertEqual(restrict_res.status_code, status.HTTP_201_CREATED)
+        restrict_poll_id = restrict_res.data['id']
+        self.client.post(reverse('poll-publish', kwargs={'pk': restrict_poll_id}), {}, format='json')
+
+        # Only emp_tech and emp_tech_2 receive notifications
+        restrict_notifs = set(Notification.objects.filter(link=f'/employee/polls/{restrict_poll_id}').values_list('recipient_employee_id', flat=True))
+        self.assertEqual(restrict_notifs, {self.emp_tech.id, emp_tech_2.id})
+
+        # Restricted emp_hr does NOT see the poll and cannot comment
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {hr_token}')
+        hr_polls_2 = self.client.get(reverse('poll-list')).data
+        hr_ids_2 = {p['id'] for p in (hr_polls_2 if isinstance(hr_polls_2, list) else hr_polls_2.get('results', []))}
+        self.assertNotIn(restrict_poll_id, hr_ids_2)
+        self.assertEqual(
+            self.client.post(reverse('comment-list'), {'poll': restrict_poll_id, 'comment': 'Blocked'}, format='json').status_code,
+            status.HTTP_403_FORBIDDEN
+        )
+
+        # Allowed emp_tech CAN see and vote; emp_tech_2 remains in remaining_voters
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {tech_token}')
+        r_opt_yes = Poll.objects.get(id=restrict_poll_id).options.first()
+        self.assertEqual(self.client.post(reverse('poll-vote', kwargs={'pk': restrict_poll_id}), {'option_ids': [r_opt_yes.id]}, format='json').status_code, status.HTTP_201_CREATED)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        restrict_results = self.client.get(reverse('poll-results', kwargs={'pk': restrict_poll_id})).data
+        self.assertEqual(restrict_results['total_eligible'], 2)
+        self.assertEqual({r['employee_id'] for r in restrict_results['remaining_voters']}, {'TEC002'})
+
+        # Scenario 4: Live edit of active poll privacy swaps restricted users and syncs notifications
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        r_poll = Poll.objects.get(id=restrict_poll_id)
+        edit_res = self.client.put(reverse('poll-detail', kwargs={'pk': restrict_poll_id}), {
+            'title': r_poll.title,
+            'description': r_poll.description,
+            'voting_type': 'single_choice',
+            'results_visibility': 'always',
+            'start_datetime': self.client.get(reverse('poll-detail', kwargs={'pk': restrict_poll_id})).data['start_datetime'],
+            'end_datetime': (now + timedelta(days=2)).isoformat(),
+            'target_audience': 'excluded_employees',
+            'targeted_employees': [emp_tech_2.id],
+            'options': [{'text': 'Yes'}, {'text': 'No'}],
+        }, format='json')
+        self.assertEqual(edit_res.status_code, status.HTTP_200_OK)
+
+        # emp_hr now has notification and access; emp_tech_2 lost notification and access
+        synced_notifs = set(Notification.objects.filter(link=f'/employee/polls/{restrict_poll_id}').values_list('recipient_employee_id', flat=True))
+        self.assertEqual(synced_notifs, {self.emp_tech.id, self.emp_hr.id})
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {tech2_token}')
+        tech2_polls = self.client.get(reverse('poll-list')).data
+        tech2_ids = {p['id'] for p in (tech2_polls if isinstance(tech2_polls, list) else tech2_polls.get('results', []))}
+        self.assertNotIn(restrict_poll_id, tech2_ids)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {hr_token}')
+        hr_polls_3 = self.client.get(reverse('poll-list')).data
+        hr_ids_3 = {p['id'] for p in (hr_polls_3 if isinstance(hr_polls_3, list) else hr_polls_3.get('results', []))}
+        self.assertIn(restrict_poll_id, hr_ids_3)
+
 

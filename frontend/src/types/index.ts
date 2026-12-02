@@ -40,7 +40,7 @@ export interface PollCategory {
 }
 
 export type VotingType = 'single_choice' | 'multiple_choice' | 'yes_no' | 'rating';
-export type TargetAudience = 'all' | 'department' | 'selected_employees';
+export type TargetAudience = 'all' | 'department' | 'selected_employees' | 'excluded_employees';
 export type PollStatus = 'draft' | 'scheduled' | 'active' | 'closed' | 'archived';
 export type ResultsVisibility = 'always' | 'after_voting' | 'after_closing' | 'admin_only';
 
@@ -74,6 +74,7 @@ export interface Poll {
   updated_at: string;
   options: PollOption[];
   target_department_names?: string[];
+  target_employee_ids?: number[];
   has_voted?: boolean;
   my_selections?: number[];
   total_votes?: number;
