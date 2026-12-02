@@ -6,7 +6,7 @@ import { Card, Badge, Button, Modal, Skeleton, Pagination, cn } from '../../comp
 import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector';
 import {
   ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
-  RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock, Play
+  RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock, Play, XCircle
 } from 'lucide-react';
 import {
   getKolkataDatetimeLocalString,
@@ -159,6 +159,12 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [activatingPoll, setActivatingPoll] = useState<Poll | null>(null);
   const [activateLoading, setActivateLoading] = useState(false);
   const [activateError, setActivateError] = useState<string | null>(null);
+
+  // Close Active Poll Early Modal State
+  const [isCloseModalOpen, setIsCloseModalOpen] = useState(false);
+  const [closingPoll, setClosingPoll] = useState<Poll | null>(null);
+  const [closeLoading, setCloseLoading] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
 
   const isPollEndCompleted = (endDatetime?: string) =>
     checkPollEndCompleted(endDatetime, nowMs);
@@ -443,6 +449,34 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
       setActivateError(err.response?.data?.detail || err.response?.data?.error || 'Failed to publish poll.');
     } finally {
       setActivateLoading(false);
+    }
+  };
+
+  // Action: Close Active Poll Early
+  const handleOpenCloseModal = (poll: Poll) => {
+    setClosingPoll(poll);
+    setCloseError(null);
+    setIsCloseModalOpen(true);
+  };
+
+  const handleConfirmClosePoll = async () => {
+    if (!closingPoll) return;
+    setCloseLoading(true);
+    setCloseError(null);
+    try {
+      await pollApi.close(closingPoll.id);
+      setToastMsg({
+        message: `Poll "${closingPoll.title}" has been closed early.`,
+        type: 'success',
+      });
+      setIsCloseModalOpen(false);
+      setClosingPoll(null);
+      loadPolls();
+    } catch (err: any) {
+      console.error('Failed to close poll:', err);
+      setCloseError(err.response?.data?.detail || err.response?.data?.error || 'Failed to close poll.');
+    } finally {
+      setCloseLoading(false);
     }
   };
 
@@ -897,6 +931,17 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
                                 <span>Resubmit</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenCloseModal(poll)}
+                                className="text-orange-400 border-orange-500/30 hover:bg-orange-500/15 hover:border-orange-500/50 hover:text-orange-300 gap-1 text-xs py-1 px-2.5 shadow-sm active:scale-95"
+                                title="Close this poll early before its scheduled deadline"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Close</span>
                               </Button>
 
                               <Button
@@ -1638,6 +1683,79 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
           </Modal>
         );
       })()}
+
+      {/* ========================================================================= */}
+      {/* MODAL 5: CLOSE ACTIVE POLL EARLY CONFIRMATION */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isCloseModalOpen}
+        onClose={() => {
+          setIsCloseModalOpen(false);
+          setClosingPoll(null);
+        }}
+        title="Close Active Poll Early"
+        description="Stop accepting new ballots and conclude this poll immediately"
+        maxWidth="md"
+      >
+        {closingPoll && (
+          <div className="space-y-4 text-xs text-slate-300">
+            {closeError && (
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-400 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{closeError}</span>
+              </div>
+            )}
+
+            <div className="p-3.5 bg-orange-500/10 border border-orange-500/20 rounded-xl flex items-start gap-3">
+              <XCircle className="w-5 h-5 shrink-0 text-orange-400 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold text-white text-sm">
+                  Close &ldquo;{closingPoll.title}&rdquo; now?
+                </p>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Closing this poll prior to its deadline will immediately stop employees from casting votes and move it to <strong>Closed Polls</strong>. Existing votes remain preserved.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 font-mono text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">Votes Recorded:</span>
+                <span className="text-white font-bold">
+                  {closingPoll.total_votes || 0} ({closingPoll.participation_rate || 0}%)
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">Scheduled End (IST):</span>
+                <span className="text-slate-200">
+                  {closingPoll.end_datetime ? formatIndiaDateTime(closingPoll.end_datetime, true) : '—'}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsCloseModalOpen(false);
+                  setClosingPoll(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={handleConfirmClosePoll}
+                isLoading={closeLoading}
+                className="gap-1.5 bg-orange-600 hover:bg-orange-500 shadow-orange-500/20"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                <span>Close Poll Now</span>
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

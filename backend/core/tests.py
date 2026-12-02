@@ -1203,4 +1203,75 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         hr_ids_3 = {p['id'] for p in (hr_polls_3 if isinstance(hr_polls_3, list) else hr_polls_3.get('results', []))}
         self.assertIn(restrict_poll_id, hr_ids_3)
 
+    def test_admin_close_active_poll_early(self):
+        admin_login = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        admin_token = admin_login.data['access']
+
+        req = self.client.post(reverse('employee-request-otp'), {
+            'full_name': self.emp_tech.full_name,
+            'mobile_number': self.emp_tech.mobile_number
+        })
+        ver = self.client.post(reverse('employee-verify-otp'), {
+            'mobile_number': self.emp_tech.mobile_number,
+            'otp': req.data['dev_otp']
+        })
+        emp_token = ver.data['access']
+
+        now = timezone.now()
+        poll = Poll.objects.create(
+            title='Early Close Movie Poll',
+            category=self.category,
+            start_datetime=now - timedelta(hours=1),
+            end_datetime=now + timedelta(days=2),
+            voting_type='single_choice',
+            target_audience='all',
+            results_visibility='after_closing',
+            status='active'
+        )
+        o1 = PollOption.objects.create(poll=poll, text='Option 1', order=1)
+        PollOption.objects.create(poll=poll, text='Option 2', order=2)
+
+        # Employee cannot view results before closing when results_visibility='after_closing'
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {emp_token}')
+        pre_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(pre_res.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Employee cannot call close endpoint
+        forbidden_close = self.client.post(reverse('poll-close', kwargs={'pk': poll.id}), {}, format='json')
+        self.assertEqual(forbidden_close.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Admin closes poll early prior to scheduled end_datetime
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+        close_res = self.client.post(reverse('poll-close', kwargs={'pk': poll.id}), {}, format='json')
+        self.assertEqual(close_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(close_res.data['status'], 'closed')
+        poll.refresh_from_db()
+        self.assertEqual(poll.status, 'closed')
+        self.assertLessEqual(poll.end_datetime, timezone.now())
+
+        # Double-close returns 400
+        dup_close = self.client.post(reverse('poll-close', kwargs={'pk': poll.id}), {}, format='json')
+        self.assertEqual(dup_close.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Draft poll cannot be closed
+        draft_poll = Poll.objects.create(
+            title='Draft Poll',
+            category=self.category,
+            start_datetime=now + timedelta(hours=1),
+            end_datetime=now + timedelta(days=2),
+            voting_type='single_choice',
+            target_audience='all',
+            status='draft'
+        )
+        draft_close = self.client.post(reverse('poll-close', kwargs={'pk': draft_poll.id}), {}, format='json')
+        self.assertEqual(draft_close.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Employee can no longer vote, and 'after_closing' results become visible immediately
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {emp_token}')
+        blocked_vote = self.client.post(reverse('poll-vote', kwargs={'pk': poll.id}), {'option_ids': [o1.id]}, format='json')
+        self.assertEqual(blocked_vote.status_code, status.HTTP_400_BAD_REQUEST)
+        post_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
+        self.assertEqual(post_res.status_code, status.HTTP_200_OK)
+
+
 

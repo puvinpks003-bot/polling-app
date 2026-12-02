@@ -907,8 +907,24 @@ class PollViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def close(self, request, pk=None):
         poll = self.get_object()
+        if poll.status == 'closed':
+            return Response(
+                {'error': 'This poll is already closed.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if poll.status not in ('active', 'scheduled'):
+            return Response(
+                {'error': 'Only active or scheduled polls can be closed early.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        now = timezone.now()
         poll.status = 'closed'
-        poll.save(update_fields=['status', 'updated_at'])
+        update_fields = ['status', 'updated_at']
+        if poll.end_datetime and poll.end_datetime > now and (not poll.start_datetime or poll.start_datetime <= now):
+            poll.end_datetime = now
+            update_fields.append('end_datetime')
+        poll.save(update_fields=update_fields)
 
         AuditLog.objects.create(
             action='CLOSE_POLL',
@@ -916,7 +932,7 @@ class PollViewSet(viewsets.ModelViewSet):
             actor_name=request.user.username,
             target_model='Poll',
             target_id=str(poll.id),
-            details={'title': poll.title}
+            details={'title': poll.title, 'closed_early': True}
         )
         return Response(PollSerializer(poll, context={'request': request}).data)
 
