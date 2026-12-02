@@ -160,11 +160,11 @@ export const CreateEditPoll: React.FC = () => {
             Description & Context
           </label>
           <textarea
-            rows={3}
+            rows={5}
             placeholder="Explain why this poll matters and how employee feedback will be applied..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+            className="w-full px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 whitespace-pre-wrap"
           />
         </div>
 

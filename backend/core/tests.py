@@ -1273,5 +1273,42 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         post_res = self.client.get(reverse('poll-results', kwargs={'pk': poll.id}))
         self.assertEqual(post_res.status_code, status.HTTP_200_OK)
 
+    def test_poll_description_preserves_exact_whitespace_and_newlines(self):
+        admin_login = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        admin_token = admin_login.data['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+
+        now = timezone.now()
+        multiline_desc = (
+            "Hi Team, \n\n"
+            "  The list of upcoming movies has been added below.\n\n"
+            "Thank you!\n"
+        )
+        create_res = self.client.post(reverse('poll-list'), {
+            'title': 'Formatted Context Poll',
+            'description': multiline_desc,
+            'voting_type': 'single_choice',
+            'target_audience': 'all',
+            'start_datetime': now.isoformat(),
+            'end_datetime': (now + timedelta(days=2)).isoformat(),
+            'options': [{'text': 'Movie A'}, {'text': 'Movie B'}],
+        }, format='json')
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(create_res.data['description'], multiline_desc)
+
+        poll_id = create_res.data['id']
+        updated_desc = "  Intro line\n\n\nSecond paragraph  "
+        update_res = self.client.put(reverse('poll-detail', kwargs={'pk': poll_id}), {
+            'title': 'Formatted Context Poll',
+            'description': updated_desc,
+            'voting_type': 'single_choice',
+            'start_datetime': create_res.data['start_datetime'],
+            'end_datetime': (now + timedelta(days=3)).isoformat(),
+            'options': [{'text': 'Movie A'}, {'text': 'Movie B'}],
+        }, format='json')
+        self.assertEqual(update_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(update_res.data['description'], updated_desc)
+
+
 
 

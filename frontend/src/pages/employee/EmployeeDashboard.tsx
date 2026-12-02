@@ -160,7 +160,7 @@ export const EmployeeDashboard: React.FC = () => {
                     <h3 className="text-base font-bold text-white group-hover:text-blue-400 transition-colors">
                       {poll.title}
                     </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2 mt-1">
+                    <p className="text-xs text-slate-400 line-clamp-2 mt-1 whitespace-pre-wrap break-words">
                       {poll.description}
                     </p>
                   </div>

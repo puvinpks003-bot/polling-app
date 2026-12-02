@@ -296,7 +296,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     try {
       const payload: any = {
         title: editTitle.trim(),
-        description: editDescription.trim(),
+        description: editDescription,
         voting_type: editVotingType,
         start_datetime: isActivePoll ? editingPoll.start_datetime : toKolkataIsoString(editStartDatetime),
         end_datetime: toKolkataIsoString(editEndDatetime),
@@ -738,7 +738,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                                 {poll.title}
                               </div>
                               {poll.description && (
-                                <div className="text-xs text-slate-400 mt-0.5 line-clamp-2">
+                                <div className="text-xs text-slate-400 mt-0.5 line-clamp-2 whitespace-pre-wrap">
                                   {poll.description}
                                 </div>
                               )}
@@ -1106,8 +1106,8 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 value={editDescription}
                 onChange={(e) => setEditDescription(e.target.value)}
                 placeholder="Provide voting context, guidelines, or instructions..."
-                rows={2}
-                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500"
+                rows={4}
+                className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-xs focus:outline-none focus:border-blue-500 whitespace-pre-wrap"
               />
             </div>
 

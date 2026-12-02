@@ -236,6 +236,7 @@ class PollOptionSerializer(serializers.ModelSerializer):
 
 
 class PollSerializer(serializers.ModelSerializer):
+    description = serializers.CharField(required=False, allow_blank=True, trim_whitespace=False)
     category_name = serializers.CharField(source='category.name', read_only=True)
     category_color = serializers.CharField(source='category.color', read_only=True)
     options = PollOptionSerializer(many=True, required=False)

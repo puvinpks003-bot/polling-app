@@ -225,7 +225,7 @@ export const EmployeeVotingPage: React.FC = () => {
             {poll.title}
           </h1>
           {poll.description && (
-            <p className="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-300 mt-3 leading-relaxed whitespace-pre-wrap break-words">
               {poll.description}
             </p>
           )}
