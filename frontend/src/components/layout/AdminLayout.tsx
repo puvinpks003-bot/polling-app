@@ -5,7 +5,7 @@ import { notificationApi } from '../../lib/api';
 import {
   LayoutDashboard, Users, PlusCircle,
   BarChart3, LineChart, Bell, FileSpreadsheet, Settings,
-  LogOut, Menu, X, ShieldCheck, ChevronRight,
+  LogOut, Menu, X, ChevronRight,
   PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 
@@ -58,15 +58,24 @@ export const AdminLayout: React.FC = () => {
             <p className="text-[10px] text-blue-400 font-medium">Admin Portal</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          title="Logout"
-          className="px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Logout</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <div className="text-right hidden sm:block">
+            <p className="text-xs font-semibold text-slate-200">
+              {(user as any)?.full_name || (user as any)?.username || 'Administrator'}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              {(user as any)?.email || 'Admin'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            title="Logout"
+            className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-slate-800 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </header>
 
       {/* Mobile Backdrop */}
@@ -145,19 +154,6 @@ export const AdminLayout: React.FC = () => {
               );
             })}
           </nav>
-
-          {/* Admin Info Footer */}
-          <div className="p-4 border-t border-slate-800/80 bg-slate-950/40">
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-blue-400 shrink-0">
-                <ShieldCheck className="w-4 h-4 text-blue-400" />
-              </div>
-              <div className="overflow-hidden">
-                <p className="text-xs font-semibold text-slate-200 truncate">{(user as any)?.full_name || 'Administrator'}</p>
-                <p className="text-[11px] text-slate-500 truncate">{(user as any)?.email}</p>
-              </div>
-            </div>
-          </div>
         </div>
       </aside>
 
@@ -205,15 +201,27 @@ export const AdminLayout: React.FC = () => {
                 <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-blue-500 rounded-full animate-pulse" />
               )}
             </button>
-            <button
-              type="button"
-              onClick={logout}
-              title="Logout"
-              className="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700 text-slate-300 hover:text-rose-400 hover:border-rose-500/40 hover:bg-rose-500/10 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Logout</span>
-            </button>
+            <div className="h-6 w-px bg-slate-800 mx-0.5" />
+
+            {/* User profile & Logout (matching Employee header) */}
+            <div className="flex items-center gap-3">
+              <div className="text-right">
+                <p className="text-xs font-semibold text-slate-200">
+                  {(user as any)?.full_name || (user as any)?.username || 'Administrator'}
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  {(user as any)?.email || 'Admin'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                title="Logout"
+                className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-slate-800 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
