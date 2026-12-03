@@ -4,15 +4,17 @@ services:
     container_name: companypulse_postgres
     restart: always
     environment:
-      POSTGRES_DB: ${DB_NAME:-companypulse_db}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres123}
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in .env}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - sgone_internal
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-companypulse_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -21,8 +23,11 @@ services:
     image: redis:7-alpine
     container_name: companypulse_redis
     restart: always
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
+    networks:
+      - sgone_internal
 
   backend:
     build:
@@ -31,26 +36,35 @@ services:
     container_name: companypulse_backend
     restart: always
     environment:
-      SECRET_KEY: ${SECRET_KEY:-companypulse-prod-secret-key-2026}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       DEBUG: ${DEBUG:-False}
-      ALLOWED_HOSTS: "*"
-      DB_NAME: ${DB_NAME:-companypulse_db}
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres123}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
+      DB_NAME: ${DB_NAME:?Set DB_NAME in .env}
+      DB_USER: ${DB_USER:?Set DB_USER in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       DB_HOST: db
       DB_PORT: 5432
       REDIS_URL: redis://redis:6379/0
-      OTP_DEV_MODE: ${OTP_DEV_MODE:-True}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@companypulse.com}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123456}
+      OTP_DEV_MODE: ${OTP_DEV_MODE:-False}
+      SECURITY_ENCRYPTION_KEYS: ${SECURITY_ENCRYPTION_KEYS:?Set SECURITY_ENCRYPTION_KEYS in .env}
+      SECURITY_ACTIVE_KEY_VERSION: ${SECURITY_ACTIVE_KEY_VERSION:-1}
+      SECURITY_HMAC_KEY: ${SECURITY_HMAC_KEY:?Set SECURITY_HMAC_KEY in .env}
+      OTP_PEPPER: ${OTP_PEPPER:?Set OTP_PEPPER in .env}
+      AUDIT_LOG_HMAC_KEY: ${AUDIT_LOG_HMAC_KEY:?Set AUDIT_LOG_HMAC_KEY in .env}
+      ADMIN_SIGNUP_SECRET: ${ADMIN_SIGNUP_SECRET:?Set ADMIN_SIGNUP_SECRET in .env}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_started
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    networks:
+      - sgone_internal
     volumes:
       - backend_media:/app/media
       - backend_static:/app/staticfiles
@@ -63,18 +77,25 @@ services:
     restart: always
     command: celery -A config worker --loglevel=info
     environment:
-      SECRET_KEY: ${SECRET_KEY:-companypulse-prod-secret-key-2026}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       DEBUG: ${DEBUG:-False}
-      DB_NAME: ${DB_NAME:-companypulse_db}
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres123}
+      DB_NAME: ${DB_NAME:?Set DB_NAME in .env}
+      DB_USER: ${DB_USER:?Set DB_USER in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       DB_HOST: db
       DB_PORT: 5432
       REDIS_URL: redis://redis:6379/0
+      SECURITY_ENCRYPTION_KEYS: ${SECURITY_ENCRYPTION_KEYS:?Set SECURITY_ENCRYPTION_KEYS in .env}
+      SECURITY_ACTIVE_KEY_VERSION: ${SECURITY_ACTIVE_KEY_VERSION:-1}
+      SECURITY_HMAC_KEY: ${SECURITY_HMAC_KEY:?Set SECURITY_HMAC_KEY in .env}
+      OTP_PEPPER: ${OTP_PEPPER:?Set OTP_PEPPER in .env}
+      AUDIT_LOG_HMAC_KEY: ${AUDIT_LOG_HMAC_KEY:?Set AUDIT_LOG_HMAC_KEY in .env}
     depends_on:
       - db
       - redis
       - backend
+    networks:
+      - sgone_internal
 
   frontend:
     build:
@@ -86,8 +107,14 @@ services:
       - "80:80"
     depends_on:
       - backend
+    networks:
+      - sgone_internal
 
 volumes:
   postgres_data:
   backend_media:
   backend_static:
+
+networks:
+  sgone_internal:
+    driver: bridge

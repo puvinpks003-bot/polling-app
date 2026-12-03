@@ -18,6 +18,9 @@ export const AdminSignupPage: React.FC = () => {
   const [mobileNumber, setMobileNumber] = useState('');
   const [designation, setDesignation] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [inviteSecret, setInviteSecret] = useState('');
 
   const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
@@ -54,6 +57,14 @@ export const AdminSignupPage: React.FC = () => {
       setError('Please enter a valid Gmail / email address.');
       return;
     }
+    if (!password || password.length < 10) {
+      setError('Password must be at least 10 characters long.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Password and confirmation password do not match.');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -63,6 +74,8 @@ export const AdminSignupPage: React.FC = () => {
         mobile_number: finalMobile,
         designation: trimmedDesignation,
         email: trimmedEmail || undefined,
+        password,
+        ...(inviteSecret.trim() ? { invite_secret: inviteSecret.trim() } : {}),
       });
 
       setSuccessMsg(res.message || 'Administrator account provisioned successfully! Redirecting...');
@@ -167,6 +180,34 @@ export const AdminSignupPage: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               helperText="Optional Gmail address for communication and audit logging."
+            />
+
+            <Input
+              label="Administrator Password"
+              type="password"
+              placeholder="Minimum 10 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              helperText="Hashed with Argon2id on the backend."
+              required
+            />
+
+            <Input
+              label="Confirm Password"
+              type="password"
+              placeholder="Re-enter password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+
+            <Input
+              label="Provisioning Invitation Secret"
+              type="password"
+              placeholder="Required if not logged in as Super Admin"
+              value={inviteSecret}
+              onChange={(e) => setInviteSecret(e.target.value)}
+              helperText="Matches server ADMIN_SIGNUP_SECRET unless signed in as a Super Admin."
             />
 
             <Button

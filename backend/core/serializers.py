@@ -1,10 +1,20 @@
 import re
-from rest_framework import serializers
+from django.db.models import Q
 from django.utils import timezone
+from rest_framework import serializers
+from security.audit import sanitize_audit_details
+from security.field_protection import (
+    compute_lookup_hmac,
+    mask_email,
+    mask_mobile,
+    resolve_employee_email,
+    resolve_employee_mobile,
+)
 from .models import (
     AdminUser, Employee, Department, PollCategory, Poll,
     PollOption, PollTarget, Vote, VoteSelection,
-    AnonymousParticipation, Notification, PollComment, AuditLog
+    AnonymousParticipation, Notification, PollComment, AuditLog,
+    UserSession, SecurityAlert
 )
 
 
@@ -89,12 +99,25 @@ class EmployeeSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)
-        if ret.get('mobile_number'):
-            raw = str(ret['mobile_number']).strip()
-            if raw.startswith('+91'):
-                ret['mobile_number'] = raw[3:]
-            elif raw.startswith('+'):
-                ret['mobile_number'] = raw[1:]
+        # Always resolve PII through encryption-aware helper
+        raw_mobile = resolve_employee_mobile(instance) or ret.get('mobile_number') or ''
+        raw_mobile = str(raw_mobile).strip()
+        if raw_mobile.startswith('+91'):
+            clean_mobile = raw_mobile[3:]
+        elif raw_mobile.startswith('+'):
+            clean_mobile = raw_mobile[1:]
+        else:
+            clean_mobile = raw_mobile
+
+        raw_email = resolve_employee_email(instance)
+        ret['mobile_number'] = clean_mobile
+        ret['email'] = raw_email
+        ret['mobile_masked'] = mask_mobile(clean_mobile)
+        ret['email_masked'] = mask_email(raw_email)
+
+        if self.context.get('mask_pii'):
+            ret['mobile_number'] = ret['mobile_masked']
+            ret['email'] = ret['email_masked'] if raw_email else None
         return ret
 
     def validate_employee_id(self, value):
@@ -127,7 +150,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Please enter a valid 10-digit mobile number (starts with 6, 7, 8, or 9).")
 
         formatted = f"+91{digits}"
-        qs = Employee.objects.filter(mobile_number=formatted)
+        mobile_digest = compute_lookup_hmac(formatted, domain='employee.mobile')
+        qs = Employee.objects.filter(Q(mobile_hmac=mobile_digest) | Q(mobile_number=formatted))
         if self.instance:
             qs = qs.exclude(id=self.instance.id)
         if qs.exists():
@@ -163,7 +187,8 @@ class EmployeeSerializer(serializers.ModelSerializer):
             if not re.match(r'^[a-zA-Z0-9.]+$', username) or '..' in username or len(username) < 3:
                 raise serializers.ValidationError("Please enter a valid Gmail address.")
 
-        qs = Employee.objects.filter(email__iexact=val)
+        email_digest = compute_lookup_hmac(val, domain='employee.email')
+        qs = Employee.objects.filter(Q(email_hmac=email_digest) | Q(email__iexact=val))
         if self.instance:
             qs = qs.exclude(id=self.instance.id)
         if qs.exists():
@@ -535,6 +560,44 @@ class NotificationSerializer(serializers.ModelSerializer):
 
 
 class AuditLogSerializer(serializers.ModelSerializer):
+    details = serializers.SerializerMethodField()
+
     class Meta:
         model = AuditLog
-        fields = ['id', 'action', 'user_type', 'actor_name', 'target_model', 'target_id', 'details', 'timestamp']
+        fields = [
+            'id', 'action', 'user_type', 'actor_id', 'actor_name',
+            'target_model', 'target_id', 'status', 'details',
+            'ip_address', 'device_info', 'record_hash', 'timestamp',
+        ]
+        read_only_fields = fields
+
+    def get_details(self, obj):
+        return sanitize_audit_details(obj.details)
+
+
+class UserSessionSerializer(serializers.ModelSerializer):
+    is_current = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UserSession
+        fields = [
+            'id', 'user_type', 'device_info', 'ip_address',
+            'created_at', 'last_seen_at', 'expires_at',
+            'is_revoked', 'revoked_at', 'revoke_reason', 'is_current',
+        ]
+        read_only_fields = fields
+
+    def get_is_current(self, obj):
+        req = self.context.get('request')
+        current_sid = getattr(req, '_auth_session_id', None) if req else None
+        return bool(current_sid and str(obj.id) == str(current_sid))
+
+
+class SecurityAlertSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SecurityAlert
+        fields = [
+            'id', 'severity', 'event_type', 'title', 'actor_id',
+            'ip_address', 'details', 'is_resolved', 'resolved_at', 'created_at',
+        ]
+        read_only_fields = fields

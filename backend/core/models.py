@@ -17,6 +17,11 @@ class AdminUser(AbstractUser):
     Administrator user model for system management.
     Employees do NOT use this model.
     """
+    ADMIN_ROLES = [
+        ('super_admin', 'Super Admin'),
+        ('poll_admin', 'Poll Admin'),
+    ]
+
     email = models.EmailField(unique=True)
     phone_number = models.CharField(max_length=20, blank=True, null=True)
     phone_encrypted = models.TextField(blank=True, default='')
@@ -24,10 +29,17 @@ class AdminUser(AbstractUser):
     encryption_key_version = models.PositiveIntegerField(default=1)
     department = models.CharField(max_length=100, blank=True, default='Management')
     is_super_admin = models.BooleanField(default=False)
+    admin_role = models.CharField(max_length=25, choices=ADMIN_ROLES, default='poll_admin')
+    mfa_enabled = models.BooleanField(default=False)
+    mfa_secret_encrypted = models.TextField(blank=True, default='')
+    mfa_last_step = models.BigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
+        if self.is_superuser or self.is_super_admin or self.admin_role == 'super_admin':
+            self.admin_role = 'super_admin'
+            self.is_super_admin = True
         protect_admin_record(self)
         super().save(*args, **kwargs)
 
@@ -395,14 +407,18 @@ class PollComment(models.Model):
 
 
 class AuditLog(models.Model):
-    action = models.CharField(max_length=100)
+    action = models.CharField(max_length=100, db_index=True)
     user_type = models.CharField(max_length=20, choices=[('admin', 'Admin'), ('employee', 'Employee'), ('system', 'System')])
     actor_id = models.CharField(max_length=50, blank=True)
     actor_name = models.CharField(max_length=150, blank=True)
     target_model = models.CharField(max_length=100, blank=True)
     target_id = models.CharField(max_length=50, blank=True)
+    status = models.CharField(max_length=20, default='success', db_index=True)
     details = models.JSONField(default=dict, blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
+    device_info = models.CharField(max_length=255, blank=True, default='')
+    previous_hash = models.CharField(max_length=64, blank=True, default='')
+    record_hash = models.CharField(max_length=64, blank=True, default='')
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -410,3 +426,57 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"[{self.timestamp}] {self.user_type.upper()}:{self.actor_name} -> {self.action}"
+
+
+class UserSession(models.Model):
+    """
+    Server-side tracked authentication session backing JWT `sid` validation,
+    device visibility, session revocation, and logout-all-devices.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user_type = models.CharField(max_length=20, choices=[('admin', 'Admin'), ('employee', 'Employee')])
+    admin = models.ForeignKey(AdminUser, on_delete=models.CASCADE, null=True, blank=True, related_name='sessions')
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, null=True, blank=True, related_name='sessions')
+    device_info = models.CharField(max_length=255, blank=True, default='')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(auto_now=True)
+    expires_at = models.DateTimeField(db_index=True)
+    is_revoked = models.BooleanField(default=False, db_index=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoke_reason = models.CharField(max_length=100, blank=True, default='')
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user_type', 'is_revoked', 'expires_at']),
+        ]
+
+    def __str__(self):
+        return f"Session {self.id} ({self.user_type}, revoked={self.is_revoked})"
+
+
+class SecurityAlert(models.Model):
+    """Stores suspicious activity alerts detected across auth, encryption, and export layers."""
+    SEVERITIES = [
+        ('low', 'Low'),
+        ('medium', 'Medium'),
+        ('high', 'High'),
+        ('critical', 'Critical'),
+    ]
+
+    severity = models.CharField(max_length=20, choices=SEVERITIES, default='medium', db_index=True)
+    event_type = models.CharField(max_length=100, db_index=True)
+    title = models.CharField(max_length=200)
+    actor_id = models.CharField(max_length=50, blank=True, default='')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    details = models.JSONField(default=dict, blank=True)
+    is_resolved = models.BooleanField(default=False, db_index=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"[{self.severity.upper()}] {self.title}"

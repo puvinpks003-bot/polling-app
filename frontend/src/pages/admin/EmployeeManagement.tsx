@@ -373,15 +373,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             <Upload className="w-4 h-4 text-blue-400" />
             <span>Bulk Excel Import</span>
           </Button>
-          <a
-            href={employeeApi.getExportUrl()}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-sm font-medium border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 gap-2 transition-colors"
+          <Button
+            variant="secondary"
+            onClick={() => employeeApi.downloadExport()}
+            className="gap-2"
           >
             <Download className="w-4 h-4 text-emerald-400" />
             <span>Export Excel</span>
-          </a>
+          </Button>
         </div>
       </div>
 

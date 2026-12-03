@@ -1,3 +1,4 @@
+import hmac
 import io
 import re
 import openpyxl
@@ -7,7 +8,8 @@ from django.db import transaction
 from django.db.models import Count, Max, Q, F
 from django.utils import timezone
 from django.http import HttpResponse
-from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import views, viewsets, status, permissions
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
@@ -18,18 +20,35 @@ from .models import (
     AdminUser, Employee, Department, PollCategory, Poll,
     PollOption, PollTarget, Vote, VoteSelection,
     AnonymousParticipation, OTPVerification, Notification,
-    PollComment, AuditLog
+    PollComment, AuditLog, UserSession, SecurityAlert
 )
 from .serializers import (
     DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
     PollSerializer, PollOptionSerializer, PollCommentSerializer,
     NotificationSerializer, AuditLogSerializer,
+    UserSessionSerializer, SecurityAlertSerializer,
     get_eligible_employees_queryset, is_employee_eligible_for_poll
 )
 from .auth import (
-    normalize_mobile, normalize_name, hash_otp, generate_secure_otp,
-    send_sms_gateway, create_jwt_for_admin, create_jwt_for_employee,
-    IsAdminRole, IsEmployeeRole
+    normalize_mobile, normalize_name, hash_otp, verify_otp_hash,
+    generate_secure_otp, send_sms_gateway,
+    create_jwt_for_admin, create_jwt_for_employee,
+    set_auth_cookies, clear_auth_cookies,
+    IsAdminRole, IsSuperAdminRole, IsEmployeeRole
+)
+from security.audit import record_security_event, verify_audit_log_chain
+from security.decryption import decrypt_for_field
+from security.encryption import encrypt_for_field
+from security.field_protection import (
+    compute_lookup_hmac, mask_mobile, resolve_employee_email, resolve_employee_mobile
+)
+from security.mfa import generate_totp_secret, build_totp_uri, verify_totp_code
+from security.rate_limit import (
+    LoginAttemptThrottle, OTPVerifyThrottle, SensitiveExportThrottle,
+    clear_failed_attempts, get_client_ip, is_locked_out, record_failed_attempt
+)
+from security.upload_export import (
+    FileSecurityError, MAX_BULK_IMPORT_ROWS, sanitize_spreadsheet_cell, validate_uploaded_excel
 )
 
 
@@ -39,10 +58,12 @@ from .auth import (
 
 class AdminLoginView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [LoginAttemptThrottle]
 
     def post(self, request):
         username_or_email = request.data.get('username', '').strip()
         password = request.data.get('password', '')
+        otp_code = (request.data.get('otp_code') or request.data.get('mfa_code') or '').strip()
 
         if not username_or_email or not password:
             return Response(
@@ -50,45 +71,163 @@ class AdminLoginView(views.APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Lookup by username or email
+        ip_addr = get_client_ip(request)
+        lock_ident = f"{ip_addr}:{username_or_email.lower()}"
+        locked, wait_secs = is_locked_out('admin_login', lock_ident)
+        if locked:
+            return Response(
+                {'error': f'Too many failed login attempts. Try again in {wait_secs} seconds.'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS
+            )
+
         admin = AdminUser.objects.filter(
             Q(username__iexact=username_or_email) | Q(email__iexact=username_or_email)
         ).first()
 
         if not admin or not admin.check_password(password):
+            attempts, newly_locked = record_failed_attempt(
+                'admin_login',
+                lock_ident,
+                max_attempts=getattr(settings, 'LOGIN_MAX_FAILED_ATTEMPTS', 5),
+                lockout_seconds=getattr(settings, 'LOGIN_LOCKOUT_SECONDS', 900),
+            )
+            record_security_event(
+                action='ADMIN_LOGIN_FAILED',
+                user_type='admin',
+                actor_name=username_or_email[:80],
+                target_model='AdminUser',
+                status_flag='failure',
+                details={'attempts': attempts, 'locked_out': newly_locked},
+                request=request,
+                alert_severity='high' if newly_locked else None,
+                alert_title=f'Repeated failed admin logins for {username_or_email[:40]}' if newly_locked else None,
+            )
+            if newly_locked:
+                return Response(
+                    {'error': 'Too many failed login attempts. Account temporarily locked.'},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS
+                )
             return Response(
                 {'error': 'Invalid administrator credentials.'},
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
         if not admin.is_active or not admin.is_staff:
+            record_security_event(
+                action='ADMIN_LOGIN_RESTRICTED',
+                user_type='admin',
+                actor_id=str(admin.id),
+                actor_name=admin.username,
+                status_flag='failure',
+                request=request,
+                alert_severity='medium',
+                alert_title=f'Inactive or non-staff admin login attempt ({admin.username})',
+            )
             return Response(
                 {'error': 'Unauthorized admin account or access restricted.'},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        # Audit log
-        AuditLog.objects.create(
+        # Enforce TOTP MFA when enabled on this administrator account
+        if getattr(admin, 'mfa_enabled', False):
+            if not otp_code:
+                return Response(
+                    {'mfa_required': True, 'message': 'Multi-factor authenticator code is required.'},
+                    status=status.HTTP_200_OK
+                )
+            secret = decrypt_for_field(
+                admin.mfa_secret_encrypted,
+                model_name='AdminUser',
+                field_name='mfa_secret',
+                context_id=str(admin.id),
+            )
+            matched_step = verify_totp_code(secret, otp_code, last_verified_step=admin.mfa_last_step)
+            if matched_step is None:
+                attempts, newly_locked = record_failed_attempt(
+                    'admin_login',
+                    lock_ident,
+                    max_attempts=getattr(settings, 'LOGIN_MAX_FAILED_ATTEMPTS', 5),
+                    lockout_seconds=getattr(settings, 'LOGIN_LOCKOUT_SECONDS', 900),
+                )
+                record_security_event(
+                    action='ADMIN_MFA_FAILED',
+                    user_type='admin',
+                    actor_id=str(admin.id),
+                    actor_name=admin.username,
+                    status_flag='failure',
+                    details={'attempts': attempts},
+                    request=request,
+                    alert_severity='high' if newly_locked else 'medium',
+                    alert_title=f'Invalid MFA verification code for {admin.username}',
+                )
+                return Response({'error': 'Invalid or expired MFA verification code.'}, status=status.HTTP_401_UNAUTHORIZED)
+            admin.mfa_last_step = matched_step
+            admin.save(update_fields=['mfa_last_step'])
+
+        clear_failed_attempts('admin_login', lock_ident)
+        token_data = create_jwt_for_admin(admin, request=request)
+        record_security_event(
             action='ADMIN_LOGIN',
             user_type='admin',
             actor_id=str(admin.id),
             actor_name=admin.username,
-            details={'email': admin.email},
-            ip_address=request.META.get('REMOTE_ADDR')
+            target_model='UserSession',
+            target_id=token_data.get('session_id', ''),
+            status_flag='success',
+            details={'admin_role': admin.admin_role, 'mfa_verified': bool(admin.mfa_enabled)},
+            request=request,
         )
 
-        token_data = create_jwt_for_admin(admin)
-        return Response(token_data, status=status.HTTP_200_OK)
+        response = Response(token_data, status=status.HTTP_200_OK)
+        set_auth_cookies(response, token_data)
+        return response
 
 
 class AdminSignupView(views.APIView):
+    """
+    Restricted Admin creation endpoint: requires either an authenticated Super Admin
+    OR a configured server-side ADMIN_SIGNUP_SECRET invite code.
+    """
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [LoginAttemptThrottle]
 
     def post(self, request):
+        import os
+        is_super = IsSuperAdminRole().has_permission(request, self)
+        invite_secret = (os.getenv('ADMIN_SIGNUP_SECRET') or '').strip()
+        provided_invite = (
+            request.data.get('invite_code')
+            or request.META.get('HTTP_X_ADMIN_INVITE_CODE')
+            or ''
+        ).strip()
+
+        invite_valid = bool(invite_secret and provided_invite and hmac.compare_digest(provided_invite, invite_secret))
+        if not (is_super or invite_valid):
+            record_security_event(
+                action='UNAUTHORIZED_ADMIN_SIGNUP',
+                user_type='system',
+                actor_name=str(request.data.get('name_or_id', '') or 'anonymous')[:80],
+                status_flag='failure',
+                details={'reason': 'missing_super_admin_or_valid_invite'},
+                request=request,
+                alert_severity='high',
+                alert_title='Blocked unauthorized Admin signup attempt',
+            )
+            return Response(
+                {'error': 'Administrator registration is restricted. A Super Admin session or valid invitation secret is required.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         name_or_id = request.data.get('name_or_id', '').strip()
         mobile_number = request.data.get('mobile_number', '').strip()
         designation = request.data.get('designation', '').strip()
         email = request.data.get('email', '').strip()
+        raw_password = request.data.get('password', '')
+        requested_role = (request.data.get('admin_role') or 'poll_admin').strip()
+        if requested_role not in ('super_admin', 'poll_admin'):
+            requested_role = 'poll_admin'
+        if not is_super:
+            requested_role = 'poll_admin'
 
         if not name_or_id:
             return Response(
@@ -116,88 +255,89 @@ class AdminSignupView(views.APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Base username from name/ID
+        if not raw_password:
+            return Response(
+                {'error': 'A strong administrator password is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        try:
+            validate_password(raw_password)
+        except DjangoValidationError as exc:
+            return Response({'error': ' '.join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
         clean_user_slug = re.sub(r'[^a-zA-Z0-9_]', '_', name_or_id).lower().strip('_')
         if not clean_user_slug:
             clean_user_slug = f"admin_{digits[-6:]}"
 
-        # If email provided, check duplicate on another account
         if email:
             email_match = AdminUser.objects.filter(email__iexact=email).first()
             if email_match:
-                match_phone = (email_match.phone_number or '').replace(' ', '')
-                if not match_phone.endswith(digits[-10:]):
-                    return Response(
-                        {'error': 'This Gmail address is already registered to another administrator.'},
-                        status=status.HTTP_400_BAD_REQUEST
-                    )
+                return Response(
+                    {'error': 'This email address is already registered to another administrator.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             final_email = email.lower()
         else:
             final_email = f"{clean_user_slug}_{digits[-4:]}@companypulse.admin"
 
-        # Check if Admin already exists with this phone number
-        admin = AdminUser.objects.filter(
-            Q(phone_number=norm_mobile) | Q(phone_number__endswith=digits[-10:])
-        ).first()
-
-        if admin:
-            # Update existing admin
-            admin.first_name = name_or_id
-            admin.department = designation
-            if email and not AdminUser.objects.filter(email__iexact=final_email).exclude(id=admin.id).exists():
-                admin.email = final_email
-            admin.is_staff = True
-            admin.is_superuser = True
-            admin.is_super_admin = True
-            admin.is_active = True
-            admin.save()
-        else:
-            # Ensure unique username
-            base_username = clean_user_slug
-            username = base_username
-            counter = 1
-            while AdminUser.objects.filter(username__iexact=username).exists():
-                username = f"{base_username}_{digits[-4:]}_{counter}"
-                counter += 1
-
-            # Ensure unique email if fallback generated
-            if not email:
-                mail_counter = 1
-                while AdminUser.objects.filter(email__iexact=final_email).exists():
-                    final_email = f"{clean_user_slug}_{digits[-4:]}_{mail_counter}@companypulse.admin"
-                    mail_counter += 1
-
-            admin = AdminUser(
-                username=username,
-                first_name=name_or_id,
-                email=final_email,
-                phone_number=norm_mobile,
-                department=designation,
-                is_staff=True,
-                is_superuser=True,
-                is_super_admin=True,
-                is_active=True
+        phone_digest = compute_lookup_hmac(norm_mobile, domain='admin.phone')
+        if AdminUser.objects.filter(Q(phone_hmac=phone_digest) | Q(phone_number=norm_mobile)).exists():
+            return Response(
+                {'error': 'An administrator account with this mobile number already exists.'},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-            admin.set_unusable_password()
-            admin.save()
 
-        # Audit log
-        AuditLog.objects.create(
+        base_username = clean_user_slug
+        username = base_username
+        counter = 1
+        while AdminUser.objects.filter(username__iexact=username).exists():
+            username = f"{base_username}_{digits[-4:]}_{counter}"
+            counter += 1
+
+        if not email:
+            mail_counter = 1
+            while AdminUser.objects.filter(email__iexact=final_email).exists():
+                final_email = f"{clean_user_slug}_{digits[-4:]}_{mail_counter}@companypulse.admin"
+                mail_counter += 1
+
+        admin = AdminUser(
+            username=username,
+            first_name=name_or_id,
+            email=final_email,
+            phone_number=norm_mobile,
+            department=designation,
+            is_staff=True,
+            is_superuser=(requested_role == 'super_admin'),
+            is_super_admin=(requested_role == 'super_admin'),
+            admin_role=requested_role,
+            is_active=True
+        )
+        admin.set_password(raw_password)
+        admin.save()
+
+        token_data = create_jwt_for_admin(admin, request=request)
+        token_data['message'] = f'Administrator {name_or_id} registered successfully!'
+
+        record_security_event(
             action='ADMIN_SIGNUP',
             user_type='admin',
             actor_id=str(admin.id),
             actor_name=admin.username,
-            details={'mobile': norm_mobile, 'designation': designation, 'email': final_email},
-            ip_address=request.META.get('REMOTE_ADDR')
+            target_model='AdminUser',
+            target_id=str(admin.id),
+            status_flag='success',
+            details={'designation': designation, 'admin_role': requested_role},
+            request=request,
         )
 
-        token_data = create_jwt_for_admin(admin)
-        token_data['message'] = f'Administrator {name_or_id} registered successfully!'
-        return Response(token_data, status=status.HTTP_201_CREATED)
+        response = Response(token_data, status=status.HTTP_201_CREATED)
+        set_auth_cookies(response, token_data)
+        return response
 
 
 class EmployeeRequestOTPView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [LoginAttemptThrottle]
 
     def post(self, request):
         full_name = request.data.get('full_name', '').strip()
@@ -211,116 +351,94 @@ class EmployeeRequestOTPView(views.APIView):
 
         norm_name = normalize_name(full_name)
         norm_mobile = normalize_mobile(mobile_number)
-
-        # 1. Check if Admin Login (e.g. HR or Admin with 9384813589 or AdminUser phone)
-        is_hr_admin = (
-            norm_name in ('hr', 'admin') and (
-                norm_mobile.endswith('9384813589') or norm_mobile == '+919384813589'
+        ip_addr = get_client_ip(request)
+        lock_ident = f"{ip_addr}:{norm_mobile}"
+        locked, wait_secs = is_locked_out('emp_login', lock_ident)
+        if locked:
+            return Response(
+                {'error': f'Too many failed login attempts. Try again in {wait_secs} seconds.'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS
             )
+
+        # Lookup active employee via keyed HMAC blind index (with legacy fallback)
+        mobile_hmac = compute_lookup_hmac(norm_mobile, domain='employee.mobile')
+        candidates = Employee.objects.filter(is_active=True).filter(
+            Q(mobile_hmac=mobile_hmac) | Q(mobile_number=norm_mobile)
         )
-        admin_match = None
-        if is_hr_admin:
-            admin_match = AdminUser.objects.filter(is_active=True).filter(
-                Q(username__iexact='hr') | Q(username__iexact='admin') | Q(is_superuser=True)
-            ).first()
-            if not admin_match:
-                admin_match = AdminUser.objects.create_superuser(
-                    username='hr',
-                    email='hr@companypulse.com',
-                    password='Admin@123456'
-                )
-            if not admin_match.phone_number:
-                admin_match.phone_number = '+919384813589'
-                admin_match.save(update_fields=['phone_number'])
-        else:
-            # Also check if any AdminUser matches username, first_name, or email and registered phone
-            admin_match = AdminUser.objects.filter(is_active=True).filter(
-                Q(username__iexact=norm_name) |
-                Q(first_name__iexact=norm_name) |
-                Q(email__iexact=norm_name)
-            ).filter(
-                Q(phone_number=norm_mobile) | Q(phone_number__endswith=norm_mobile[-10:])
-            ).first()
 
-            if not admin_match:
-                for a in AdminUser.objects.filter(is_active=True):
-                    a_mobile = (a.phone_number or '').replace(' ', '')
-                    if a_mobile.endswith(norm_mobile[-10:]):
-                        if (normalize_name(a.first_name) == norm_name or
-                            normalize_name(a.username) == norm_name or
-                            a.username.lower() == norm_name.lower().replace(' ', '_')):
-                            admin_match = a
-                            break
-
-        if admin_match:
-            AuditLog.objects.create(
-                action='ADMIN_LOGIN',
-                user_type='admin',
-                actor_id=str(admin_match.id),
-                actor_name=admin_match.username,
-                details={'mobile': norm_mobile, 'method': 'portal_identification'},
-                ip_address=request.META.get('REMOTE_ADDR')
-            )
-            token_data = create_jwt_for_admin(admin_match)
-            token_data['otp_required'] = False
-            token_data['message'] = f'Welcome, {admin_match.username.upper()} Administrator!'
-            return Response(token_data, status=status.HTTP_200_OK)
-
-        # 2. Find employee by Full Name, Employee ID, or Email + Mobile match
         employee = None
-        candidates = Employee.objects.filter(is_active=True)
         for emp in candidates:
             emp_norm_name = normalize_name(emp.full_name)
             emp_norm_id = emp.employee_id.strip().lower() if emp.employee_id else ''
-            emp_norm_email = emp.email.strip().lower() if emp.email else ''
-            emp_norm_mobile = normalize_mobile(emp.mobile_number)
-
-            # Check exact match or typo-tolerant transposition match (e.g. SGCS025 for SGSC025)
-            id_transposed = (
-                bool(emp_norm_id and norm_name and len(emp_norm_id) == len(norm_name)
-                     and sorted(emp_norm_id) == sorted(norm_name)
-                     and sum(1 for a, b in zip(emp_norm_id, norm_name) if a != b) <= 2)
-            )
+            dec_email = resolve_employee_email(emp) or ''
+            emp_norm_email = dec_email.strip().lower()
+            dec_mobile = resolve_employee_mobile(emp) or emp.mobile_number
+            emp_norm_mobile = normalize_mobile(dec_mobile)
 
             name_matches = (
                 emp_norm_name == norm_name
                 or emp_norm_id == norm_name
-                or id_transposed
-                or emp_norm_email == norm_name
+                or (emp_norm_email and emp_norm_email == norm_name)
             )
             mobile_matches = (
                 emp_norm_mobile == norm_mobile
                 or (len(norm_mobile) >= 10 and emp_norm_mobile.endswith(norm_mobile[-10:]))
             )
-
             if name_matches and mobile_matches:
                 employee = emp
                 break
 
         if not employee:
-            # Prevent user enumeration with safe generic message
+            attempts, newly_locked = record_failed_attempt(
+                'emp_login',
+                lock_ident,
+                max_attempts=getattr(settings, 'LOGIN_MAX_FAILED_ATTEMPTS', 5),
+                lockout_seconds=getattr(settings, 'LOGIN_LOCKOUT_SECONDS', 900),
+            )
+            record_security_event(
+                action='EMPLOYEE_LOGIN_FAILED',
+                user_type='employee',
+                actor_name=norm_name[:60],
+                target_model='Employee',
+                status_flag='failure',
+                details={'attempts': attempts, 'locked_out': newly_locked},
+                request=request,
+                alert_severity='high' if newly_locked else None,
+                alert_title='Repeated failed employee login attempts detected' if newly_locked else None,
+            )
+            if newly_locked:
+                return Response(
+                    {'error': 'Too many failed attempts. Login temporarily locked.'},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS
+                )
             return Response(
                 {'error': 'No active employee found matching the provided name and mobile number. Please contact your administrator.'},
                 status=status.HTTP_404_NOT_FOUND
             )
 
+        clear_failed_attempts('emp_login', lock_ident)
         now = timezone.now()
 
         # Check if OTP verification is disabled (direct Employee Identification login)
         if not getattr(settings, 'ENABLE_OTP_VERIFICATION', False):
-            AuditLog.objects.create(
+            token_data = create_jwt_for_employee(employee, request=request)
+            token_data['otp_required'] = False
+            token_data['message'] = f'Welcome, {employee.full_name}!'
+
+            record_security_event(
                 action='EMPLOYEE_LOGIN',
                 user_type='employee',
                 actor_id=employee.employee_id,
                 actor_name=employee.full_name,
-                details={'mobile': norm_mobile, 'method': 'employee_identification'},
-                ip_address=request.META.get('REMOTE_ADDR')
+                target_model='UserSession',
+                target_id=token_data.get('session_id', ''),
+                status_flag='success',
+                details={'method': 'employee_identification'},
+                request=request,
             )
-            token_data = create_jwt_for_employee(employee)
-            token_data['otp_required'] = False
-            token_data['message'] = f'Welcome, {employee.full_name}!'
-            # If in dev mode, also generate dev OTP so any verify-endpoint callers/tests stay compatible
-            if getattr(settings, 'OTP_DEV_MODE', True):
+
+            # Never emit dev_otp in production
+            if getattr(settings, 'OTP_DEV_MODE', False) and not getattr(settings, 'IS_PRODUCTION_DEPLOYMENT', False):
                 otp = generate_secure_otp()
                 hashed = hash_otp(otp, norm_mobile)
                 OTPVerification.objects.filter(mobile_number=norm_mobile, is_verified=False).delete()
@@ -331,9 +449,12 @@ class EmployeeRequestOTPView(views.APIView):
                     attempts=0
                 )
                 token_data['dev_otp'] = otp
-            return Response(token_data, status=status.HTTP_200_OK)
 
-        # Rate limiting / cooldown check
+            response = Response(token_data, status=status.HTTP_200_OK)
+            set_auth_cookies(response, token_data)
+            return response
+
+        # Cooldown check
         cooldown_window = now - timedelta(seconds=settings.OTP_COOLDOWN_SECONDS)
         recent_otp = OTPVerification.objects.filter(
             mobile_number=norm_mobile,
@@ -346,10 +467,7 @@ class EmployeeRequestOTPView(views.APIView):
                 status=status.HTTP_429_TOO_MANY_REQUESTS
             )
 
-        # Invalidate previous unverified OTPs for this number
         OTPVerification.objects.filter(mobile_number=norm_mobile, is_verified=False).delete()
-
-        # Generate cryptographic OTP
         otp = generate_secure_otp()
         hashed = hash_otp(otp, norm_mobile)
         expires_at = now + timedelta(minutes=settings.OTP_EXPIRY_MINUTES)
@@ -365,12 +483,9 @@ class EmployeeRequestOTPView(views.APIView):
 
         response_payload = {
             'message': 'A verification code has been dispatched to your registered mobile number.',
-            'mobile_number': norm_mobile,
             'expires_in_minutes': settings.OTP_EXPIRY_MINUTES,
         }
-
-        # Provide dev_otp in dev mode for testing
-        if settings.OTP_DEV_MODE:
+        if getattr(settings, 'OTP_DEV_MODE', False) and not getattr(settings, 'IS_PRODUCTION_DEPLOYMENT', False):
             response_payload['dev_otp'] = otp
 
         return Response(response_payload, status=status.HTTP_200_OK)
@@ -378,6 +493,7 @@ class EmployeeRequestOTPView(views.APIView):
 
 class EmployeeVerifyOTPView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [OTPVerifyThrottle]
 
     def post(self, request):
         mobile_number = request.data.get('mobile_number', '').strip()
@@ -390,8 +506,16 @@ class EmployeeVerifyOTPView(views.APIView):
             )
 
         norm_mobile = normalize_mobile(mobile_number)
-        now = timezone.now()
+        ip_addr = get_client_ip(request)
+        lock_ident = f"{ip_addr}:{norm_mobile}"
+        locked, wait_secs = is_locked_out('otp_verify', lock_ident)
+        if locked:
+            return Response(
+                {'error': f'Too many invalid OTP attempts. Try again in {wait_secs} seconds.'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS
+            )
 
+        now = timezone.now()
         otp_record = OTPVerification.objects.filter(
             mobile_number=norm_mobile,
             is_verified=False
@@ -417,45 +541,46 @@ class EmployeeVerifyOTPView(views.APIView):
                 status=status.HTTP_429_TOO_MANY_REQUESTS
             )
 
-        # Validate hash
-        expected_hash = hash_otp(otp, norm_mobile)
-        if otp_record.otp_hash != expected_hash:
+        if not verify_otp_hash(otp, norm_mobile, otp_record.otp_hash):
             otp_record.attempts += 1
             otp_record.save(update_fields=['attempts'])
+            attempts, newly_locked = record_failed_attempt(
+                'otp_verify',
+                lock_ident,
+                max_attempts=getattr(settings, 'LOGIN_MAX_FAILED_ATTEMPTS', 5),
+                lockout_seconds=getattr(settings, 'LOGIN_LOCKOUT_SECONDS', 900),
+            )
+            record_security_event(
+                action='OTP_VERIFY_FAILED',
+                user_type='employee',
+                status_flag='failure',
+                details={'attempts': otp_record.attempts, 'locked_out': newly_locked},
+                request=request,
+                alert_severity='high' if newly_locked else None,
+                alert_title='Repeated OTP verification failures detected' if newly_locked else None,
+            )
             remaining = settings.OTP_MAX_ATTEMPTS - otp_record.attempts
             return Response(
-                {'error': f'Invalid verification code. {remaining} attempt(s) remaining.'},
+                {'error': f'Invalid verification code. {max(0, remaining)} attempt(s) remaining.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Mark OTP as verified
-        otp_record.is_verified = True
-        otp_record.save(update_fields=['is_verified'])
-
-        # Check if Admin login
-        if norm_mobile.endswith('9384813589') or AdminUser.objects.filter(is_active=True, phone_number__endswith=norm_mobile[-10:]).exists():
-            admin_match = AdminUser.objects.filter(is_active=True).filter(
-                Q(username__iexact='hr') | Q(username__iexact='admin') | Q(is_superuser=True)
-            ).first()
-            if admin_match:
-                AuditLog.objects.create(
-                    action='ADMIN_LOGIN',
-                    user_type='admin',
-                    actor_id=str(admin_match.id),
-                    actor_name=admin_match.username,
-                    details={'mobile': norm_mobile, 'method': 'otp_verification'},
-                    ip_address=request.META.get('REMOTE_ADDR')
+        # Replay prevention: invalidate one-time OTP immediately
+        with transaction.atomic():
+            updated = OTPVerification.objects.filter(id=otp_record.id, is_verified=False).update(is_verified=True)
+            if updated == 0:
+                return Response(
+                    {'error': 'This verification code has already been used.'},
+                    status=status.HTTP_400_BAD_REQUEST
                 )
-                token_data = create_jwt_for_admin(admin_match)
-                token_data['message'] = 'Admin verification successful.'
-                return Response(token_data, status=status.HTTP_200_OK)
+            OTPVerification.objects.filter(mobile_number=norm_mobile).exclude(id=otp_record.id).delete()
 
-        # Fetch Employee
-        employee = None
-        for emp in Employee.objects.filter(is_active=True):
-            if normalize_mobile(emp.mobile_number) == norm_mobile or normalize_mobile(emp.mobile_number).endswith(norm_mobile[-10:]):
-                employee = emp
-                break
+        clear_failed_attempts('otp_verify', lock_ident)
+
+        mobile_hmac = compute_lookup_hmac(norm_mobile, domain='employee.mobile')
+        employee = Employee.objects.filter(is_active=True).filter(
+            Q(mobile_hmac=mobile_hmac) | Q(mobile_number=norm_mobile)
+        ).first()
 
         if not employee:
             return Response(
@@ -463,17 +588,218 @@ class EmployeeVerifyOTPView(views.APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        AuditLog.objects.create(
+        token_data = create_jwt_for_employee(employee, request=request)
+        record_security_event(
             action='EMPLOYEE_LOGIN',
             user_type='employee',
             actor_id=employee.employee_id,
             actor_name=employee.full_name,
-            details={'mobile': norm_mobile},
-            ip_address=request.META.get('REMOTE_ADDR')
+            target_model='UserSession',
+            target_id=token_data.get('session_id', ''),
+            status_flag='success',
+            details={'method': 'otp_verified'},
+            request=request,
         )
 
-        token_data = create_jwt_for_employee(employee)
-        return Response(token_data, status=status.HTTP_200_OK)
+        response = Response(token_data, status=status.HTTP_200_OK)
+        set_auth_cookies(response, token_data)
+        return response
+
+
+class LogoutView(views.APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        sid = getattr(request, '_auth_session_id', None)
+        user = request.user
+        role = getattr(user, 'role', 'system')
+        if sid:
+            UserSession.objects.filter(id=sid, is_revoked=False).update(
+                is_revoked=True,
+                revoked_at=timezone.now(),
+                revoke_reason='user_logout',
+            )
+        record_security_event(
+            action='USER_LOGOUT',
+            user_type=role if role in ('admin', 'employee') else 'system',
+            actor_id=str(getattr(user, 'employee_id', '') or getattr(user, 'id', '')),
+            actor_name=getattr(user, 'full_name', '') or getattr(user, 'username', ''),
+            target_model='UserSession',
+            target_id=str(sid or ''),
+            status_flag='success',
+            request=request,
+        )
+        response = Response({'message': 'Logged out cleanly and session revoked.'}, status=status.HTTP_200_OK)
+        clear_auth_cookies(response)
+        return response
+
+
+class LogoutAllView(views.APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        role = getattr(user, 'role', None)
+        now = timezone.now()
+        revoked_count = 0
+        if role == 'admin':
+            revoked_count = UserSession.objects.filter(admin=user, is_revoked=False).update(
+                is_revoked=True, revoked_at=now, revoke_reason='logout_all_devices'
+            )
+        elif role == 'employee':
+            revoked_count = UserSession.objects.filter(employee=user, is_revoked=False).update(
+                is_revoked=True, revoked_at=now, revoke_reason='logout_all_devices'
+            )
+
+        record_security_event(
+            action='LOGOUT_ALL_DEVICES',
+            user_type=role if role in ('admin', 'employee') else 'system',
+            actor_id=str(getattr(user, 'employee_id', '') or getattr(user, 'id', '')),
+            actor_name=getattr(user, 'full_name', '') or getattr(user, 'username', ''),
+            target_model='UserSession',
+            status_flag='success',
+            details={'revoked_count': revoked_count},
+            request=request,
+        )
+        response = Response(
+            {'message': f'Revoked {revoked_count} active session(s).', 'revoked_count': revoked_count},
+            status=status.HTTP_200_OK,
+        )
+        clear_auth_cookies(response)
+        return response
+
+
+class UserSessionViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = UserSessionSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        user = self.request.user
+        role = getattr(user, 'role', None)
+        if role == 'admin':
+            return UserSession.objects.filter(admin=user)
+        if role == 'employee':
+            return UserSession.objects.filter(employee=user)
+        return UserSession.objects.none()
+
+    @action(detail=True, methods=['post'])
+    def revoke(self, request, pk=None):
+        session = self.get_object()
+        if not session.is_revoked:
+            session.is_revoked = True
+            session.revoked_at = timezone.now()
+            session.revoke_reason = 'manual_revoke'
+            session.save(update_fields=['is_revoked', 'revoked_at', 'revoke_reason'])
+            user = request.user
+            role = getattr(user, 'role', 'system')
+            record_security_event(
+                action='REVOKE_SESSION',
+                user_type=role if role in ('admin', 'employee') else 'system',
+                actor_id=str(getattr(user, 'employee_id', '') or getattr(user, 'id', '')),
+                actor_name=getattr(user, 'full_name', '') or getattr(user, 'username', ''),
+                target_model='UserSession',
+                target_id=str(session.id),
+                status_flag='success',
+                request=request,
+            )
+        return Response({'message': 'Session revoked successfully.'}, status=status.HTTP_200_OK)
+
+
+class AdminMFASetupView(views.APIView):
+    permission_classes = [IsAdminRole]
+
+    def post(self, request):
+        admin = request.user
+        secret = generate_totp_secret()
+        encrypted_secret = encrypt_for_field(
+            secret,
+            model_name='AdminUser',
+            field_name='mfa_secret',
+            context_id=str(admin.id),
+        )
+        admin.mfa_secret_encrypted = encrypted_secret or ''
+        admin.save(update_fields=['mfa_secret_encrypted'])
+        uri = build_totp_uri(secret, admin.email or admin.username)
+        record_security_event(
+            action='ADMIN_MFA_SETUP_INIT',
+            user_type='admin',
+            actor_id=str(admin.id),
+            actor_name=admin.username,
+            status_flag='success',
+            request=request,
+        )
+        return Response({
+            'secret': secret,
+            'otpauth_uri': uri,
+            'provisioning_uri': uri,
+            'mfa_enabled': bool(admin.mfa_enabled),
+        })
+
+
+class AdminMFAVerifyView(views.APIView):
+    permission_classes = [IsAdminRole]
+
+    def post(self, request):
+        admin = request.user
+        code = (request.data.get('code') or request.data.get('otp_code') or '').strip()
+        if not admin.mfa_secret_encrypted:
+            return Response({'error': 'Initialize MFA setup before verifying.'}, status=status.HTTP_400_BAD_REQUEST)
+        secret = decrypt_for_field(
+            admin.mfa_secret_encrypted,
+            model_name='AdminUser',
+            field_name='mfa_secret',
+            context_id=str(admin.id),
+        )
+        step = verify_totp_code(secret, code, last_verified_step=admin.mfa_last_step)
+        if step is None:
+            return Response({'error': 'Invalid verification code.'}, status=status.HTTP_400_BAD_REQUEST)
+        admin.mfa_enabled = True
+        admin.mfa_last_step = step
+        admin.save(update_fields=['mfa_enabled', 'mfa_last_step'])
+        record_security_event(
+            action='ADMIN_MFA_ENABLED',
+            user_type='admin',
+            actor_id=str(admin.id),
+            actor_name=admin.username,
+            status_flag='success',
+            request=request,
+        )
+        return Response({'message': 'Multi-factor authentication enabled.', 'mfa_enabled': True})
+
+
+class AdminMFADisableView(views.APIView):
+    permission_classes = [IsAdminRole]
+
+    def post(self, request):
+        admin = request.user
+        password = request.data.get('password', '')
+        code = (request.data.get('code') or request.data.get('otp_code') or '').strip()
+        if not password or not admin.check_password(password):
+            return Response({'error': 'Valid administrator password is required.'}, status=status.HTTP_403_FORBIDDEN)
+        if admin.mfa_enabled and admin.mfa_secret_encrypted:
+            secret = decrypt_for_field(
+                admin.mfa_secret_encrypted,
+                model_name='AdminUser',
+                field_name='mfa_secret',
+                context_id=str(admin.id),
+            )
+            if verify_totp_code(secret, code, last_verified_step=admin.mfa_last_step) is None:
+                return Response({'error': 'Valid MFA code is required to disable MFA.'}, status=status.HTTP_400_BAD_REQUEST)
+        admin.mfa_enabled = False
+        admin.mfa_secret_encrypted = ''
+        admin.mfa_last_step = None
+        admin.save(update_fields=['mfa_enabled', 'mfa_secret_encrypted', 'mfa_last_step'])
+        record_security_event(
+            action='ADMIN_MFA_DISABLED',
+            user_type='admin',
+            actor_id=str(admin.id),
+            actor_name=admin.username,
+            status_flag='success',
+            request=request,
+            alert_severity='medium',
+            alert_title=f'MFA disabled for administrator {admin.username}',
+        )
+        return Response({'message': 'Multi-factor authentication disabled.', 'mfa_enabled': False})
 
 
 class CurrentUserView(views.APIView):
@@ -492,6 +818,9 @@ class CurrentUserView(views.APIView):
                     'email': user.email,
                     'full_name': user.get_full_name() or user.username,
                     'is_staff': user.is_staff,
+                    'admin_role': getattr(user, 'admin_role', 'poll_admin'),
+                    'is_super_admin': getattr(user, 'admin_role', None) == 'super_admin' or bool(user.is_superuser),
+                    'mfa_enabled': bool(getattr(user, 'mfa_enabled', False)),
                 }
             })
         elif role == 'employee':
@@ -501,8 +830,9 @@ class CurrentUserView(views.APIView):
                     'id': user.id,
                     'employee_id': user.employee_id,
                     'full_name': user.full_name,
-                    'mobile_number': user.mobile_number,
-                    'email': user.email,
+                    'mobile_number': resolve_employee_mobile(user),
+                    'mobile_masked': mask_mobile(resolve_employee_mobile(user)),
+                    'email': resolve_employee_email(user),
                     'department': user.department.name if user.department else None,
                     'department_id': user.department.id if user.department else None,
                     'designation': user.designation,
@@ -532,39 +862,53 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         if status_param in ['true', 'false', '1', '0']:
             qs = qs.filter(is_active=status_param in ['true', '1'])
         if search:
-            qs = qs.filter(
+            norm_search_mobile = normalize_mobile(search) if re.search(r'\d{7,}', search) else None
+            q_filter = (
                 Q(full_name__icontains=search) |
                 Q(employee_id__icontains=search) |
                 Q(mobile_number__icontains=search) |
                 Q(email__icontains=search) |
                 Q(designation__icontains=search)
             )
+            if norm_search_mobile:
+                m_hmac = compute_lookup_hmac(norm_search_mobile, domain='employee.mobile')
+                if m_hmac:
+                    q_filter |= Q(mobile_hmac=m_hmac)
+            if '@' in search:
+                e_hmac = compute_lookup_hmac(search.lower(), domain='employee.email')
+                if e_hmac:
+                    q_filter |= Q(email_hmac=e_hmac)
+            qs = qs.filter(q_filter)
         return qs
 
     def perform_create(self, serializer):
         mobile = normalize_mobile(serializer.validated_data.get('mobile_number', ''))
         serializer.validated_data['mobile_number'] = mobile
         instance = serializer.save()
-        AuditLog.objects.create(
+        record_security_event(
             action='CREATE_EMPLOYEE',
             user_type='admin',
+            actor_id=str(self.request.user.id),
             actor_name=self.request.user.username,
             target_model='Employee',
             target_id=instance.employee_id,
-            details={'full_name': instance.full_name, 'mobile': instance.mobile_number}
+            details={'full_name': instance.full_name, 'mobile_masked': mask_mobile(mobile)},
+            request=self.request,
         )
 
     def perform_update(self, serializer):
         if 'mobile_number' in serializer.validated_data:
             serializer.validated_data['mobile_number'] = normalize_mobile(serializer.validated_data['mobile_number'])
         instance = serializer.save()
-        AuditLog.objects.create(
+        record_security_event(
             action='UPDATE_EMPLOYEE',
             user_type='admin',
+            actor_id=str(self.request.user.id),
             actor_name=self.request.user.username,
             target_model='Employee',
             target_id=instance.employee_id,
-            details={'full_name': instance.full_name}
+            details={'full_name': instance.full_name},
+            request=self.request,
         )
 
     @action(detail=True, methods=['patch'])
@@ -576,13 +920,15 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         employee.is_active = bool(new_status)
         employee.save(update_fields=['is_active', 'updated_at'])
 
-        AuditLog.objects.create(
+        record_security_event(
             action='TOGGLE_EMPLOYEE_STATUS',
             user_type='admin',
+            actor_id=str(request.user.id),
             actor_name=request.user.username,
             target_model='Employee',
             target_id=employee.employee_id,
-            details={'is_active': employee.is_active}
+            details={'is_active': employee.is_active},
+            request=request,
         )
         return Response(EmployeeSerializer(employee).data)
 
@@ -593,9 +939,17 @@ class EmployeeViewSet(viewsets.ModelViewSet):
             return Response({'error': 'No file uploaded'}, status=status.HTTP_400_BAD_REQUEST)
 
         try:
-            wb = openpyxl.load_workbook(file)
+            validate_uploaded_excel(file)
+            wb = openpyxl.load_workbook(file, read_only=True, data_only=True)
             sheet = wb.active
-            rows = list(sheet.iter_rows(values_only=True))
+            rows = []
+            for idx, row in enumerate(sheet.iter_rows(values_only=True)):
+                if idx > MAX_BULK_IMPORT_ROWS:
+                    return Response(
+                        {'error': f'Excel file exceeds the maximum allowed limit of {MAX_BULK_IMPORT_ROWS} rows.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+                rows.append(row)
 
             if len(rows) < 2:
                 return Response({'error': 'Excel file contains no data rows.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -620,15 +974,19 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                     continue
 
                 norm_mobile = normalize_mobile(mobile)
+                mobile_hmac = compute_lookup_hmac(norm_mobile, domain='employee.mobile')
 
                 # Check unique employee_id
                 if Employee.objects.filter(employee_id__iexact=emp_id).exists():
                     errors.append(f"Row {idx}: Employee ID '{emp_id}' already exists.")
                     continue
 
-                # Check unique mobile
-                if Employee.objects.filter(mobile_number=norm_mobile).exists():
-                    errors.append(f"Row {idx}: Mobile number '{norm_mobile}' already exists.")
+                # Check unique mobile via HMAC or plaintext fallback
+                mobile_q = Q(mobile_hmac=mobile_hmac) if mobile_hmac else Q(mobile_number=norm_mobile)
+                if mobile_hmac:
+                    mobile_q |= Q(mobile_number=norm_mobile)
+                if Employee.objects.filter(mobile_q).exists():
+                    errors.append(f"Row {idx}: Mobile number '{mask_mobile(norm_mobile)}' already exists.")
                     continue
 
                 # Resolve department
@@ -650,12 +1008,14 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 )
                 created_count += 1
 
-            AuditLog.objects.create(
+            record_security_event(
                 action='BULK_IMPORT_EMPLOYEES',
                 user_type='admin',
+                actor_id=str(request.user.id),
                 actor_name=request.user.username,
                 target_model='Employee',
-                details={'created_count': created_count, 'error_count': len(errors)}
+                details={'created_count': created_count, 'error_count': len(errors)},
+                request=request,
             )
 
             return Response({
@@ -664,10 +1024,24 @@ class EmployeeViewSet(viewsets.ModelViewSet):
                 'errors': errors
             })
 
-        except Exception as e:
-            return Response({'error': f'Failed to process Excel file: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
+        except FileSecurityError as e:
+            record_security_event(
+                action='BULK_IMPORT_REJECTED',
+                user_type='admin',
+                actor_id=str(request.user.id),
+                actor_name=request.user.username,
+                target_model='Employee',
+                status_flag='blocked',
+                details={'reason': str(e)},
+                request=request,
+                alert_severity='medium',
+                alert_title='Malicious or invalid Excel upload rejected',
+            )
+            return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            return Response({'error': 'Failed to process uploaded Excel file.'}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['get'], url_path='export')
+    @action(detail=False, methods=['get'], url_path='export', throttle_classes=[SensitiveExportThrottle])
     def export_excel(self, request):
         qs = self.get_queryset()
         wb = openpyxl.Workbook()
@@ -677,19 +1051,37 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         headers = ['Employee ID', 'Full Name', 'Mobile Number', 'Email', 'Department', 'Designation', 'Status', 'Joining Date (DD-MM-YYYY)']
         ws.append(headers)
 
+        reveal_pii = (request.query_params.get('reveal_pii') or '').lower() == 'true'
+        is_super = getattr(request.user, 'admin_role', None) == 'super_admin' or bool(getattr(request.user, 'is_superuser', False))
+        include_raw_pii = reveal_pii and is_super
+
         for emp in qs:
             joining_str = emp.joining_date.strftime('%d-%m-%Y') if emp.joining_date else '—'
-            clean_mobile = emp.mobile_number.replace('+91', '').replace('+', '') if emp.mobile_number else ''
+            resolved_mobile = resolve_employee_mobile(emp)
+            resolved_email = resolve_employee_email(emp) or ''
+            mobile_val = resolved_mobile.replace('+91', '').replace('+', '') if include_raw_pii else mask_mobile(resolved_mobile)
             ws.append([
-                emp.employee_id,
-                emp.full_name,
-                clean_mobile,
-                emp.email or '',
-                emp.department.name if emp.department else '',
-                emp.designation,
+                sanitize_spreadsheet_cell(emp.employee_id),
+                sanitize_spreadsheet_cell(emp.full_name),
+                sanitize_spreadsheet_cell(mobile_val),
+                sanitize_spreadsheet_cell(resolved_email if include_raw_pii else ('***' if resolved_email else '')),
+                sanitize_spreadsheet_cell(emp.department.name if emp.department else ''),
+                sanitize_spreadsheet_cell(emp.designation),
                 'Active' if emp.is_active else 'Inactive',
                 joining_str
             ])
+
+        record_security_event(
+            action='EXPORT_EMPLOYEES_EXCEL',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='Employee',
+            details={'row_count': qs.count(), 'reveal_pii': include_raw_pii},
+            request=request,
+            alert_severity='high' if include_raw_pii else 'medium',
+            alert_title=f'Employee directory exported by {request.user.username}',
+        )
 
         buffer = io.BytesIO()
         wb.save(buffer)
@@ -1075,7 +1467,7 @@ class PollViewSet(viewsets.ModelViewSet):
                     vote_record = Vote.objects.create(
                         poll=poll,
                         employee=employee,
-                        ip_address=request.META.get('REMOTE_ADDR')
+                        ip_address=get_client_ip(request)
                     )
 
                     for opt in valid_options:
@@ -1095,15 +1487,16 @@ class PollViewSet(viewsets.ModelViewSet):
                 link=f"/employee/polls/{poll.id}"
             )
 
-            # Audit log
-            AuditLog.objects.create(
+            # Audit log (never record ballot choice/selection)
+            record_security_event(
                 action='CAST_VOTE',
                 user_type='employee',
                 actor_id=employee.employee_id,
                 actor_name=employee.full_name,
                 target_model='Poll',
                 target_id=str(poll.id),
-                details={'anonymous': poll.anonymous_voting}
+                details={'anonymous': poll.anonymous_voting},
+                request=request,
             )
 
             return Response({
@@ -1216,6 +1609,34 @@ class PollViewSet(viewsets.ModelViewSet):
         remaining_voters = []
         kolkata_tz = zoneinfo.ZoneInfo('Asia/Kolkata')
         if role == 'admin':
+            reveal_pii_req = (request.query_params.get('reveal_pii') or '').lower() == 'true'
+            is_super = getattr(user, 'admin_role', None) == 'super_admin' or bool(getattr(user, 'is_superuser', False))
+            show_raw_mobile = reveal_pii_req and is_super
+            if reveal_pii_req and not is_super:
+                return Response(
+                    {'error': 'Only a Super Admin may reveal unmasked employee PII in poll results.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if show_raw_mobile:
+                record_security_event(
+                    action='REVEAL_VOTER_PII',
+                    user_type='admin',
+                    actor_id=str(user.id),
+                    actor_name=user.username,
+                    target_model='Poll',
+                    target_id=str(poll.id),
+                    details={'poll_title': poll.title},
+                    request=request,
+                    alert_severity='medium',
+                    alert_title=f'Admin {user.username} revealed unmasked voter phone numbers on poll #{poll.id}',
+                )
+
+            def _fmt_emp_mobile(emp_obj):
+                resolved = resolve_employee_mobile(emp_obj)
+                if show_raw_mobile:
+                    return (resolved or '').replace('+91', '').replace('+', '')
+                return mask_mobile(resolved)
+
             if not poll.anonymous_voting:
                 votes = Vote.objects.filter(poll=poll).select_related('employee', 'employee__department').prefetch_related('selections__option')
                 for v in votes:
@@ -1236,7 +1657,7 @@ class PollViewSet(viewsets.ModelViewSet):
                         'employee_pk': v.employee.id,
                         'employee_id': v.employee.employee_id,
                         'employee_name': v.employee.full_name,
-                        'mobile_number': (v.employee.mobile_number or '').replace('+91', '').replace('+', ''),
+                        'mobile_number': _fmt_emp_mobile(v.employee),
                         'department': v.employee.department.name if v.employee.department else '—',
                         'selections': selected_opts,
                         'voted_at': v_dt.strftime('%d-%m-%Y %I:%M:%S %p'),
@@ -1254,7 +1675,7 @@ class PollViewSet(viewsets.ModelViewSet):
                         'employee_pk': ap.employee.id,
                         'employee_id': ap.employee.employee_id,
                         'employee_name': ap.employee.full_name,
-                        'mobile_number': (ap.employee.mobile_number or '').replace('+91', '').replace('+', ''),
+                        'mobile_number': _fmt_emp_mobile(ap.employee),
                         'department': ap.employee.department.name if ap.employee.department else '—',
                         'selections': ['Confidential (Anonymous Ballot)'],
                         'voted_at': ap_dt.strftime('%d-%m-%Y %I:%M:%S %p'),
@@ -1299,7 +1720,7 @@ class PollViewSet(viewsets.ModelViewSet):
                     'employee_pk': emp.id,
                     'employee_id': emp.employee_id,
                     'employee_name': emp.full_name,
-                    'mobile_number': (emp.mobile_number or '').replace('+91', '').replace('+', ''),
+                    'mobile_number': _fmt_emp_mobile(emp),
                     'is_active': emp.is_active,
                     'status': 'Active' if emp.is_active else 'Inactive',
                     'last_login': last_login_str,
@@ -1364,7 +1785,7 @@ class PollViewSet(viewsets.ModelViewSet):
             )
 
             # Audit log
-            AuditLog.objects.create(
+            record_security_event(
                 action='ADMIN_RESET_VOTE',
                 user_type='admin',
                 actor_id=str(request.user.id),
@@ -1375,7 +1796,8 @@ class PollViewSet(viewsets.ModelViewSet):
                     'employee_id': employee.employee_id,
                     'employee_name': employee.full_name,
                     'poll_title': poll.title,
-                }
+                },
+                request=request,
             )
 
         return Response({
@@ -1392,13 +1814,23 @@ class PollViewSet(viewsets.ModelViewSet):
 class PollCommentViewSet(viewsets.ModelViewSet):
     serializer_class = PollCommentSerializer
     permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_queryset(self):
         poll_id = self.request.query_params.get('poll')
+        user = self.request.user
+        role = getattr(user, 'role', None)
+
+        if self.action == 'destroy' and not poll_id:
+            if role == 'admin':
+                return PollComment.objects.all()
+            if role == 'employee':
+                return PollComment.objects.filter(employee=user)
+            return PollComment.objects.none()
+
         if not poll_id:
             return PollComment.objects.none()
-        user = self.request.user
-        if getattr(user, 'role', None) == 'employee':
+        if role == 'employee':
             poll = Poll.objects.filter(id=poll_id).first()
             if not poll or not is_employee_eligible_for_poll(poll, user):
                 return PollComment.objects.none()
@@ -1423,6 +1855,25 @@ class PollCommentViewSet(viewsets.ModelViewSet):
             employee=user if (getattr(user, 'role', None) == 'employee' and not is_anon) else None,
             author_name=author_name,
             is_anonymous=is_anon
+        )
+
+    def perform_destroy(self, instance):
+        user = self.request.user
+        role = getattr(user, 'role', None)
+        if role != 'admin' and instance.employee_id != getattr(user, 'id', None):
+            raise PermissionDenied('You can only delete your own comments.')
+        comment_id = instance.id
+        poll_id = instance.poll_id
+        instance.delete()
+        record_security_event(
+            action='DELETE_POLL_COMMENT',
+            user_type=role or 'employee',
+            actor_id=str(getattr(user, 'id', '')),
+            actor_name=getattr(user, 'username', None) or getattr(user, 'full_name', ''),
+            target_model='PollComment',
+            target_id=str(comment_id),
+            details={'poll_id': poll_id},
+            request=self.request,
         )
 
 
@@ -1515,7 +1966,8 @@ class DashboardAnalyticsView(views.APIView):
 
 
 class ExportReportView(views.APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [IsAdminRole]
+    throttle_classes = [SensitiveExportThrottle]
 
     def perform_content_negotiation(self, request, force=False):
         # Prevent DRF from 404ing on ?format=pdf or ?format=excel
@@ -1528,39 +1980,27 @@ class ExportReportView(views.APIView):
         return (AnyRenderer(), '*/*')
 
     def get(self, request):
-        user = request.user
-        # Support token authentication from query parameter (for direct browser download links)
-        if not (user and user.is_authenticated):
-            token_str = request.query_params.get('token')
-            if token_str:
-                from rest_framework_simplejwt.tokens import AccessToken
-                try:
-                    validated = AccessToken(token_str)
-                    if validated.get('role') == 'admin':
-                        user_id = validated[settings.SIMPLE_JWT['USER_ID_CLAIM']]
-                        admin = AdminUser.objects.filter(
-                            **{settings.SIMPLE_JWT['USER_ID_FIELD']: user_id},
-                            is_active=True
-                        ).first()
-                        if admin and admin.is_staff:
-                            user = admin
-                            user.role = 'admin'
-                except Exception:
-                    pass
-
-        # Validate administrator authorization
-        if not user or not user.is_authenticated or (
-            getattr(user, 'role', None) != 'admin' and
-            not isinstance(user, AdminUser) and
-            not getattr(user, 'is_staff', False)
-        ):
+        if request.query_params.get('token'):
+            record_security_event(
+                action='EXPORT_QUERY_TOKEN_REJECTED',
+                user_type='admin',
+                actor_id=str(getattr(request.user, 'id', '')),
+                actor_name=getattr(request.user, 'username', ''),
+                target_model='ExportReport',
+                status_flag='blocked',
+                request=request,
+                alert_severity='medium',
+                alert_title='Attempted report download with deprecated URL query token',
+            )
             return Response(
-                {'error': 'Administrator authentication credentials required to export reports.'},
-                status=status.HTTP_401_UNAUTHORIZED
+                {'error': 'Authentication tokens in URL query parameters are prohibited. Use the Authorization header or HttpOnly session cookie.'},
+                status=status.HTTP_400_BAD_REQUEST
             )
 
         poll_id = request.query_params.get('poll_id')
         format_type = request.query_params.get('format', 'excel').lower()
+        if format_type not in ('pdf', 'excel'):
+            return Response({'error': 'Invalid export format.'}, status=status.HTTP_400_BAD_REQUEST)
 
         kolkata_tz = zoneinfo.ZoneInfo('Asia/Kolkata')
         now_ist = timezone.now().astimezone(kolkata_tz).strftime('%d-%m-%Y %I:%M:%S %p IST')
@@ -1665,12 +2105,25 @@ class ExportReportView(views.APIView):
 
                 doc.build(elements)
                 pdf_buffer.seek(0)
+                record_security_event(
+                    action='EXPORT_REPORT',
+                    user_type='admin',
+                    actor_id=str(request.user.id),
+                    actor_name=request.user.username,
+                    target_model='Poll' if poll_id else 'System',
+                    target_id=str(poll_id or ''),
+                    details={'format': 'pdf', 'scope': 'poll' if poll_id else 'system_overview'},
+                    request=request,
+                    alert_severity='medium' if not poll_id else None,
+                    alert_title=f'System-wide PDF report exported by {request.user.username}' if not poll_id else None,
+                )
                 response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
-                filename = f"Poll_{poll_id}_Results.pdf" if poll_id else "SG_ONE_System_Report.pdf"
+                safe_poll_id = re.sub(r'[^0-9]', '', str(poll_id or ''))
+                filename = f"Poll_{safe_poll_id}_Results.pdf" if safe_poll_id else "SG_ONE_System_Report.pdf"
                 response['Content-Disposition'] = f'attachment; filename="{filename}"'
                 return response
-            except Exception as e:
-                return Response({'error': f'Failed to generate PDF: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            except Exception:
+                return Response({'error': 'Failed to generate PDF report.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         # -----------------------------------------------
         # EXCEL FORMAT EXPORT (using openpyxl)
@@ -1683,8 +2136,8 @@ class ExportReportView(views.APIView):
                 poll = Poll.objects.get(id=poll_id)
                 ws.title = "Poll Results"
 
-                ws.append(["Poll Title", poll.title])
-                ws.append(["Category", poll.category.name if poll.category else "N/A"])
+                ws.append(["Poll Title", sanitize_spreadsheet_cell(poll.title)])
+                ws.append(["Category", sanitize_spreadsheet_cell(poll.category.name if poll.category else "N/A")])
                 ws.append(["Voting Type", poll.get_voting_type_display()])
                 ws.append(["Anonymous", "Yes" if poll.anonymous_voting else "No"])
                 ws.append(["Status", poll.get_status_display()])
@@ -1700,7 +2153,7 @@ class ExportReportView(views.APIView):
                 for opt in poll.options.all():
                     cnt = VoteSelection.objects.filter(poll=poll, option=opt).count()
                     pct = round((cnt / total_selections * 100), 1) if total_selections > 0 else 0.0
-                    ws.append([opt.text, cnt, f"{pct}%"])
+                    ws.append([sanitize_spreadsheet_cell(opt.text), cnt, f"{pct}%"])
 
             except Poll.DoesNotExist:
                 return Response({'error': 'Poll not found'}, status=status.HTTP_404_NOT_FOUND)
@@ -1713,6 +2166,19 @@ class ExportReportView(views.APIView):
             ws.append(["Active Polls", Poll.objects.filter(status='active').count()])
             ws.append(["Total Votes Recorded", Vote.objects.count() + AnonymousParticipation.objects.count()])
 
+        record_security_event(
+            action='EXPORT_REPORT',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='Poll' if poll_id else 'System',
+            target_id=str(poll_id or ''),
+            details={'format': 'excel', 'scope': 'poll' if poll_id else 'system_overview'},
+            request=request,
+            alert_severity='medium' if not poll_id else None,
+            alert_title=f'System-wide Excel report exported by {request.user.username}' if not poll_id else None,
+        )
+
         buffer = io.BytesIO()
         wb.save(buffer)
         buffer.seek(0)
@@ -1721,7 +2187,8 @@ class ExportReportView(views.APIView):
             buffer.getvalue(),
             content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         )
-        filename = f"Poll_{poll_id}_Results.xlsx" if poll_id else "SG_ONE_System_Report.xlsx"
+        safe_poll_id = re.sub(r'[^0-9]', '', str(poll_id or ''))
+        filename = f"Poll_{safe_poll_id}_Results.xlsx" if safe_poll_id else "SG_ONE_System_Report.xlsx"
         response['Content-Disposition'] = f'attachment; filename="{filename}"'
         return response
 
@@ -1758,10 +2225,75 @@ class NotificationViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 # ==========================================
-# AUDIT LOGS
+# AUDIT LOGS & SECURITY ALERTS
 # ==========================================
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AuditLog.objects.all()
     serializer_class = AuditLogSerializer
     permission_classes = [IsAdminRole]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        action_filter = (self.request.query_params.get('action') or '').strip()
+        user_type = (self.request.query_params.get('user_type') or '').strip()
+        status_filter = (self.request.query_params.get('status') or '').strip()
+        search = (self.request.query_params.get('search') or '').strip()
+
+        if action_filter:
+            qs = qs.filter(action__icontains=action_filter)
+        if user_type:
+            qs = qs.filter(user_type=user_type)
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        if search:
+            qs = qs.filter(
+                Q(actor_name__icontains=search) |
+                Q(actor_id__icontains=search) |
+                Q(action__icontains=search) |
+                Q(target_id__icontains=search)
+            )
+        return qs
+
+    @action(detail=False, methods=['post'], url_path='verify-chain', permission_classes=[IsSuperAdminRole])
+    def verify_chain(self, request):
+        is_valid, checked_count, broken_id = verify_audit_log_chain()
+        return Response({
+            'valid': is_valid,
+            'checked_records': checked_count,
+            'first_broken_id': broken_id,
+        })
+
+
+class SecurityAlertViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = SecurityAlert.objects.all()
+    serializer_class = SecurityAlertSerializer
+    permission_classes = [IsAdminRole]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        severity = (self.request.query_params.get('severity') or '').strip().lower()
+        is_resolved = (self.request.query_params.get('is_resolved') or '').strip().lower()
+        if severity:
+            qs = qs.filter(severity=severity)
+        if is_resolved in ('true', 'false', '1', '0'):
+            qs = qs.filter(is_resolved=is_resolved in ('true', '1'))
+        return qs
+
+    @action(detail=True, methods=['post'], permission_classes=[IsSuperAdminRole])
+    def resolve(self, request, pk=None):
+        alert = self.get_object()
+        alert.is_resolved = True
+        alert.resolved_at = timezone.now()
+        alert.save(update_fields=['is_resolved', 'resolved_at'])
+        record_security_event(
+            action='RESOLVE_SECURITY_ALERT',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='SecurityAlert',
+            target_id=str(alert.id),
+            details={'title': alert.title, 'severity': alert.severity},
+            request=request,
+        )
+        return Response(SecurityAlertSerializer(alert).data)

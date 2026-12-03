@@ -102,15 +102,15 @@ export const AdminDashboard: React.FC = () => {
             <Users className="w-4 h-4" />
             <span>Manage Employees</span>
           </Button>
-          <a
-            href={analyticsApi.getReportExportUrl()}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 gap-2 transition-colors"
+          <Button
+            onClick={() => analyticsApi.downloadReport(undefined, 'excel')}
+            variant="secondary"
+            size="md"
+            className="gap-2"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
             <span>Export Report</span>
-          </a>
+          </Button>
         </div>
       </div>
 

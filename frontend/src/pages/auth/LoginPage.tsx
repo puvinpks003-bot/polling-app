@@ -3,24 +3,31 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Button, Input, Card } from '../../components/ui';
 import {
-  Vote, UserCheck, ArrowRight, CheckCircle2, AlertCircle, RefreshCw
+  Vote, UserCheck, ArrowRight, CheckCircle2, AlertCircle, RefreshCw, ShieldCheck, KeyRound
 } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loginEmployee, verifyEmployeeOtp } = useAuth();
+  const { loginEmployee, verifyEmployeeOtp, loginAdmin } = useAuth();
 
+  const [mode, setMode] = useState<'portal' | 'admin_password'>('portal');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Single Portal Form
+  // Employee / OTP Portal Form
   const [employeeName, setEmployeeName] = useState('');
   const [employeeMobile, setEmployeeMobile] = useState('');
   const [otpStep, setOtpStep] = useState(false);
   const [otpValue, setOtpValue] = useState('');
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+
+  // Admin Password + TOTP MFA Form
+  const [adminUsername, setAdminUsername] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaCode, setMfaCode] = useState('');
 
   const handleEmployeeMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
@@ -55,7 +62,6 @@ export const LoginPage: React.FC = () => {
         mobile_number: finalMobile,
       });
 
-      // Direct login when OTP is disabled: route based on resolved role
       if (res.access) {
         if (res.role === 'admin') {
           navigate('/admin');
@@ -65,7 +71,6 @@ export const LoginPage: React.FC = () => {
         return;
       }
 
-      // If OTP required (when enabled)
       setOtpStep(true);
       setSuccessMsg(res.message);
       if (res.dev_otp) {
@@ -111,6 +116,50 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  // Administrator Password + MFA Login
+  const handleAdminPasswordLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+
+    if (!adminUsername.trim() || !adminPassword) {
+      setError('Administrator username and password are required.');
+      return;
+    }
+    if (mfaRequired && !mfaCode.trim()) {
+      setError('Enter the 6-digit authenticator MFA code.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await loginAdmin({
+        username: adminUsername.trim(),
+        password: adminPassword,
+        ...(mfaCode.trim() ? { otp_code: mfaCode.trim() } : {}),
+      });
+      if (res?.mfa_required) {
+        setMfaRequired(true);
+        setSuccessMsg(res.message || 'Password verified. Enter your 6-digit MFA code to finish.');
+        return;
+      }
+      navigate('/admin');
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Administrator sign-in failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const switchMode = (nextMode: 'portal' | 'admin_password') => {
+    setMode(nextMode);
+    setError(null);
+    setSuccessMsg(null);
+    setOtpStep(false);
+    setMfaRequired(false);
+    setMfaCode('');
+  };
+
   return (
     <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden">
       {/* Dynamic Background Glows */}
@@ -131,12 +180,22 @@ export const LoginPage: React.FC = () => {
         <Card className="border-slate-800/90 shadow-2xl p-6 sm:p-8 bg-slate-900/95 backdrop-blur-xl">
           {/* Header Title */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-3">
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Employee Portal</span>
+            <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border mb-3 ${
+              mode === 'admin_password'
+                ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
+                : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+            }`}>
+              {mode === 'admin_password' ? <ShieldCheck className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
+              <span>{mode === 'admin_password' ? 'Administrator Access' : 'Employee Portal'}</span>
             </div>
-            <h2 className="text-lg font-bold text-white tracking-tight">Portal Identification</h2>
-            <p className="text-xs text-slate-400 mt-1">Enter your registered details to access the portal</p>
+            <h2 className="text-lg font-bold text-white tracking-tight">
+              {mode === 'admin_password' ? 'Administrator Sign In' : 'Portal Identification'}
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              {mode === 'admin_password'
+                ? 'Authenticate with administrator credentials and optional TOTP MFA'
+                : 'Enter your registered details to access the portal'}
+            </p>
           </div>
 
           {/* Feedback messages */}
@@ -154,8 +213,50 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {/* Form */}
-          {!otpStep ? (
+          {/* Forms */}
+          {mode === 'admin_password' ? (
+            <form onSubmit={handleAdminPasswordLogin} className="space-y-4">
+              <Input
+                label="Username or Email"
+                placeholder="e.g. sysadmin or admin@company.com"
+                value={adminUsername}
+                onChange={(e) => setAdminUsername(e.target.value)}
+                required
+              />
+              <Input
+                label="Password"
+                type="password"
+                placeholder="Enter administrator password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                required
+              />
+              {mfaRequired && (
+                <Input
+                  label="Authenticator MFA Code (TOTP)"
+                  placeholder="6-digit code"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  maxLength={6}
+                  className="text-center tracking-widest text-lg font-mono font-bold"
+                  required
+                />
+              )}
+              <Button type="submit" className="w-full mt-2" size="lg" isLoading={loading}>
+                <KeyRound className="w-4 h-4 mr-1.5" />
+                <span>{mfaRequired ? 'Verify MFA & Sign In' : 'Sign In as Administrator'}</span>
+              </Button>
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => switchMode('portal')}
+                  className="text-xs text-slate-400 hover:text-blue-400 transition-colors cursor-pointer"
+                >
+                  Back to Employee / Mobile OTP Portal
+                </button>
+              </div>
+            </form>
+          ) : !otpStep ? (
             <form onSubmit={handlePortalLogin} className="space-y-4">
               <Input
                 label="Full Name or Employee ID"
@@ -180,10 +281,17 @@ export const LoginPage: React.FC = () => {
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
 
-              <div className="p-3 bg-slate-950/60 rounded-lg border border-slate-800 text-[11px] text-slate-400 text-center">
+              <div className="p-3 bg-slate-950/60 rounded-lg border border-slate-800 text-[11px] text-slate-400 text-center space-y-1.5">
                 <p className="text-slate-400">
                   Access is automatically routed based on your authorized credentials.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => switchMode('admin_password')}
+                  className="text-blue-400/90 hover:text-blue-300 underline-offset-2 hover:underline cursor-pointer"
+                >
+                  Administrator Password &amp; MFA Sign In
+                </button>
               </div>
             </form>
           ) : (

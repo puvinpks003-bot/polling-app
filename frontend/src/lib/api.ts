@@ -1,26 +1,54 @@
 import axios from 'axios';
 import {
-  AdminUser, Employee, Department, PollCategory, Poll,
+  Employee, Department, PollCategory, Poll,
   PollResults, PollComment, Notification, AuditLog,
-  DashboardAnalytics
+  DashboardAnalytics, UserSession, SecurityAlert
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
   ? `${import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '')}/api/v1`
   : '/api/v1';
 
+// In-memory access token storage (no sensitive tokens persisted in localStorage).
+// HttpOnly cookies handle session continuity automatically across page reloads.
+let memoryAccessToken: string | null = null;
+let memoryRefreshToken: string | null = null;
+
+export const setMemoryTokens = (access: string | null, refresh: string | null = null) => {
+  memoryAccessToken = access;
+  if (refresh !== undefined) {
+    memoryRefreshToken = refresh;
+  }
+};
+
+export const getMemoryAccessToken = () => memoryAccessToken;
+export const getMemoryRefreshToken = () => memoryRefreshToken;
+
+export const clearLegacyBrowserStorage = () => {
+  try {
+    localStorage.removeItem('cp_access_token');
+    localStorage.removeItem('cp_refresh_token');
+    localStorage.removeItem('cp_user_role');
+    localStorage.removeItem('cp_user_data');
+  } catch {
+    // Ignore storage errors in restricted browser contexts
+  }
+};
+
 export const apiClient = axios.create({
   baseURL: API_BASE,
+  withCredentials: true,
+  xsrfCookieName: 'csrftoken',
+  xsrfHeaderName: 'X-CSRFToken',
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request interceptor to append JWT token
+// Request interceptor to attach in-memory JWT token when present
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('cp_access_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  if (memoryAccessToken) {
+    config.headers.Authorization = `Bearer ${memoryAccessToken}`;
   }
   return config;
 });
@@ -30,10 +58,8 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 && !window.location.pathname.startsWith('/login')) {
-      localStorage.removeItem('cp_access_token');
-      localStorage.removeItem('cp_refresh_token');
-      localStorage.removeItem('cp_user_role');
-      localStorage.removeItem('cp_user_data');
+      setMemoryTokens(null, null);
+      clearLegacyBrowserStorage();
       window.location.href = '/login';
     }
     return Promise.reject(error);
@@ -42,7 +68,7 @@ apiClient.interceptors.response.use(
 
 // Auth Services
 export const authApi = {
-  adminLogin: async (data: { username: string; password: string }) => {
+  adminLogin: async (data: { username: string; password: string; otp_code?: string }) => {
     const res = await apiClient.post('/auth/admin/login/', data);
     return res.data;
   },
@@ -51,6 +77,8 @@ export const authApi = {
     mobile_number: string;
     designation: string;
     email?: string;
+    password?: string;
+    invite_secret?: string;
   }) => {
     const res = await apiClient.post('/auth/admin/signup/', data);
     return res.data;
@@ -65,6 +93,39 @@ export const authApi = {
   },
   getMe: async () => {
     const res = await apiClient.get('/auth/me/');
+    return res.data;
+  },
+  logout: async () => {
+    const res = await apiClient.post('/auth/logout/', memoryRefreshToken ? { refresh: memoryRefreshToken } : {});
+    return res.data;
+  },
+  logoutAll: async () => {
+    const res = await apiClient.post('/auth/logout-all/', {});
+    return res.data;
+  },
+  getSessions: async () => {
+    const res = await apiClient.get<UserSession[] | { results: UserSession[] }>('/auth/sessions/');
+    return Array.isArray(res.data) ? res.data : (res.data.results || []);
+  },
+  revokeSession: async (id: string) => {
+    const res = await apiClient.post(`/auth/sessions/${id}/revoke/`);
+    return res.data;
+  },
+  setupMfa: async () => {
+    const res = await apiClient.post<{
+      secret: string;
+      provisioning_uri: string;
+      issuer: string;
+      account_name: string;
+    }>('/auth/admin/mfa/setup/', {});
+    return res.data;
+  },
+  verifyMfa: async (otp_code: string) => {
+    const res = await apiClient.post<{ message: string; mfa_enabled: boolean }>('/auth/admin/mfa/verify/', { otp_code });
+    return res.data;
+  },
+  disableMfa: async (payload: { password: string; otp_code?: string }) => {
+    const res = await apiClient.post<{ message: string; mfa_enabled: boolean }>('/auth/admin/mfa/disable/', payload);
     return res.data;
   },
 };
@@ -103,7 +164,23 @@ export const employeeApi = {
     });
     return res.data;
   },
-  getExportUrl: () => `${API_BASE}/employees/export/`,
+  downloadExport: async (revealPii = false) => {
+    const res = await apiClient.get('/employees/export/', {
+      params: revealPii ? { reveal_pii: 'true' } : undefined,
+      responseType: 'blob',
+    });
+    const blob = new Blob([res.data], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'SG_ONE_Employees.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };
 
 // Department Services
@@ -212,14 +289,6 @@ export const analyticsApi = {
     const res = await apiClient.get<DashboardAnalytics>('/analytics/dashboard/');
     return res.data;
   },
-  getReportExportUrl: (pollId?: number, format: 'excel' | 'pdf' = 'excel') => {
-    const token = localStorage.getItem('cp_access_token') || '';
-    const params = new URLSearchParams();
-    if (pollId) params.append('poll_id', String(pollId));
-    if (format) params.append('format', format);
-    if (token) params.append('token', token);
-    return `${API_BASE}/reports/export/?${params.toString()}`;
-  },
   downloadReport: async (pollId?: number, format: 'excel' | 'pdf' = 'excel') => {
     const params: Record<string, any> = { format };
     if (pollId) params.poll_id = pollId;
@@ -264,10 +333,29 @@ export const notificationApi = {
   },
 };
 
-// Audit Log Services
+// Audit Log & Security Alert Services
 export const auditLogApi = {
-  list: async () => {
-    const res = await apiClient.get<AuditLog[] | { results: AuditLog[] }>('/audit-logs/');
+  list: async (params?: { action?: string; user_type?: string; status?: string; search?: string }) => {
+    const res = await apiClient.get<AuditLog[] | { results: AuditLog[] }>('/audit-logs/', { params });
     return Array.isArray(res.data) ? res.data : (res.data.results || []);
+  },
+  verifyChain: async () => {
+    const res = await apiClient.post<{
+      valid: boolean;
+      checked_records: number;
+      first_broken_id: number | null;
+    }>('/audit-logs/verify-chain/', {});
+    return res.data;
+  },
+};
+
+export const securityAlertApi = {
+  list: async (params?: { severity?: string; is_resolved?: string }) => {
+    const res = await apiClient.get<SecurityAlert[] | { results: SecurityAlert[] }>('/security-alerts/', { params });
+    return Array.isArray(res.data) ? res.data : (res.data.results || []);
+  },
+  resolve: async (id: number) => {
+    const res = await apiClient.post<SecurityAlert>(`/security-alerts/${id}/resolve/`, {});
+    return res.data;
   },
 };

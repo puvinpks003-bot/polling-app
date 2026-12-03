@@ -6,6 +6,9 @@ export interface AdminUser {
   email: string;
   full_name: string;
   is_staff: boolean;
+  admin_role?: 'super_admin' | 'poll_admin';
+  is_super_admin?: boolean;
+  mfa_enabled?: boolean;
 }
 
 export interface Employee {
@@ -13,7 +16,9 @@ export interface Employee {
   employee_id: string;
   full_name: string;
   mobile_number: string;
+  mobile_masked?: string;
   email?: string | null;
+  email_masked?: string | null;
   department?: number | null;
   department_name?: string | null;
   designation?: string;
@@ -170,11 +175,43 @@ export interface AuditLog {
   id: number;
   action: string;
   user_type: string;
+  actor_id?: string;
   actor_name: string;
   target_model: string;
   target_id: string;
+  status?: string;
+  ip_address?: string | null;
+  device_info?: string;
+  record_hash?: string;
   details: Record<string, any>;
   timestamp: string;
+}
+
+export interface UserSession {
+  id: string;
+  user_type: string;
+  device_info?: string;
+  ip_address?: string | null;
+  created_at: string;
+  last_seen_at: string;
+  expires_at: string;
+  is_revoked: boolean;
+  revoked_at?: string | null;
+  revoke_reason?: string;
+  is_current: boolean;
+}
+
+export interface SecurityAlert {
+  id: number;
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  event_type: string;
+  title: string;
+  actor_id?: string;
+  ip_address?: string | null;
+  details?: Record<string, any>;
+  is_resolved: boolean;
+  resolved_at?: string | null;
+  created_at: string;
 }
 
 export interface DashboardAnalytics {

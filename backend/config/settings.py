@@ -1,7 +1,9 @@
 import os
+import secrets
 import sys
 from pathlib import Path
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -11,10 +13,33 @@ load_dotenv(BASE_DIR.parent / '.env')
 load_dotenv(BASE_DIR / '.env')
 load_dotenv()
 
-SECRET_KEY = os.getenv('SECRET_KEY', 'companypulse-super-secret-key-prod-2026')
-DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
+# Deployment indicator:
+# - VERCEL is automatically set by the Vercel hosting platform
+# - PRODUCTION or DEPLOYED can be set on custom production servers
+# - USE_PROD_DB can be manually provided only if an engineer explicitly needs prod DB access
+DATABASE_URL = os.getenv('DATABASE_URL')
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+IS_PRODUCTION_DEPLOYMENT = bool(
+    os.getenv('VERCEL')
+    or os.getenv('PRODUCTION', '').lower() in ('true', '1')
+    or os.getenv('ENVIRONMENT', '').lower() == 'production'
+    or (os.getenv('USE_PROD_DB', '').lower() in ('true', '1') and DATABASE_URL)
+)
+
+_env_secret_key = os.getenv('SECRET_KEY', '').strip()
+if IS_PRODUCTION_DEPLOYMENT and not _env_secret_key and 'test' not in sys.argv:
+    raise ImproperlyConfigured("SECRET_KEY environment variable must be configured in production.")
+SECRET_KEY = _env_secret_key or ('dev-only-' + secrets.token_urlsafe(32) if 'test' not in sys.argv else 'test-suite-ephemeral-signing-key-32b')
+
+DEBUG = (os.getenv('DEBUG', 'True' if not IS_PRODUCTION_DEPLOYMENT else 'False').lower() == 'true') and not IS_PRODUCTION_DEPLOYMENT
+
+_env_hosts = os.getenv('ALLOWED_HOSTS', '').strip()
+if _env_hosts:
+    ALLOWED_HOSTS = [h.strip() for h in _env_hosts.split(',') if h.strip()]
+elif IS_PRODUCTION_DEPLOYMENT:
+    ALLOWED_HOSTS = [h for h in [os.getenv('VERCEL_URL', ''), 'localhost', '127.0.0.1'] if h]
+else:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', '*']
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -45,6 +70,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'security.middleware.SecurityHeadersAndRequestGuardMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -66,28 +92,11 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-# Database configuration: support DATABASE_URL, PostgreSQL with SQLite fallback
 # ==============================================================================
 # Database Configuration & Strict Local vs Production Separation
 # ==============================================================================
-# Production Neon PostgreSQL fallback for Vercel deployment
-DEFAULT_PROD_DATABASE_URL = (
-    'postgresql://neondb_owner:npg_DoZeLr9iEG6q@ep-little-butterfly-bdxutz4q-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require'
-)
-
-# Load DATABASE_URL from environment or fallback to production Neon DB on Vercel deployment
-DATABASE_URL = os.getenv('DATABASE_URL') or (DEFAULT_PROD_DATABASE_URL if os.getenv('VERCEL') else None)
-
-# Deployment indicator:
-# - VERCEL is automatically set by the Vercel hosting platform
-# - PRODUCTION or DEPLOYED can be set on custom production servers
-# - USE_PROD_DB can be manually provided only if an engineer explicitly needs prod DB access
-IS_PRODUCTION_DEPLOYMENT = bool(
-    os.getenv('VERCEL')
-    or os.getenv('PRODUCTION', '').lower() in ('true', '1')
-    or os.getenv('ENVIRONMENT', '').lower() == 'production'
-    or (os.getenv('USE_PROD_DB', '').lower() in ('true', '1') and DATABASE_URL)
-)
+if IS_PRODUCTION_DEPLOYMENT and 'test' not in sys.argv and not DATABASE_URL:
+    raise ImproperlyConfigured("DATABASE_URL environment variable must be set in production (hardcoded credentials disabled).")
 
 if 'test' in sys.argv or os.getenv('FORCE_SQLITE') or not IS_PRODUCTION_DEPLOYMENT or not DATABASE_URL:
     # --------------------------------------------------------------------------
@@ -131,9 +140,16 @@ else:
         }
     print("[Database Configuration] Mode: PRODUCTION (PostgreSQL via secure DATABASE_URL)")
 
+PASSWORD_HASHERS = [
+    'django.contrib.auth.hashers.Argon2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+    'django.contrib.auth.hashers.BCryptSHA256PasswordHasher',
+]
+
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 10}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
@@ -151,7 +167,30 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Cache backend (Redis when REDIS_URL + USE_REDIS_CACHE configured, else LocMemCache for rate limits)
+if os.getenv('USE_REDIS_CACHE', '').lower() == 'true' and os.getenv('REDIS_URL'):
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.redis.RedisCache',
+            'LOCATION': os.getenv('REDIS_URL'),
+        }
+    }
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'sgone-security-cache',
+        }
+    }
+
+# Request Size & Proxy Hardening
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+MAX_API_REQUEST_BYTES = 6 * 1024 * 1024
+TRUSTED_PROXY_COUNT = int(os.getenv('TRUSTED_PROXY_COUNT', '1' if IS_PRODUCTION_DEPLOYMENT else '0'))
+
 # REST Framework Configuration
+_IS_TEST_RUN = 'test' in sys.argv
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'core.auth.CompanyPulseJWTAuthentication',
@@ -160,6 +199,17 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    'DEFAULT_THROTTLE_CLASSES': (
+        'security.rate_limit.AuthenticatedUserRateThrottle',
+        'security.rate_limit.IPScopedThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'ip_default': os.getenv('THROTTLE_IP_DEFAULT', '1000/minute' if _IS_TEST_RUN else '240/minute'),
+        'user_api': os.getenv('THROTTLE_USER_API', '1000/minute' if _IS_TEST_RUN else '300/minute'),
+        'login_attempt': os.getenv('THROTTLE_LOGIN', '500/minute' if _IS_TEST_RUN else '15/minute'),
+        'otp_verify': os.getenv('THROTTLE_OTP', '500/minute' if _IS_TEST_RUN else '10/minute'),
+        'sensitive_export': os.getenv('THROTTLE_EXPORT', '500/hour' if _IS_TEST_RUN else '20/hour'),
+    },
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 50,
     'DATETIME_FORMAT': '%Y-%m-%dT%H:%M:%S%z',
@@ -167,8 +217,8 @@ REST_FRAMEWORK = {
 
 # SimpleJWT Configuration
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=120),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('JWT_ACCESS_MINUTES', '120'))),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=int(os.getenv('JWT_REFRESH_DAYS', '7'))),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': False,
     'SIGNING_KEY': SECRET_KEY,
@@ -177,8 +227,36 @@ SIMPLE_JWT = {
     'USER_ID_CLAIM': 'user_id',
 }
 
-# CORS Configuration
-CORS_ALLOW_ALL_ORIGINS = True
+# Cookies, Session & HTTPS Security Headers
+AUTH_COOKIE_ACCESS = 'sgone_access'
+AUTH_COOKIE_REFRESH = 'sgone_refresh'
+AUTH_COOKIE_SECURE = IS_PRODUCTION_DEPLOYMENT or os.getenv('COOKIE_SECURE', 'False').lower() == 'true'
+AUTH_COOKIE_SAMESITE = 'Lax'
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = AUTH_COOKIE_SECURE
+CSRF_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SECURE = AUTH_COOKIE_SECURE
+
+if IS_PRODUCTION_DEPLOYMENT and 'test' not in sys.argv:
+    SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'True').lower() == 'true'
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+
+# CORS Configuration (Strictly restricted in production unless explicitly listed)
+_cors_env = [o.strip() for o in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',') if o.strip()]
+CORS_ALLOW_ALL_ORIGINS = DEBUG and not IS_PRODUCTION_DEPLOYMENT and not _cors_env
+CORS_ALLOWED_ORIGINS = _cors_env or [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+if os.getenv('FRONTEND_URL'):
+    CORS_ALLOWED_ORIGINS.append(os.getenv('FRONTEND_URL').strip())
 CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:5173',
@@ -186,7 +264,7 @@ CSRF_TRUSTED_ORIGINS = [
     'https://*.vercel.app',
 ]
 if os.getenv('FRONTEND_URL'):
-    CSRF_TRUSTED_ORIGINS.append(os.getenv('FRONTEND_URL'))
+    CSRF_TRUSTED_ORIGINS.append(os.getenv('FRONTEND_URL').strip())
 
 # WhiteNoise for serving static files in production if installed
 try:
@@ -196,12 +274,17 @@ try:
 except ImportError:
     pass
 
-# OTP Configuration
+# OTP & Brute-force Configuration
 ENABLE_OTP_VERIFICATION = os.getenv('ENABLE_OTP_VERIFICATION', 'False').lower() == 'true'
-OTP_DEV_MODE = os.getenv('OTP_DEV_MODE', 'True').lower() == 'true'
+OTP_DEV_MODE = (
+    os.getenv('OTP_DEV_MODE', 'True' if (DEBUG or _IS_TEST_RUN) else 'False').lower() == 'true'
+    and not IS_PRODUCTION_DEPLOYMENT
+)
 OTP_EXPIRY_MINUTES = int(os.getenv('OTP_EXPIRY_MINUTES', 5))
 OTP_MAX_ATTEMPTS = int(os.getenv('OTP_MAX_ATTEMPTS', 3))
 OTP_COOLDOWN_SECONDS = int(os.getenv('OTP_COOLDOWN_SECONDS', 60))
+LOGIN_MAX_FAILED_ATTEMPTS = int(os.getenv('LOGIN_MAX_FAILED_ATTEMPTS', 5))
+LOGIN_LOCKOUT_SECONDS = int(os.getenv('LOGIN_LOCKOUT_SECONDS', 900))
 
 # Celery / Redis
 CELERY_BROKER_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
