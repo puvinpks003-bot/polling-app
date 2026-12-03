@@ -7,6 +7,7 @@ from security.field_protection import (
     compute_lookup_hmac,
     mask_email,
     mask_mobile,
+    resolve_admin_phone,
     resolve_employee_email,
     resolve_employee_mobile,
 )
@@ -601,3 +602,23 @@ class SecurityAlertSerializer(serializers.ModelSerializer):
             'ip_address', 'details', 'is_resolved', 'resolved_at', 'created_at',
         ]
         read_only_fields = fields
+
+
+class AdminAccountSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+    phone_masked = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AdminUser
+        fields = [
+            'id', 'username', 'full_name', 'email', 'phone_masked',
+            'department', 'admin_role', 'is_super_admin', 'mfa_enabled',
+            'is_active', 'created_at', 'updated_at',
+        ]
+        read_only_fields = fields
+
+    def get_full_name(self, obj):
+        return obj.get_full_name() or obj.first_name or obj.username
+
+    def get_phone_masked(self, obj):
+        return mask_mobile(resolve_admin_phone(obj))

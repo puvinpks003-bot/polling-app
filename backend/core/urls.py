@@ -2,7 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
-    AdminLoginView, AdminSignupView, EmployeeRequestOTPView, EmployeeVerifyOTPView, CurrentUserView,
+    AdminAccountViewSet, AdminLoginView, AdminSignupView, EmployeeRequestOTPView, EmployeeVerifyOTPView, CurrentUserView,
     LogoutView, LogoutAllView, AdminMFASetupView, AdminMFAVerifyView, AdminMFADisableView,
     UserSessionViewSet, SecurityAlertViewSet,
     EmployeeViewSet, DepartmentViewSet, PollCategoryViewSet, PollViewSet,
@@ -19,6 +19,7 @@ router.register(r'comments', PollCommentViewSet, basename='comment')
 router.register(r'notifications', NotificationViewSet, basename='notification')
 router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
 router.register(r'security-alerts', SecurityAlertViewSet, basename='security-alert')
+router.register(r'admin-accounts', AdminAccountViewSet, basename='admin-account')
 router.register(r'auth/sessions', UserSessionViewSet, basename='user-session')
 
 urlpatterns = [

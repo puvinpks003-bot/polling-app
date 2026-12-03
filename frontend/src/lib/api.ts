@@ -2,7 +2,7 @@ import axios from 'axios';
 import {
   Employee, Department, PollCategory, Poll,
   PollResults, PollComment, Notification, AuditLog,
-  DashboardAnalytics, UserSession, SecurityAlert
+  DashboardAnalytics, UserSession, SecurityAlert, AdminAccount
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
@@ -79,6 +79,7 @@ export const authApi = {
     email?: string;
     password?: string;
     invite_secret?: string;
+    admin_role?: 'super_admin' | 'poll_admin';
   }) => {
     const res = await apiClient.post('/auth/admin/signup/', data);
     return res.data;
@@ -356,6 +357,33 @@ export const securityAlertApi = {
   },
   resolve: async (id: number) => {
     const res = await apiClient.post<SecurityAlert>(`/security-alerts/${id}/resolve/`, {});
+    return res.data;
+  },
+};
+
+export const adminAccountApi = {
+  list: async () => {
+    const res = await apiClient.get<AdminAccount[] | { results: AdminAccount[] }>('/admin-accounts/');
+    return Array.isArray(res.data) ? res.data : (res.data.results || []);
+  },
+  create: async (data: {
+    username?: string;
+    full_name: string;
+    email: string;
+    mobile_number?: string;
+    designation?: string;
+    password: string;
+    admin_role: 'super_admin' | 'poll_admin';
+  }) => {
+    const res = await apiClient.post<AdminAccount>('/admin-accounts/', data);
+    return res.data;
+  },
+  updateRole: async (id: number, admin_role: 'super_admin' | 'poll_admin') => {
+    const res = await apiClient.patch<AdminAccount>(`/admin-accounts/${id}/role/`, { admin_role });
+    return res.data;
+  },
+  toggleStatus: async (id: number, is_active?: boolean) => {
+    const res = await apiClient.patch<AdminAccount>(`/admin-accounts/${id}/status/`, { is_active });
     return res.data;
   },
 };

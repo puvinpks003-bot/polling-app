@@ -570,3 +570,73 @@ class EnterpriseSecurityTestSuite(APITestCase):
         out = io.StringIO()
         call_command('purge_expired_data', '--otp-hours', '24', stdout=out)
         self.assertFalse(OTPVerification.objects.filter(id=old_otp.id).exists())
+
+    # 15. Super Admin creation (CLI + API), RBAC isolation, role update & self-lockout protection
+    def test_15_super_admin_creation_cli_api_rbac_and_safeguards(self):
+        # Poll admin and employee cannot access /api/v1/admin-accounts/
+        self._auth_as_employee(self.emp1)
+        self.assertEqual(self.client.get('/api/v1/admin-accounts/').status_code, status.HTTP_403_FORBIDDEN)
+        self._auth_as_admin(self.poll_admin)
+        self.assertEqual(self.client.get('/api/v1/admin-accounts/').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            self.client.post('/api/v1/admin-accounts/', {
+                'full_name': 'Rogue Super',
+                'email': 'roguesuper@sgone.local',
+                'password': 'StrongRoguePassword!2026',
+                'admin_role': 'super_admin',
+            }).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # CLI create_super_admin creates Super Admin with Argon2id + encrypted phone
+        cli_out = io.StringIO()
+        call_command(
+            'create_super_admin',
+            '--username', 'cli_superadmin',
+            '--email', 'cli.super@sgone.local',
+            '--full-name', 'CLI Super Owner',
+            '--mobile', '+919877665544',
+            '--password', 'CliSuperStrong!2026',
+            stdout=cli_out,
+        )
+        cli_admin = AdminUser.objects.get(username='cli_superadmin')
+        self.assertEqual(cli_admin.admin_role, 'super_admin')
+        self.assertTrue(cli_admin.is_superuser)
+        self.assertTrue(cli_admin.password.startswith('argon2$'))
+        self.assertTrue(cli_admin.phone_encrypted.startswith('enc:v'))
+
+        # Authenticated Super Admin creates a new Super Admin via API
+        self._auth_as_admin(self.super_admin)
+        api_create = self.client.post('/api/v1/admin-accounts/', {
+            'full_name': 'API Super Admin',
+            'username': 'api_superadmin',
+            'email': 'api.super@sgone.local',
+            'mobile_number': '+919877665500',
+            'designation': 'Security Lead',
+            'password': 'ApiSuperStrong!2026',
+            'admin_role': 'super_admin',
+        })
+        self.assertEqual(api_create.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(api_create.data['admin_role'], 'super_admin')
+        self.assertEqual(api_create.data['phone_masked'], '******5500')
+
+        # Cannot self-demote or self-deactivate
+        self.assertEqual(
+            self.client.patch(f'/api/v1/admin-accounts/{self.super_admin.id}/role/', {'admin_role': 'poll_admin'}).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.patch(f'/api/v1/admin-accounts/{self.super_admin.id}/status/', {'is_active': False}).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+        # Deactivating another admin revokes active sessions immediately
+        new_id = api_create.data['id']
+        new_admin_obj = AdminUser.objects.get(id=new_id)
+        new_tokens = create_jwt_for_admin(new_admin_obj)
+        deact_res = self.client.patch(f'/api/v1/admin-accounts/{new_id}/status/', {'is_active': False})
+        self.assertEqual(deact_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(deact_res.data['is_active'])
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {new_tokens['access']}")
+        self.assertEqual(self.client.get('/api/v1/auth/me/').status_code, status.HTTP_401_UNAUTHORIZED)

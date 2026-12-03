@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { AdminUser } from '../../types';
 import { Button, Input, Card } from '../../components/ui';
 import {
-  ShieldCheck, ArrowRight, CheckCircle2, AlertCircle, Vote, Sparkles
+  ShieldCheck, ArrowRight, CheckCircle2, AlertCircle, Vote
 } from 'lucide-react';
 
 export const AdminSignupPage: React.FC = () => {
   const navigate = useNavigate();
-  const { signupAdmin } = useAuth();
+  const { signupAdmin, user, role } = useAuth();
+  const isSuperAdminSession = role === 'admin' && Boolean((user as AdminUser | null)?.is_super_admin || (user as AdminUser | null)?.admin_role === 'super_admin');
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +23,7 @@ export const AdminSignupPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [inviteSecret, setInviteSecret] = useState('');
+  const [adminRole, setAdminRole] = useState<'poll_admin' | 'super_admin'>('poll_admin');
 
   const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
@@ -75,6 +78,7 @@ export const AdminSignupPage: React.FC = () => {
         designation: trimmedDesignation,
         email: trimmedEmail || undefined,
         password,
+        ...(isSuperAdminSession ? { admin_role: adminRole } : {}),
         ...(inviteSecret.trim() ? { invite_secret: inviteSecret.trim() } : {}),
       });
 
@@ -201,14 +205,33 @@ export const AdminSignupPage: React.FC = () => {
               required
             />
 
-            <Input
-              label="Provisioning Invitation Secret"
-              type="password"
-              placeholder="Required if not logged in as Super Admin"
-              value={inviteSecret}
-              onChange={(e) => setInviteSecret(e.target.value)}
-              helperText="Matches server ADMIN_SIGNUP_SECRET unless signed in as a Super Admin."
-            />
+            {isSuperAdminSession ? (
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Administrator Role
+                </label>
+                <select
+                  value={adminRole}
+                  onChange={(e) => setAdminRole(e.target.value as 'poll_admin' | 'super_admin')}
+                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                >
+                  <option value="poll_admin">Poll Admin (Standard Administrator)</option>
+                  <option value="super_admin">Super Admin (Full Security &amp; Governance)</option>
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Authorized via your active Super Admin session.
+                </p>
+              </div>
+            ) : (
+              <Input
+                label="Provisioning Invitation Secret"
+                type="password"
+                placeholder="Required if not logged in as Super Admin"
+                value={inviteSecret}
+                onChange={(e) => setInviteSecret(e.target.value)}
+                helperText="Matches server ADMIN_SIGNUP_SECRET unless signed in as a Super Admin."
+              />
+            )}
 
             <Button
               type="submit"

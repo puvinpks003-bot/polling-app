@@ -9,7 +9,7 @@
 
 | Suite / Check | Command Executed | Scope | Result |
 | :--- | :--- | :--- | :--- |
-| Django Core + Security Test Suite | `.\venv\Scripts\python.exe backend/manage.py test core -v 2` | 27 workflow tests (`core.tests`), 5 Phase 2 KMS/AES-GCM tests (`core.test_security_phase2`), 14 enterprise security scenarios (`core.test_security_suite`) | **46 / 46 Passed (`OK` in 9.160s)** |
+| Django Core + Security Test Suite | `.\venv\Scripts\python.exe backend/manage.py test core -v 2` | 27 workflow tests (`core.tests`), 5 Phase 2 KMS/AES-GCM tests (`core.test_security_phase2`), 15 enterprise security scenarios (`core.test_security_suite`) | **47 / 47 Passed (`OK` in 39.082s)** |
 | Django System Check | `.\venv\Scripts\python.exe backend/manage.py check --fail-level WARNING` | Models, URLs, middleware, DRF, security configuration | **0 issues (`0 silenced`)** |
 | Database PII Encryption Integrity | `.\venv\Scripts\python.exe backend/manage.py protect_pii --verify` | Decryption + AAD + HMAC fingerprint integrity across existing database rows | **Verified (3 employees, 3 admins)** |
 | Frontend TypeScript + Vite Build | `npm.cmd --prefix frontend run build` | `tsc -b && vite build` across React SPA | **0 errors (built in 3.04s)** |
@@ -35,3 +35,4 @@
 11. **HttpOnly Auth Cookies, Session Revocation & Logout-All (`test_12`)** — Verified `HttpOnly` auth cookies (`sgone_access`), immediate rejection (`401`) of JWTs after `/auth/logout/`, and bulk revocation across active devices via `/auth/logout-all/`.
 12. **Administrator TOTP MFA & Step Replay Protection (`test_13`)** — Verified `/auth/admin/mfa/setup/`, `/verify/`, login MFA challenge (`mfa_required: true`), rejection of replayed same-step TOTP codes, and verified `/disable/`.
 13. **Tamper-Evident Audit Hash Chain, PII Scrubbing, Headers & Retention Purge (`test_14`)** — Confirmed `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store` on `/api/`, automatic `[REDACTED]` scrubbing of sensitive keys, `verify_audit_log_chain()` detection of DB row mutation, and `purge_expired_data` expiry cleanup.
+14. **Super Admin Creation, Lifecycle & Self-Lockout Safeguards (`test_15`)** — Verified CLI `create_super_admin`, `POST /api/v1/admin-accounts/` Super Admin provisioning with Argon2id and encrypted mobile, `403` isolation against Poll Admins and Employees, self-demotion/self-deactivation `400` safeguards, and immediate session revocation when deactivating an administrator account.

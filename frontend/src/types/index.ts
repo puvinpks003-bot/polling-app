@@ -214,6 +214,21 @@ export interface SecurityAlert {
   created_at: string;
 }
 
+export interface AdminAccount {
+  id: number;
+  username: string;
+  full_name: string;
+  email: string;
+  phone_masked?: string;
+  department?: string;
+  admin_role: 'super_admin' | 'poll_admin';
+  is_super_admin: boolean;
+  mfa_enabled: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at?: string;
+}
+
 export interface DashboardAnalytics {
   total_employees: number;
   active_employees: number;

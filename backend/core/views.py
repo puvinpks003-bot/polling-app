@@ -23,7 +23,7 @@ from .models import (
     PollComment, AuditLog, UserSession, SecurityAlert
 )
 from .serializers import (
-    DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
+    AdminAccountSerializer, DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
     PollSerializer, PollOptionSerializer, PollCommentSerializer,
     NotificationSerializer, AuditLogSerializer,
     UserSessionSerializer, SecurityAlertSerializer,
@@ -196,7 +196,8 @@ class AdminSignupView(views.APIView):
         is_super = IsSuperAdminRole().has_permission(request, self)
         invite_secret = (os.getenv('ADMIN_SIGNUP_SECRET') or '').strip()
         provided_invite = (
-            request.data.get('invite_code')
+            request.data.get('invite_secret')
+            or request.data.get('invite_code')
             or request.META.get('HTTP_X_ADMIN_INVITE_CODE')
             or ''
         ).strip()
@@ -2297,3 +2298,191 @@ class SecurityAlertViewSet(viewsets.ReadOnlyModelViewSet):
             request=request,
         )
         return Response(SecurityAlertSerializer(alert).data)
+
+
+class AdminAccountViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    Super Admin lifecycle management for creating, promoting, demoting,
+    and activating/deactivating AdminUser (Super Admin & Poll Admin) accounts.
+    """
+    queryset = AdminUser.objects.all().order_by('-created_at')
+    serializer_class = AdminAccountSerializer
+    permission_classes = [IsSuperAdminRole]
+    http_method_names = ['get', 'post', 'patch', 'head', 'options']
+
+    def _active_super_admin_count(self, exclude_id=None):
+        qs = AdminUser.objects.filter(is_active=True).filter(
+            Q(admin_role='super_admin') | Q(is_superuser=True) | Q(is_super_admin=True)
+        )
+        if exclude_id is not None:
+            qs = qs.exclude(id=exclude_id)
+        return qs.count()
+
+    def create(self, request):
+        username = (request.data.get('username') or '').strip()
+        full_name = (request.data.get('full_name') or request.data.get('name_or_id') or '').strip()
+        email = (request.data.get('email') or '').strip().lower()
+        mobile_number = (request.data.get('mobile_number') or '').strip()
+        designation = (request.data.get('designation') or request.data.get('department') or 'Administration').strip()
+        password = request.data.get('password', '')
+        admin_role = (request.data.get('admin_role') or 'poll_admin').strip()
+
+        if admin_role not in ('super_admin', 'poll_admin'):
+            return Response({'error': 'admin_role must be super_admin or poll_admin.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not full_name and not username:
+            return Response({'error': 'Full name or username is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not username:
+            slug = re.sub(r'[^a-zA-Z0-9_]', '_', full_name).lower().strip('_') or 'admin'
+            username = slug
+            suffix = 1
+            while AdminUser.objects.filter(username__iexact=username).exists():
+                username = f"{slug}_{suffix}"
+                suffix += 1
+        elif not re.match(r'^[a-zA-Z0-9_.-]{3,50}$', username):
+            return Response(
+                {'error': 'Username must be 3-50 characters using letters, numbers, _, ., or -.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        elif AdminUser.objects.filter(username__iexact=username).exists():
+            return Response({'error': f"Username '{username}' already exists."}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not email or '@' not in email:
+            return Response({'error': 'A valid email address is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        if AdminUser.objects.filter(email__iexact=email).exists():
+            return Response({'error': 'This email address is already registered to another administrator.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        norm_mobile = None
+        if mobile_number:
+            digits = re.sub(r'\D', '', mobile_number)
+            if len(digits) < 10:
+                return Response({'error': 'Please provide a valid 10-digit mobile number.'}, status=status.HTTP_400_BAD_REQUEST)
+            norm_mobile = f"+91{digits[-10:]}"
+            phone_digest = compute_lookup_hmac(norm_mobile, domain='admin.phone')
+            q_phone = Q(phone_number=norm_mobile)
+            if phone_digest:
+                q_phone |= Q(phone_hmac=phone_digest)
+            if AdminUser.objects.filter(q_phone).exists():
+                return Response({'error': 'An administrator account with this mobile number already exists.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not password:
+            return Response({'error': 'Password is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_password(password)
+        except DjangoValidationError as exc:
+            return Response({'error': ' '.join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        is_super = (admin_role == 'super_admin')
+        admin = AdminUser(
+            username=username,
+            first_name=full_name or username,
+            email=email,
+            phone_number=norm_mobile,
+            department=designation,
+            is_staff=True,
+            is_superuser=is_super,
+            is_super_admin=is_super,
+            admin_role=admin_role,
+            is_active=True,
+        )
+        admin.set_password(password)
+        admin.save()
+
+        record_security_event(
+            action='CREATE_ADMIN_ACCOUNT',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='AdminUser',
+            target_id=str(admin.id),
+            status_flag='success',
+            details={'created_username': admin.username, 'admin_role': admin_role},
+            request=request,
+            alert_severity='high' if is_super else 'medium',
+            alert_title=f"New {admin_role.replace('_', ' ')} created: {admin.username}",
+        )
+        return Response(AdminAccountSerializer(admin).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['patch'], url_path='role')
+    def update_role(self, request, pk=None):
+        target = self.get_object()
+        next_role = (request.data.get('admin_role') or '').strip()
+        if next_role not in ('super_admin', 'poll_admin'):
+            return Response({'error': 'admin_role must be super_admin or poll_admin.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if target.id == request.user.id and next_role != 'super_admin':
+            return Response({'error': 'You cannot demote your own Super Admin account.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        was_super = (target.admin_role == 'super_admin' or target.is_superuser or target.is_super_admin)
+        if was_super and next_role != 'super_admin' and self._active_super_admin_count(exclude_id=target.id) == 0:
+            return Response(
+                {'error': 'Cannot demote the last active Super Admin account.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        is_super = (next_role == 'super_admin')
+        target.admin_role = next_role
+        target.is_super_admin = is_super
+        target.is_superuser = is_super
+        target.save(update_fields=['admin_role', 'is_super_admin', 'is_superuser', 'updated_at'])
+
+        record_security_event(
+            action='UPDATE_ADMIN_ROLE',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='AdminUser',
+            target_id=str(target.id),
+            status_flag='success',
+            details={'target_username': target.username, 'new_role': next_role},
+            request=request,
+            alert_severity='high',
+            alert_title=f"Administrator {target.username} role changed to {next_role}",
+        )
+        return Response(AdminAccountSerializer(target).data)
+
+    @action(detail=True, methods=['patch'], url_path='status')
+    def toggle_status(self, request, pk=None):
+        target = self.get_object()
+        next_active = request.data.get('is_active')
+        if next_active is None:
+            next_active = not target.is_active
+        elif isinstance(next_active, str):
+            next_active = next_active.strip().lower() in ('true', '1', 'yes')
+        else:
+            next_active = bool(next_active)
+
+        if target.id == request.user.id and not next_active:
+            return Response({'error': 'You cannot deactivate your own Super Admin account.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        is_super = (target.admin_role == 'super_admin' or target.is_superuser or target.is_super_admin)
+        if is_super and not next_active and self._active_super_admin_count(exclude_id=target.id) == 0:
+            return Response(
+                {'error': 'Cannot deactivate the last active Super Admin account.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        target.is_active = next_active
+        target.save(update_fields=['is_active', 'updated_at'])
+        if not next_active:
+            UserSession.objects.filter(admin=target, is_revoked=False).update(
+                is_revoked=True,
+                revoked_at=timezone.now(),
+                revoke_reason='account_deactivated',
+            )
+
+        record_security_event(
+            action='TOGGLE_ADMIN_STATUS',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='AdminUser',
+            target_id=str(target.id),
+            status_flag='success',
+            details={'target_username': target.username, 'is_active': next_active},
+            request=request,
+            alert_severity='medium',
+            alert_title=f"Administrator {target.username} {'activated' if next_active else 'deactivated'}",
+        )
+        return Response(AdminAccountSerializer(target).data)

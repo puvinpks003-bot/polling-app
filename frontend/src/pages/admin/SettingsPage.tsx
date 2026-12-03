@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { auditLogApi, authApi, securityAlertApi } from '../../lib/api';
+import { adminAccountApi, auditLogApi, authApi, securityAlertApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { formatIndiaDateTime } from '../../lib/date';
-import { AdminUser, AuditLog, SecurityAlert, UserSession } from '../../types';
+import { AdminAccount, AdminUser, AuditLog, SecurityAlert, UserSession } from '../../types';
 import { Button, Card, Badge, Input, Skeleton, Pagination } from '../../components/ui';
 import {
   ShieldCheck, Database, Lock, KeyRound, Laptop, AlertTriangle,
-  LogOut, CheckCircle2, RefreshCw, ShieldAlert, Search
+  LogOut, CheckCircle2, RefreshCw, ShieldAlert, Search, UserPlus, Crown
 } from 'lucide-react';
 
 export const SettingsPage: React.FC = () => {
@@ -17,7 +17,20 @@ export const SettingsPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [alerts, setAlerts] = useState<SecurityAlert[]>([]);
+  const [adminAccounts, setAdminAccounts] = useState<AdminAccount[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Admin / Super Admin account creation state
+  const [showCreateAdmin, setShowCreateAdmin] = useState(false);
+  const [newAdminUsername, setNewAdminUsername] = useState('');
+  const [newAdminName, setNewAdminName] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminMobile, setNewAdminMobile] = useState('');
+  const [newAdminDesignation, setNewAdminDesignation] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [newAdminRole, setNewAdminRole] = useState<'super_admin' | 'poll_admin'>('super_admin');
+  const [adminFeedback, setAdminFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [adminBusy, setAdminBusy] = useState(false);
   const [logPage, setLogPage] = useState(1);
   const LOG_PAGE_SIZE = 10;
 
@@ -45,24 +58,97 @@ export const SettingsPage: React.FC = () => {
   const loadSecurityData = useCallback(async () => {
     setLoading(true);
     try {
-      const [logRes, sessionRes, alertRes] = await Promise.all([
+      const [logRes, sessionRes, alertRes, adminsRes] = await Promise.all([
         auditLogApi.list({
           ...(logSearch.trim() ? { search: logSearch.trim() } : {}),
           ...(logStatusFilter ? { status: logStatusFilter } : {}),
         }),
         authApi.getSessions().catch(() => []),
         securityAlertApi.list().catch(() => []),
+        isSuperAdmin ? adminAccountApi.list().catch(() => []) : Promise.resolve([]),
       ]);
       setLogs(logRes);
       setSessions(sessionRes);
       setAlerts(alertRes);
+      setAdminAccounts(adminsRes);
       setLogPage(1);
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [logSearch, logStatusFilter]);
+  }, [logSearch, logStatusFilter, isSuperAdmin]);
+
+  const handleCreateAdminAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminFeedback(null);
+    setAdminBusy(true);
+    try {
+      const created = await adminAccountApi.create({
+        username: newAdminUsername.trim() || undefined,
+        full_name: newAdminName.trim(),
+        email: newAdminEmail.trim(),
+        mobile_number: newAdminMobile.trim() || undefined,
+        designation: newAdminDesignation.trim() || 'System Governance',
+        password: newAdminPassword,
+        admin_role: newAdminRole,
+      });
+      setAdminAccounts((prev) => [created, ...prev]);
+      setShowCreateAdmin(false);
+      setNewAdminUsername('');
+      setNewAdminName('');
+      setNewAdminEmail('');
+      setNewAdminMobile('');
+      setNewAdminDesignation('');
+      setNewAdminPassword('');
+      setAdminFeedback({
+        type: 'ok',
+        text: `${created.admin_role === 'super_admin' ? 'Super Admin' : 'Poll Admin'} '${created.username}' created successfully.`,
+      });
+    } catch (err: any) {
+      setAdminFeedback({
+        type: 'err',
+        text: err.response?.data?.error || 'Failed to create administrator account.',
+      });
+    } finally {
+      setAdminBusy(false);
+    }
+  };
+
+  const handleChangeAdminRole = async (acc: AdminAccount) => {
+    setAdminFeedback(null);
+    const nextRole = acc.admin_role === 'super_admin' ? 'poll_admin' : 'super_admin';
+    try {
+      const updated = await adminAccountApi.updateRole(acc.id, nextRole);
+      setAdminAccounts((prev) => prev.map((a) => (a.id === acc.id ? updated : a)));
+      setAdminFeedback({
+        type: 'ok',
+        text: `Updated '${acc.username}' role to ${nextRole === 'super_admin' ? 'Super Admin' : 'Poll Admin'}.`,
+      });
+    } catch (err: any) {
+      setAdminFeedback({
+        type: 'err',
+        text: err.response?.data?.error || 'Failed to update administrator role.',
+      });
+    }
+  };
+
+  const handleToggleAdminStatus = async (acc: AdminAccount) => {
+    setAdminFeedback(null);
+    try {
+      const updated = await adminAccountApi.toggleStatus(acc.id, !acc.is_active);
+      setAdminAccounts((prev) => prev.map((a) => (a.id === acc.id ? updated : a)));
+      setAdminFeedback({
+        type: 'ok',
+        text: `'${acc.username}' is now ${updated.is_active ? 'active' : 'inactive'}.`,
+      });
+    } catch (err: any) {
+      setAdminFeedback({
+        type: 'err',
+        text: err.response?.data?.error || 'Failed to update administrator status.',
+      });
+    }
+  };
 
   useEffect(() => {
     loadSecurityData();
@@ -333,6 +419,165 @@ export const SettingsPage: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {/* Super Admin & Administrator Accounts Management */}
+      {isSuperAdmin && (
+        <Card className="p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Crown className="w-4 h-4 text-purple-400" />
+              <div>
+                <h3 className="text-base font-bold text-white">Super Admin &amp; Administrator Accounts</h3>
+                <p className="text-xs text-slate-400">
+                  Provision Super Admin or Poll Admin accounts, manage privilege tiers, and deactivate access
+                </p>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => { setShowCreateAdmin((v) => !v); setAdminFeedback(null); }}
+              className="gap-1.5"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>{showCreateAdmin ? 'Close Form' : 'Create Super Admin / Admin'}</span>
+            </Button>
+          </div>
+
+          {adminFeedback && (
+            <div className={`p-3 rounded-lg text-xs border ${
+              adminFeedback.type === 'ok'
+                ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300'
+                : 'bg-rose-500/10 border-rose-500/20 text-rose-300'
+            }`}>
+              {adminFeedback.text}
+            </div>
+          )}
+
+          {showCreateAdmin && (
+            <form onSubmit={handleCreateAdminAccount} className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <Input
+                  label="Full Name"
+                  placeholder="e.g. Puvin Kumar"
+                  value={newAdminName}
+                  onChange={(e) => setNewAdminName(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Username (Optional)"
+                  placeholder="Auto-generated if blank"
+                  value={newAdminUsername}
+                  onChange={(e) => setNewAdminUsername(e.target.value)}
+                />
+                <Input
+                  label="Official Email"
+                  type="email"
+                  placeholder="e.g. superadmin@company.com"
+                  value={newAdminEmail}
+                  onChange={(e) => setNewAdminEmail(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Mobile Number (Optional)"
+                  placeholder="10-digit mobile"
+                  value={newAdminMobile}
+                  onChange={(e) => setNewAdminMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  maxLength={10}
+                />
+                <Input
+                  label="Designation"
+                  placeholder="e.g. Chief Security Officer"
+                  value={newAdminDesignation}
+                  onChange={(e) => setNewAdminDesignation(e.target.value)}
+                />
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Account Privilege Role
+                  </label>
+                  <select
+                    value={newAdminRole}
+                    onChange={(e) => setNewAdminRole(e.target.value as 'super_admin' | 'poll_admin')}
+                    className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="super_admin">Super Admin (Full Security &amp; Governance)</option>
+                    <option value="poll_admin">Poll Admin (Standard Poll &amp; Employee Ops)</option>
+                  </select>
+                </div>
+                <div className="md:col-span-2">
+                  <Input
+                    label="Strong Password"
+                    type="password"
+                    placeholder="Minimum 10 characters (Argon2id hashed)"
+                    value={newAdminPassword}
+                    onChange={(e) => setNewAdminPassword(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button type="submit" size="sm" isLoading={adminBusy}>
+                  Provision {newAdminRole === 'super_admin' ? 'Super Admin' : 'Poll Admin'}
+                </Button>
+                <Button type="button" variant="secondary" size="sm" onClick={() => setShowCreateAdmin(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          )}
+
+          {adminAccounts.length === 0 ? (
+            <p className="text-xs text-slate-500 py-4 text-center">No administrator accounts loaded.</p>
+          ) : (
+            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+              {adminAccounts.map((acc) => {
+                const isSelf = acc.id === adminUser?.id;
+                return (
+                  <div
+                    key={acc.id}
+                    className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-white">{acc.full_name}</span>
+                        <span className="text-[11px] font-mono text-slate-400">@{acc.username}</span>
+                        <Badge variant={acc.admin_role === 'super_admin' ? 'purple' : 'blue'}>
+                          {acc.admin_role === 'super_admin' ? 'Super Admin' : 'Poll Admin'}
+                        </Badge>
+                        {acc.mfa_enabled && <Badge variant="emerald">MFA On</Badge>}
+                        {!acc.is_active && <Badge variant="rose">Inactive</Badge>}
+                        {isSelf && <Badge variant="amber">You</Badge>}
+                      </div>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        {acc.email}
+                        {acc.phone_masked ? ` • ${acc.phone_masked}` : ''}
+                        {acc.department ? ` • ${acc.department}` : ''}
+                      </p>
+                    </div>
+                    {!isSelf && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => handleChangeAdminRole(acc)}
+                        >
+                          {acc.admin_role === 'super_admin' ? 'Demote to Poll Admin' : 'Promote to Super Admin'}
+                        </Button>
+                        <Button
+                          variant={acc.is_active ? 'danger' : 'secondary'}
+                          size="sm"
+                          onClick={() => handleToggleAdminStatus(acc)}
+                        >
+                          {acc.is_active ? 'Deactivate' : 'Activate'}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
 
       {/* Security Alerts */}
       <Card className="p-6 space-y-4">

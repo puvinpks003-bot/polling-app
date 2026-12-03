@@ -18,6 +18,7 @@ interface AuthContextType {
     email?: string;
     password?: string;
     invite_secret?: string;
+    admin_role?: 'super_admin' | 'poll_admin';
   }) => Promise<any>;
   loginEmployee: (data: { full_name: string; mobile_number: string }) => Promise<any>;
   requestEmployeeOtp: (data: { full_name: string; mobile_number: string }) => Promise<any>;
@@ -176,6 +177,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     email?: string;
     password?: string;
     invite_secret?: string;
+    admin_role?: 'super_admin' | 'poll_admin';
   }) => {
     const res = await authApi.adminSignup(data);
     if (res.access) {
