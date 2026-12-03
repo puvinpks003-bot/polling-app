@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { pollApi, analyticsApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
@@ -50,10 +50,55 @@ const CustomChartTooltip = ({ active, payload }: any) => {
   return null;
 };
 
+interface ClickableTickProps {
+  x?: number;
+  y?: number;
+  payload?: { value?: string };
+  axis: 'x' | 'y';
+  selectedValue: string;
+  onSelect: (value: string) => void;
+}
+
+const ClickableAxisTick: React.FC<ClickableTickProps> = ({
+  x = 0,
+  y = 0,
+  payload,
+  axis,
+  selectedValue,
+  onSelect,
+}) => {
+  const label = String(payload?.value || '');
+  const isSelected = selectedValue === label;
+  const displayLabel =
+    axis === 'y' && label.length > 16 ? `${label.slice(0, 15)}…` : label;
+
+  return (
+    <g
+      transform={`translate(${x},${y})`}
+      onClick={() => label && onSelect(label)}
+      style={{ cursor: label ? 'pointer' : 'default' }}
+    >
+      <title>{label ? `Filter voters by "${label}"` : ''}</title>
+      <text
+        x={axis === 'y' ? -6 : 0}
+        y={axis === 'y' ? 4 : 12}
+        textAnchor={axis === 'y' ? 'end' : 'middle'}
+        fill={isSelected ? '#60a5fa' : '#cbd5e1'}
+        fontSize={11}
+        fontWeight={isSelected ? 700 : 500}
+        textDecoration={isSelected ? 'underline' : undefined}
+      >
+        {displayLabel}
+      </text>
+    </g>
+  );
+};
+
 export const PollResultsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const pollIdParam = searchParams.get('poll_id');
+  const voterRecordsRef = useRef<HTMLDivElement | null>(null);
 
   const [polls, setPolls] = useState<Poll[]>([]);
   const [selectedPollId, setSelectedPollId] = useState<number | null>(pollIdParam ? Number(pollIdParam) : null);
@@ -183,6 +228,17 @@ export const PollResultsPage: React.FC = () => {
   const effectiveSelectionFilter = recordedSelectionOptions.some((o) => o.label === selectionFilter)
     ? selectionFilter
     : 'all';
+
+  const handleToggleSelectionFilter = (optionText: string, scrollToTable = false) => {
+    if (!optionText) return;
+    setSelectionFilter((prev) => (prev === optionText ? 'all' : optionText));
+    setVoterPage(1);
+    if (scrollToTable && selectionFilter !== optionText) {
+      setTimeout(() => {
+        voterRecordsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+    }
+  };
 
   const filteredVoters = (results?.voters || []).filter(v => {
     const q = voterSearch.toLowerCase();
@@ -501,12 +557,48 @@ export const PollResultsPage: React.FC = () => {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
                         <XAxis type="number" stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
-                        <YAxis dataKey="text" type="category" stroke="#94a3b8" fontSize={11} width={110} tickLine={false} tick={{ fill: '#cbd5e1' }} />
+                        <YAxis
+                          dataKey="text"
+                          type="category"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          width={110}
+                          tickLine={false}
+                          tick={(props: any) => (
+                            <ClickableAxisTick
+                              {...props}
+                              axis="y"
+                              selectedValue={effectiveSelectionFilter}
+                              onSelect={(val) => handleToggleSelectionFilter(val, true)}
+                            />
+                          )}
+                        />
                         <Tooltip content={<CustomChartTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={15} />
-                        <Bar dataKey="vote_count" radius={[0, 8, 8, 0]} barSize={22} animationDuration={1000}>
-                          {results.options.map((_, index) => (
-                            <Cell key={`bar-${index}`} fill={`url(#${GRADIENTS[index % GRADIENTS.length].id})`} />
-                          ))}
+                        <Bar
+                          dataKey="vote_count"
+                          radius={[0, 8, 8, 0]}
+                          barSize={22}
+                          animationDuration={1000}
+                          cursor="pointer"
+                          onClick={(data: any) => {
+                            const label = data?.text || data?.payload?.text;
+                            if (label) handleToggleSelectionFilter(label, true);
+                          }}
+                        >
+                          {results.options.map((opt, index) => {
+                            const isDimmed = effectiveSelectionFilter !== 'all' && effectiveSelectionFilter !== opt.text;
+                            const isSelected = effectiveSelectionFilter === opt.text;
+                            return (
+                              <Cell
+                                key={`bar-${index}`}
+                                fill={`url(#${GRADIENTS[index % GRADIENTS.length].id})`}
+                                fillOpacity={isDimmed ? 0.3 : 1}
+                                stroke={isSelected ? '#ffffff' : 'none'}
+                                strokeWidth={isSelected ? 2 : 0}
+                                cursor="pointer"
+                              />
+                            );
+                          })}
                         </Bar>
                       </BarChart>
                     ) : (
@@ -520,13 +612,47 @@ export const PollResultsPage: React.FC = () => {
                           ))}
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                        <XAxis dataKey="text" stroke="#94a3b8" fontSize={11} tickLine={false} tick={{ fill: '#cbd5e1' }} />
+                        <XAxis
+                          dataKey="text"
+                          stroke="#94a3b8"
+                          fontSize={11}
+                          tickLine={false}
+                          tick={(props: any) => (
+                            <ClickableAxisTick
+                              {...props}
+                              axis="x"
+                              selectedValue={effectiveSelectionFilter}
+                              onSelect={(val) => handleToggleSelectionFilter(val, true)}
+                            />
+                          )}
+                        />
                         <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
                         <Tooltip content={<CustomChartTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={15} />
-                        <Bar dataKey="vote_count" radius={[8, 8, 0, 0]} barSize={32} animationDuration={1000}>
-                          {results.options.map((_, index) => (
-                            <Cell key={`vert-bar-${index}`} fill={`url(#vert-${GRADIENTS[index % GRADIENTS.length].id})`} />
-                          ))}
+                        <Bar
+                          dataKey="vote_count"
+                          radius={[8, 8, 0, 0]}
+                          barSize={32}
+                          animationDuration={1000}
+                          cursor="pointer"
+                          onClick={(data: any) => {
+                            const label = data?.text || data?.payload?.text;
+                            if (label) handleToggleSelectionFilter(label, true);
+                          }}
+                        >
+                          {results.options.map((opt, index) => {
+                            const isDimmed = effectiveSelectionFilter !== 'all' && effectiveSelectionFilter !== opt.text;
+                            const isSelected = effectiveSelectionFilter === opt.text;
+                            return (
+                              <Cell
+                                key={`vert-bar-${index}`}
+                                fill={`url(#vert-${GRADIENTS[index % GRADIENTS.length].id})`}
+                                fillOpacity={isDimmed ? 0.3 : 1}
+                                stroke={isSelected ? '#ffffff' : 'none'}
+                                strokeWidth={isSelected ? 2 : 0}
+                                cursor="pointer"
+                              />
+                            );
+                          })}
                         </Bar>
                       </BarChart>
                     )}
@@ -535,8 +661,21 @@ export const PollResultsPage: React.FC = () => {
               </div>
 
               {/* Quick Summary Pill Bar */}
-              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-3 border-t border-slate-800/80 mt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-3 border-t border-slate-800/80 mt-2">
                 <span>Total Recorded: <strong className="text-white font-mono">{totalVotes}</strong></span>
+                {effectiveSelectionFilter !== 'all' ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectionFilter('all')}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 hover:bg-blue-500/25 cursor-pointer transition-colors"
+                    title="Click to clear filter"
+                  >
+                    <span>Filtered: <strong>{effectiveSelectionFilter}</strong></span>
+                    <span className="text-xs leading-none">✕</span>
+                  </button>
+                ) : (
+                  <span className="text-slate-500">Click any bar or label to filter voters</span>
+                )}
                 <span>Active Choices: <strong className="text-blue-400 font-mono">{results.options.length}</strong></span>
               </div>
             </Card>
@@ -581,18 +720,25 @@ export const PollResultsPage: React.FC = () => {
                         animationDuration={1000}
                         onMouseEnter={(entry) => setHoveredSlice(entry)}
                         onMouseLeave={() => setHoveredSlice(null)}
+                        onClick={(entry: any) => {
+                          const label = entry?.text || entry?.name || entry?.payload?.text;
+                          if (label) handleToggleSelectionFilter(label, true);
+                        }}
                       >
                         {results.options.map((opt, index) => {
                           const isHovered = hoveredSlice && (hoveredSlice.id === opt.id || hoveredSlice.text === opt.text);
+                          const isSelected = effectiveSelectionFilter === opt.text;
+                          const isDimmed = effectiveSelectionFilter !== 'all' && !isSelected;
                           return (
                             <Cell
                               key={`pie-cell-${index}`}
                               fill={`url(#pie-${GRADIENTS[index % GRADIENTS.length].id})`}
-                              stroke={isHovered ? '#ffffff' : '#090d16'}
-                              strokeWidth={isHovered ? 3 : 2}
+                              fillOpacity={isDimmed ? 0.3 : 1}
+                              stroke={isHovered || isSelected ? '#ffffff' : '#090d16'}
+                              strokeWidth={isHovered || isSelected ? 3 : 2}
                               className="transition-all duration-200 cursor-pointer"
                               style={{
-                                filter: isHovered ? 'drop-shadow(0 0 8px rgba(56, 189, 248, 0.6))' : 'none',
+                                filter: isHovered || isSelected ? 'drop-shadow(0 0 8px rgba(56, 189, 248, 0.6))' : 'none',
                               }}
                             />
                           );
@@ -634,21 +780,29 @@ export const PollResultsPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Extraordinary Styled Legend Cards */}
+                {/* Extraordinary Styled Legend Cards (Click to Filter Voters) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 pt-3 border-t border-slate-800/80">
                   {results.options.map((opt, index) => {
                     const grad = GRADIENTS[index % GRADIENTS.length];
+                    const isSelected = effectiveSelectionFilter === opt.text;
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={opt.id}
-                        className="px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-slate-700/80 transition-colors flex items-center justify-between gap-2"
+                        onClick={() => handleToggleSelectionFilter(opt.text, true)}
+                        title={isSelected ? `Clear "${opt.text}" filter` : `Filter voters who chose "${opt.text}"`}
+                        className={`px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 text-left cursor-pointer ${
+                          isSelected
+                            ? 'bg-blue-500/15 border-blue-500/70 ring-1 ring-blue-500/40'
+                            : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/70'
+                        }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span
                             className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                             style={{ backgroundColor: grad.start, boxShadow: `0 0 8px ${grad.start}80` }}
                           />
-                          <span className="text-xs text-slate-200 font-medium truncate" title={opt.text}>
+                          <span className={`text-xs font-medium truncate ${isSelected ? 'text-white font-semibold' : 'text-slate-200'}`} title={opt.text}>
                             {opt.text}
                           </span>
                         </div>
@@ -658,7 +812,7 @@ export const PollResultsPage: React.FC = () => {
                             {opt.percentage}%
                           </span>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -682,10 +836,25 @@ export const PollResultsPage: React.FC = () => {
               {results.options.map((opt, idx) => {
                 const grad = GRADIENTS[idx % GRADIENTS.length];
                 const isLeader = maxVotes > 0 && (leaderIds.has(opt.id) || opt.vote_count === maxVotes);
+                const isSelected = effectiveSelectionFilter === opt.text;
                 return (
                   <div
                     key={opt.id}
-                    className="p-3.5 rounded-xl bg-slate-950/50 border border-slate-800/70 hover:border-slate-700 transition-colors space-y-2"
+                    onClick={() => handleToggleSelectionFilter(opt.text, true)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleToggleSelectionFilter(opt.text, true);
+                      }
+                    }}
+                    title={isSelected ? `Clear "${opt.text}" filter` : `Filter voters who chose "${opt.text}"`}
+                    className={`p-3.5 rounded-xl border transition-all space-y-2 cursor-pointer ${
+                      isSelected
+                        ? 'bg-blue-500/10 border-blue-500/60 ring-1 ring-blue-500/30'
+                        : 'bg-slate-950/50 border-slate-800/70 hover:border-slate-700'
+                    }`}
                   >
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -744,6 +913,7 @@ export const PollResultsPage: React.FC = () => {
           </Card>
 
           {/* NEW SECTION: EMPLOYEE VOTER DETAILS & SELECTIONS + RE-SUBMIT */}
+          <div ref={voterRecordsRef}>
           <Card className="p-6 space-y-5">
             {/* Header & Controls */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -948,6 +1118,7 @@ export const PollResultsPage: React.FC = () => {
               </>
             )}
           </Card>
+          </div>
 
           {/* REMAINING VOTERS LIST */}
           <Card className="p-6 space-y-5">
