@@ -8,7 +8,7 @@ import {
   BarChart3, Award, Users, CheckCircle2,
   FileSpreadsheet, FileText, Loader2, ArrowLeft, Lock, Star, ChevronDown,
   RotateCcw, Search, AlertCircle, Plus, Sparkles, TrendingUp, Layers,
-  Clock
+  Clock, Filter
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -67,6 +67,7 @@ export const PollResultsPage: React.FC = () => {
   const [resetSuccessMsg, setResetSuccessMsg] = useState<string | null>(null);
   const [resetErrorMsg, setResetErrorMsg] = useState<string | null>(null);
   const [voterSearch, setVoterSearch] = useState('');
+  const [selectionFilter, setSelectionFilter] = useState('all');
   const [remainingSearch, setRemainingSearch] = useState('');
   const [exportingFormat, setExportingFormat] = useState<string | null>(null);
   const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('vertical');
@@ -164,14 +165,36 @@ export const PollResultsPage: React.FC = () => {
   const topLeader = leaders[0] || null;
   const leaderIds = new Set(leaders.map((l) => l.id));
 
+  const recordedSelectionOptions = (() => {
+    const counts = new Map<string, number>();
+    if (results?.voting_type !== 'rating') {
+      (results?.options || []).forEach((o) => {
+        if (o.text) counts.set(o.text, 0);
+      });
+    }
+    (results?.voters || []).forEach((v) => {
+      (v.selections || []).forEach((sel) => {
+        counts.set(sel, (counts.get(sel) || 0) + 1);
+      });
+    });
+    return Array.from(counts.entries()).map(([label, count]) => ({ label, count }));
+  })();
+
+  const effectiveSelectionFilter = recordedSelectionOptions.some((o) => o.label === selectionFilter)
+    ? selectionFilter
+    : 'all';
+
   const filteredVoters = (results?.voters || []).filter(v => {
     const q = voterSearch.toLowerCase();
-    return (
+    const matchesSearch =
       v.employee_name.toLowerCase().includes(q) ||
       v.employee_id.toLowerCase().includes(q) ||
       (v.mobile_number && v.mobile_number.toLowerCase().includes(q)) ||
-      v.selections.some(s => s.toLowerCase().includes(q))
-    );
+      v.selections.some(s => s.toLowerCase().includes(q));
+    const matchesSelection =
+      effectiveSelectionFilter === 'all' ||
+      v.selections.includes(effectiveSelectionFilter);
+    return matchesSearch && matchesSelection;
   });
 
   // Pagination State (10 records per page)
@@ -180,7 +203,7 @@ export const PollResultsPage: React.FC = () => {
 
   useEffect(() => {
     setVoterPage(1);
-  }, [voterSearch, selectedPollId]);
+  }, [voterSearch, effectiveSelectionFilter, selectedPollId]);
 
   const paginatedVoters = filteredVoters.slice(
     (voterPage - 1) * VOTER_PAGE_SIZE,
@@ -723,9 +746,9 @@ export const PollResultsPage: React.FC = () => {
           {/* NEW SECTION: EMPLOYEE VOTER DETAILS & SELECTIONS + RE-SUBMIT */}
           <Card className="p-6 space-y-5">
             {/* Header & Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2.5">
+                <h3 className="text-base font-bold text-white flex items-center gap-2.5 flex-wrap">
                   <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
                     <Users className="w-4 h-4" />
                   </div>
@@ -739,25 +762,46 @@ export const PollResultsPage: React.FC = () => {
                 </p>
               </div>
 
-              {/* Search voter */}
-              <div className="relative w-full sm:w-72">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Search voter, ID, or selection..."
-                  value={voterSearch}
-                  onChange={(e) => setVoterSearch(e.target.value)}
-                  className="w-full pl-9 pr-8 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-1 focus:ring-blue-500/30 transition-all"
-                />
-                {voterSearch && (
-                  <button
-                    onClick={() => setVoterSearch('')}
-                    className="absolute right-2.5 top-2 text-slate-400 hover:text-white text-xs px-1"
-                    title="Clear search"
+              {/* Recorded Selection Filter Dropdown + Search */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+                <div className="relative w-full sm:w-56">
+                  <Filter className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <select
+                    value={effectiveSelectionFilter}
+                    onChange={(e) => setSelectionFilter(e.target.value)}
+                    aria-label="Filter by recorded selection"
+                    className="w-full pl-8 pr-8 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-blue-500/80 focus:ring-1 focus:ring-blue-500/30 transition-all appearance-none cursor-pointer"
                   >
-                    ✕
-                  </button>
-                )}
+                    <option value="all">All Recorded Selections</option>
+                    {recordedSelectionOptions.map((opt) => (
+                      <option key={opt.label} value={opt.label}>
+                        {opt.label} ({opt.count})
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5 pointer-events-none" />
+                </div>
+
+                {/* Search voter */}
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    placeholder="Search voter, ID, or selection..."
+                    value={voterSearch}
+                    onChange={(e) => setVoterSearch(e.target.value)}
+                    className="w-full pl-9 pr-8 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500/80 focus:ring-1 focus:ring-blue-500/30 transition-all"
+                  />
+                  {voterSearch && (
+                    <button
+                      onClick={() => setVoterSearch('')}
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-white text-xs px-1"
+                      title="Clear search"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -765,6 +809,20 @@ export const PollResultsPage: React.FC = () => {
               <div className="p-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800/50">
                 <Users className="w-8 h-8 text-slate-600 mx-auto mb-2 opacity-50" />
                 No individual voter records found for this poll.
+              </div>
+            ) : filteredVoters.length === 0 ? (
+              <div className="p-12 text-center text-xs text-slate-400 bg-slate-950/40 rounded-xl border border-slate-800/50 space-y-2.5">
+                <p>No voter records match your current search or recorded selection filter.</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVoterSearch('');
+                    setSelectionFilter('all');
+                  }}
+                  className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer transition-colors"
+                >
+                  Clear Filters
+                </button>
               </div>
             ) : (
               <>
