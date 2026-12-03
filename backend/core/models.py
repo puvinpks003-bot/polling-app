@@ -3,6 +3,13 @@ from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 from django.core.validators import MinValueValidator, MaxValueValidator
+from security.field_protection import (
+    protect_admin_record,
+    protect_employee_record,
+    resolve_admin_phone,
+    resolve_employee_email,
+    resolve_employee_mobile,
+)
 
 
 class AdminUser(AbstractUser):
@@ -12,10 +19,20 @@ class AdminUser(AbstractUser):
     """
     email = models.EmailField(unique=True)
     phone_number = models.CharField(max_length=20, blank=True, null=True)
+    phone_encrypted = models.TextField(blank=True, default='')
+    phone_hmac = models.CharField(max_length=64, blank=True, null=True, db_index=True)
+    encryption_key_version = models.PositiveIntegerField(default=1)
     department = models.CharField(max_length=100, blank=True, default='Management')
     is_super_admin = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        protect_admin_record(self)
+        super().save(*args, **kwargs)
+
+    def get_decrypted_phone(self):
+        return resolve_admin_phone(self)
 
     @property
     def role(self):
@@ -51,7 +68,12 @@ class Employee(models.Model):
     employee_id = models.CharField(max_length=50, unique=True, db_index=True)
     full_name = models.CharField(max_length=150, db_index=True)
     mobile_number = models.CharField(max_length=25, unique=True, db_index=True)
+    mobile_encrypted = models.TextField(blank=True, default='')
+    mobile_hmac = models.CharField(max_length=64, unique=True, null=True, blank=True, db_index=True)
     email = models.EmailField(blank=True, null=True, unique=True)
+    email_encrypted = models.TextField(blank=True, default='')
+    email_hmac = models.CharField(max_length=64, unique=True, null=True, blank=True, db_index=True)
+    encryption_key_version = models.PositiveIntegerField(default=1)
     department = models.ForeignKey(
         Department,
         on_delete=models.PROTECT,
@@ -73,14 +95,22 @@ class Employee(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.full_name} ({self.employee_id}) - {self.mobile_number}"
+        # Avoid exposing plaintext PII in logs/admin traces
+        return f"{self.full_name} ({self.employee_id})"
 
     def save(self, *args, **kwargs):
         if self.email is not None and not str(self.email).strip():
             self.email = None
         elif self.email:
             self.email = str(self.email).strip()
+        protect_employee_record(self)
         super().save(*args, **kwargs)
+
+    def get_decrypted_mobile(self):
+        return resolve_employee_mobile(self)
+
+    def get_decrypted_email(self):
+        return resolve_employee_email(self)
 
     @property
     def is_authenticated(self):
