@@ -192,6 +192,13 @@ export const pollApi = {
     const res = await apiClient.get<Poll[]>('/voting/history/');
     return res.data;
   },
+  resolveImages: async (theme: string, options: string[]) => {
+    const res = await apiClient.post<{ images: Record<string, string> }>('/polls/resolve-images/', {
+      theme,
+      options,
+    });
+    return res.data?.images || {};
+  },
 };
 
 // Comment Services

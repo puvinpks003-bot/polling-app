@@ -4,6 +4,8 @@ import { employeeApi, pollApi } from '../../lib/api';
 import { Employee, Poll, TargetAudience } from '../../types';
 import { Card, Badge, Button, Modal, Skeleton, Pagination, cn } from '../../components/ui';
 import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector';
+import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
+import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import {
   ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
   RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock, Play, XCircle
@@ -136,6 +138,24 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [resetVotesOnSave, setResetVotesOnSave] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+
+  const {
+    themeMeta: editThemeMeta,
+    getOptionImage: getEditOptionImage,
+    markImageFailed: markEditImageFailed,
+  } = usePollOptionImages(
+    isEditModalOpen && editingPoll
+      ? {
+          title: editTitle,
+          description: editDescription,
+          category_name: editingPoll.category_name,
+          cover_image: editingPoll.cover_image,
+          voting_type: editVotingType,
+          options: editOptions,
+        }
+      : null,
+    450
+  );
 
   // Resubmit Modal State (Voter Roster for Selected Poll)
   const [isResubmitModalOpen, setIsResubmitModalOpen] = useState(false);
@@ -1199,8 +1219,12 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
             {['single_choice', 'multiple_choice', 'yes_no', 'ranked_choice'].includes(editVotingType) && (
               <div className="space-y-2 pt-2 border-t border-slate-800">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                    Ballot Options
+                  <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    <span>Ballot Options</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold normal-case tracking-normal bg-blue-500/15 text-sky-300 border border-blue-400/30">
+                      <Sparkles className="w-2.5 h-2.5 text-sky-400" />
+                      {editThemeMeta.badgeLabel || 'Auto Visuals'}
+                    </span>
                   </label>
                   {editVotingType !== 'yes_no' && (
                     <Button
@@ -1220,6 +1244,12 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                   {editOptions.map((opt, i) => (
                     <div key={i} className="flex items-center gap-2">
                       <span className="w-5 text-right font-mono text-slate-500 text-xs">{i + 1}.</span>
+                      <OptionThumbnail
+                        src={getEditOptionImage(opt.id ?? i)}
+                        alt={opt.text || `Option ${i + 1}`}
+                        size="xs"
+                        onError={() => markEditImageFailed(opt.id ?? i)}
+                      />
                       <input
                         type="text"
                         value={opt.text}

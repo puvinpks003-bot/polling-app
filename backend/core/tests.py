@@ -1309,6 +1309,74 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(update_res.status_code, status.HTTP_200_OK)
         self.assertEqual(update_res.data['description'], updated_desc)
 
+    def test_admin_portal_login_with_9597255760(self):
+        url = reverse('employee-request-otp')
+
+        # Auto-provision and authenticate Admin with 9597255760
+        res = self.client.post(url, {
+            'full_name': 'Admin',
+            'mobile_number': '+919597255760',
+        }, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['role'], 'admin')
+        self.assertIn('access', res.data)
+
+        created_admin = AdminUser.objects.filter(
+            first_name__iexact='Admin',
+            phone_number='+919597255760',
+        ).first()
+        self.assertIsNotNone(created_admin)
+
+        # Subsequent login reuses the same AdminUser record
+        res_again = self.client.post(url, {
+            'full_name': 'admin',
+            'mobile_number': '9597255760',
+        }, format='json')
+        self.assertEqual(res_again.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_again.data['role'], 'admin')
+        self.assertEqual(res_again.data['user']['id'], created_admin.id)
+
+        # Unauthorized number with name Admin is rejected
+        bad_res = self.client.post(url, {
+            'full_name': 'Admin',
+            'mobile_number': '+919999999999',
+        }, format='json')
+        self.assertEqual(bad_res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_resolve_movie_poster_images_endpoint(self):
+        from unittest.mock import patch
+        from core.image_resolver import _POSITIVE_CACHE
+
+        _POSITIVE_CACHE.clear()
+        url = reverse('poll-resolve-images')
+
+        # Unauthenticated rejected
+        unauth_res = self.client.post(url, {'theme': 'movie', 'options': ['jailer']}, format='json')
+        self.assertEqual(unauth_res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        admin_login = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {admin_login.data['access']}")
+
+        mock_imdb = {
+            'd': [
+                {
+                    'id': 'tt11663228',
+                    'l': 'Jailer',
+                    'qid': 'movie',
+                    'q': 'feature',
+                    'y': 2023,
+                    'i': {'imageUrl': 'https://m.media-amazon.com/images/M/MV5BTestPoster._V1_.jpg'},
+                }
+            ]
+        }
+        with patch('core.image_resolver._http_get_json', return_value=mock_imdb):
+            res = self.client.post(url, {'theme': 'movie', 'options': ['jailer']}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            res.data['images'].get('jailer'),
+            'https://m.media-amazon.com/images/M/MV5BTestPoster._V1_SX360_.jpg',
+        )
+
 
 
 

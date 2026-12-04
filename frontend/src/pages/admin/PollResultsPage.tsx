@@ -4,6 +4,8 @@ import { pollApi, analyticsApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Poll, PollResults } from '../../types';
 import { Card, Badge, Button, Modal, Skeleton, Pagination } from '../../components/ui';
+import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
+import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import {
   BarChart3, Award, Users, CheckCircle2,
   FileSpreadsheet, FileText, Loader2, ArrowLeft, Lock, Star, ChevronDown,
@@ -209,6 +211,20 @@ export const PollResultsPage: React.FC = () => {
   const isTie = leaders.length > 1;
   const topLeader = leaders[0] || null;
   const leaderIds = new Set(leaders.map((l) => l.id));
+
+  const selectedPollMeta = polls.find((p) => p.id === selectedPollId);
+  const { getOptionImage, markImageFailed } = usePollOptionImages(
+    results
+      ? {
+          title: results.title || selectedPollMeta?.title,
+          description: selectedPollMeta?.description,
+          category_name: selectedPollMeta?.category_name,
+          cover_image: selectedPollMeta?.cover_image,
+          voting_type: results.voting_type,
+          options: results.options,
+        }
+      : null
+  );
 
   const recordedSelectionOptions = (() => {
     const counts = new Map<string, number>();
@@ -485,8 +501,17 @@ export const PollResultsPage: React.FC = () => {
                           : `Leading with ${topLeader.percentage}% ballot share`}
                       </span>
                     </div>
-                    <h3 className="text-lg sm:text-xl font-black text-white mt-1 tracking-tight">
-                      {leaders.map((l) => l.text).join(', ')}
+                    <h3 className="text-lg sm:text-xl font-black text-white mt-1 tracking-tight flex items-center gap-2.5 flex-wrap">
+                      {results.voting_type !== 'rating' && topLeader && !isTie && (
+                        <OptionThumbnail
+                          src={getOptionImage(topLeader.id)}
+                          alt={topLeader.text}
+                          size="sm"
+                          isWinner
+                          onError={() => markImageFailed(topLeader.id)}
+                        />
+                      )}
+                      <span>{leaders.map((l) => l.text).join(', ')}</span>
                     </h3>
                   </div>
                 </div>
@@ -802,6 +827,13 @@ export const PollResultsPage: React.FC = () => {
                             className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
                             style={{ backgroundColor: grad.start, boxShadow: `0 0 8px ${grad.start}80` }}
                           />
+                          <OptionThumbnail
+                            src={getOptionImage(opt.id)}
+                            alt={opt.text}
+                            size="xs"
+                            isSelected={isSelected}
+                            onError={() => markImageFailed(opt.id)}
+                          />
                           <span className={`text-xs font-medium truncate ${isSelected ? 'text-white font-semibold' : 'text-slate-200'}`} title={opt.text}>
                             {opt.text}
                           </span>
@@ -859,7 +891,7 @@ export const PollResultsPage: React.FC = () => {
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
-                          className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center font-mono ${
+                          className={`w-6 h-6 rounded-lg text-xs font-black flex items-center justify-center font-mono shrink-0 ${
                             isLeader
                               ? isTie
                                 ? 'bg-sky-400/20 text-sky-300 border border-sky-400/40'
@@ -873,6 +905,16 @@ export const PollResultsPage: React.FC = () => {
                         >
                           #{idx + 1}
                         </span>
+                        {results.voting_type !== 'rating' && (
+                          <OptionThumbnail
+                            src={getOptionImage(opt.id)}
+                            alt={opt.text}
+                            size="sm"
+                            isWinner={isLeader}
+                            isSelected={isSelected}
+                            onError={() => markImageFailed(opt.id)}
+                          />
+                        )}
                         <span className="font-bold text-white truncate">{opt.text}</span>
                         {isLeader && (
                           <span

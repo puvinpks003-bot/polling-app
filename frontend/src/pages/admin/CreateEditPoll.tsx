@@ -6,7 +6,9 @@ import { getKolkataDatetimeLocalString, toKolkataIsoString } from '../../lib/dat
 import { validatePollForm } from '../../lib/pollValidation';
 import { Button, Input, Card } from '../../components/ui';
 import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector';
-import { Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
+import { usePollOptionImages } from '../../hooks/usePollOptionImages';
+import { Plus, Trash2, ArrowLeft, Sparkles } from 'lucide-react';
 
 export const CreateEditPoll: React.FC = () => {
   const navigate = useNavigate();
@@ -42,6 +44,16 @@ export const CreateEditPoll: React.FC = () => {
     { text: 'Option 1' },
     { text: 'Option 2' },
   ]);
+
+  const { themeMeta, getOptionImage, markImageFailed } = usePollOptionImages(
+    {
+      title,
+      description,
+      voting_type: votingType,
+      options,
+    },
+    450
+  );
 
   const handleVotingTypeChange = (type: any) => {
     setVotingType(type);
@@ -235,10 +247,16 @@ export const CreateEditPoll: React.FC = () => {
         {/* Options Builder */}
         {votingType !== 'rating' && (
           <div className="pt-4 border-t border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h4 className="text-sm font-bold text-white">Poll Options</h4>
-                <p className="text-xs text-slate-400">Define the selectable ballot options</p>
+                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                  <span>Poll Options</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/15 text-sky-300 border border-blue-400/30">
+                    <Sparkles className="w-2.5 h-2.5 text-sky-400" />
+                    {themeMeta.badgeLabel || 'Auto Option Visuals'}
+                  </span>
+                </h4>
+                <p className="text-xs text-slate-400">Define ballot options — thumbnails auto-generate from option content</p>
               </div>
               {votingType !== 'yes_no' && (
                 <Button type="button" size="sm" variant="outline" onClick={handleAddOption} className="gap-1">
@@ -250,8 +268,14 @@ export const CreateEditPoll: React.FC = () => {
 
             <div className="space-y-2.5">
               {options.map((opt, idx) => (
-                <div key={idx} className="flex items-center gap-2">
+                <div key={idx} className="flex items-center gap-2.5">
                   <span className="w-6 text-center text-xs font-bold text-slate-500">{idx + 1}</span>
+                  <OptionThumbnail
+                    src={getOptionImage(idx)}
+                    alt={opt.text || `Option ${idx + 1}`}
+                    size="sm"
+                    onError={() => markImageFailed(idx)}
+                  />
                   <input
                     type="text"
                     placeholder={`Option ${idx + 1}`}

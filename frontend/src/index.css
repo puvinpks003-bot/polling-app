@@ -80,3 +80,41 @@ body {
 *::-webkit-scrollbar-thumb:hover {
   background-color: rgba(100, 116, 139, 0.8);
 }
+
+/* Animated Progress Bar Grow & Shimmer */
+@keyframes progressGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes progressSheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.progress-bar-animated {
+  transform-origin: left center;
+  animation: progressGrow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.progress-bar-animated::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  animation: progressSheen 2.4s ease-in-out infinite;
+}

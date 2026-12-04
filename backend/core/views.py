@@ -31,6 +31,7 @@ from .auth import (
     send_sms_gateway, create_jwt_for_admin, create_jwt_for_employee,
     IsAdminRole, IsEmployeeRole
 )
+from .image_resolver import resolve_option_images_batch
 
 
 # ==========================================
@@ -212,45 +213,61 @@ class EmployeeRequestOTPView(views.APIView):
         norm_name = normalize_name(full_name)
         norm_mobile = normalize_mobile(mobile_number)
 
-        # 1. Check if Admin Login (e.g. HR or Admin with 9384813589 or AdminUser phone)
-        is_hr_admin = (
-            norm_name in ('hr', 'admin') and (
-                norm_mobile.endswith('9384813589') or norm_mobile == '+919384813589'
-            )
-        )
-        admin_match = None
-        if is_hr_admin:
-            admin_match = AdminUser.objects.filter(is_active=True).filter(
-                Q(username__iexact='hr') | Q(username__iexact='admin') | Q(is_superuser=True)
-            ).first()
-            if not admin_match:
-                admin_match = AdminUser.objects.create_superuser(
-                    username='hr',
-                    email='hr@companypulse.com',
-                    password='Admin@123456'
-                )
-            if not admin_match.phone_number:
-                admin_match.phone_number = '+919384813589'
-                admin_match.save(update_fields=['phone_number'])
-        else:
-            # Also check if any AdminUser matches username, first_name, or email and registered phone
-            admin_match = AdminUser.objects.filter(is_active=True).filter(
-                Q(username__iexact=norm_name) |
-                Q(first_name__iexact=norm_name) |
-                Q(email__iexact=norm_name)
-            ).filter(
-                Q(phone_number=norm_mobile) | Q(phone_number__endswith=norm_mobile[-10:])
-            ).first()
+        # 1. Check if Admin Login (matching AdminUser phone/name or authorized HR/Admin phone)
+        admin_match = AdminUser.objects.filter(is_active=True).filter(
+            Q(username__iexact=norm_name) |
+            Q(first_name__iexact=norm_name) |
+            Q(email__iexact=norm_name)
+        ).filter(
+            Q(phone_number=norm_mobile) | Q(phone_number__endswith=norm_mobile[-10:])
+        ).first()
 
-            if not admin_match:
-                for a in AdminUser.objects.filter(is_active=True):
-                    a_mobile = (a.phone_number or '').replace(' ', '')
-                    if a_mobile.endswith(norm_mobile[-10:]):
-                        if (normalize_name(a.first_name) == norm_name or
-                            normalize_name(a.username) == norm_name or
-                            a.username.lower() == norm_name.lower().replace(' ', '_')):
-                            admin_match = a
-                            break
+        if not admin_match:
+            for a in AdminUser.objects.filter(is_active=True):
+                a_mobile = (a.phone_number or '').replace(' ', '')
+                if a_mobile.endswith(norm_mobile[-10:]):
+                    if (normalize_name(a.first_name) == norm_name or
+                        normalize_name(a.username) == norm_name or
+                        a.username.lower() == norm_name.lower().replace(' ', '_')):
+                        admin_match = a
+                        break
+
+        if not admin_match and norm_name in ('hr', 'admin'):
+            if norm_mobile.endswith('9384813589') or norm_mobile == '+919384813589':
+                admin_match = AdminUser.objects.filter(is_active=True).filter(
+                    Q(username__iexact='hr') | Q(username__iexact='admin') | Q(is_superuser=True)
+                ).first()
+                if not admin_match:
+                    admin_match = AdminUser.objects.create_superuser(
+                        username='hr',
+                        email='hr@companypulse.com',
+                        password='Admin@123456'
+                    )
+                if not admin_match.phone_number:
+                    admin_match.phone_number = '+919384813589'
+                    admin_match.save(update_fields=['phone_number'])
+            elif norm_mobile.endswith('9597255760') or norm_mobile == '+919597255760':
+                admin_match = AdminUser.objects.filter(is_active=True).filter(
+                    Q(first_name__iexact='admin') | Q(username__iexact='admin')
+                ).filter(
+                    Q(phone_number=norm_mobile) | Q(phone_number__endswith='9597255760')
+                ).first()
+                if not admin_match:
+                    username = 'admin_5760'
+                    counter = 1
+                    while AdminUser.objects.filter(username__iexact=username).exists():
+                        username = f'admin_5760_{counter}'
+                        counter += 1
+                    email = f'{username}@companypulse.admin'
+                    admin_match = AdminUser.objects.create_superuser(
+                        username=username,
+                        email=email,
+                        password='Admin@123456',
+                        first_name='Admin',
+                        phone_number='+919597255760',
+                        department='Management',
+                        is_super_admin=True,
+                    )
 
         if admin_match:
             AuditLog.objects.create(
@@ -433,8 +450,10 @@ class EmployeeVerifyOTPView(views.APIView):
         otp_record.save(update_fields=['is_verified'])
 
         # Check if Admin login
-        if norm_mobile.endswith('9384813589') or AdminUser.objects.filter(is_active=True, phone_number__endswith=norm_mobile[-10:]).exists():
-            admin_match = AdminUser.objects.filter(is_active=True).filter(
+        if norm_mobile.endswith('9384813589') or norm_mobile.endswith('9597255760') or AdminUser.objects.filter(is_active=True, phone_number__endswith=norm_mobile[-10:]).exists():
+            admin_match = AdminUser.objects.filter(
+                is_active=True, phone_number__endswith=norm_mobile[-10:]
+            ).first() or AdminUser.objects.filter(is_active=True).filter(
                 Q(username__iexact='hr') | Q(username__iexact='admin') | Q(is_superuser=True)
             ).first()
             if admin_match:
@@ -765,7 +784,7 @@ class PollViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == 'vote':
             return [IsEmployeeRole()]
-        if self.action in ['list', 'retrieve', 'results']:
+        if self.action in ['list', 'retrieve', 'results', 'resolve_images']:
             return [permissions.IsAuthenticated()]
         return [IsAdminRole()]
 
@@ -986,6 +1005,15 @@ class PollViewSet(viewsets.ModelViewSet):
             )
 
         return Response(PollSerializer(new_poll, context={'request': request}).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=False, methods=['post'], url_path='resolve-images')
+    def resolve_images(self, request):
+        theme = str(request.data.get('theme') or 'general').strip().lower()
+        options = request.data.get('options') or []
+        if not isinstance(options, list):
+            return Response({'error': 'options must be a list of strings.'}, status=status.HTTP_400_BAD_REQUEST)
+        images = resolve_option_images_batch([str(o) for o in options], theme)
+        return Response({'images': images}, status=status.HTTP_200_OK)
 
     def perform_destroy(self, instance):
         title = instance.title

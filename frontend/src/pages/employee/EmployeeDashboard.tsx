@@ -4,11 +4,44 @@ import { useAuth } from '../../context/AuthContext';
 import { pollApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Poll } from '../../types';
-import { Card, Badge, Button, Skeleton } from '../../components/ui';
+import { Card, Button, Skeleton } from '../../components/ui';
+import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
+import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import {
   Vote, CheckCircle2, Clock, Calendar,
-  Lock, Sparkles, ArrowRight, BarChart3, MessageSquare
+  Lock, ArrowRight, BarChart3
 } from 'lucide-react';
+
+const PollCardOptionStrip: React.FC<{ poll: Poll }> = ({ poll }) => {
+  const { getOptionImage, markImageFailed } = usePollOptionImages(poll);
+  if (poll.voting_type === 'rating' || !poll.options || poll.options.length === 0) {
+    return null;
+  }
+
+  const previewOptions = poll.options.slice(0, 4);
+  const remainingCount = poll.options.length - previewOptions.length;
+
+  return (
+    <div className="flex items-center gap-1.5 pt-1 flex-wrap">
+      {previewOptions.map((opt) => (
+        <div key={opt.id} title={opt.text} className="inline-flex items-center gap-1.5 pr-2 py-0.5 pl-0.5 rounded-md bg-slate-950/70 border border-slate-800/80 max-w-[130px]">
+          <OptionThumbnail
+            src={getOptionImage(opt.id)}
+            alt={opt.text}
+            size="xs"
+            onError={() => markImageFailed(opt.id)}
+          />
+          <span className="text-[11px] text-slate-300 truncate">{opt.text}</span>
+        </div>
+      ))}
+      {remainingCount > 0 && (
+        <span className="text-[11px] font-mono text-slate-400 px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800">
+          +{remainingCount} more
+        </span>
+      )}
+    </div>
+  );
+};
 
 export const EmployeeDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -164,6 +197,7 @@ export const EmployeeDashboard: React.FC = () => {
                       {poll.description}
                     </p>
                   </div>
+                  <PollCardOptionStrip poll={poll} />
                 </div>
 
                 <div className="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between">
