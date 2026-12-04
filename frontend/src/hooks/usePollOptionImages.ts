@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  PollContentTheme,
   PollLikeInput,
   buildOptionFallbackMap,
   getPollThemeMeta,
@@ -10,6 +11,7 @@ export function usePollOptionImages(pollLike: PollLikeInput | null | undefined, 
   const title = pollLike?.title || '';
   const description = pollLike?.description || '';
   const categoryName = pollLike?.category_name || '';
+  const selectionMode = pollLike?.selection_mode || null;
   const coverImage = pollLike?.cover_image || null;
   const votingType = pollLike?.voting_type || 'single_choice';
   const optionsJson = JSON.stringify(
@@ -27,11 +29,12 @@ export function usePollOptionImages(pollLike: PollLikeInput | null | undefined, 
         title,
         description,
         category_name: categoryName,
+        selection_mode: selectionMode,
         cover_image: coverImage,
         voting_type: votingType,
         options: normalizedOptions,
       }),
-    [title, description, categoryName, coverImage, votingType, normalizedOptions]
+    [title, description, categoryName, selectionMode, coverImage, votingType, normalizedOptions]
   );
 
   const fallbackMap = useMemo(
@@ -39,11 +42,19 @@ export function usePollOptionImages(pollLike: PollLikeInput | null | undefined, 
     [themeMeta.theme, normalizedOptions]
   );
 
-  const [liveMap, setLiveMap] = useState<Record<string, string>>({});
-  const [failedMap, setFailedMap] = useState<Record<string, boolean>>({});
+  const [liveState, setLiveState] = useState<{
+    theme: PollContentTheme | null;
+    map: Record<string, string>;
+  }>({ theme: null, map: {} });
+  const [failedState, setFailedState] = useState<{
+    theme: PollContentTheme | null;
+    map: Record<string, boolean>;
+  }>({ theme: null, map: {} });
 
   useEffect(() => {
-    if (!normalizedOptions.length || votingType === 'rating') {
+    // Only Cinema/Movie Edition ("Movie Selection") fetches movie posters from websites.
+    // Theater, Hotel, and Confirmation polls resolve instantaneously from stored/generated visuals.
+    if (!normalizedOptions.length || votingType === 'rating' || themeMeta.theme !== 'movie') {
       return;
     }
 
@@ -58,8 +69,8 @@ export function usePollOptionImages(pollLike: PollLikeInput | null | undefined, 
           const url = resolvedByText[opt.text.trim()];
           if (url) next[key] = url;
         });
-        setLiveMap(next);
-        setFailedMap({});
+        setLiveState({ theme: themeMeta.theme, map: next });
+        setFailedState({ theme: themeMeta.theme, map: {} });
       });
     }, debounceMs);
 
@@ -71,15 +82,27 @@ export function usePollOptionImages(pollLike: PollLikeInput | null | undefined, 
 
   const getOptionImage = (optionIdOrIndex: number | string): string => {
     const key = String(optionIdOrIndex);
-    if (!failedMap[key] && liveMap[key]) {
-      return liveMap[key];
+    const hasLiveMoviePoster =
+      themeMeta.theme === 'movie' &&
+      liveState.theme === 'movie' &&
+      !(failedState.theme === 'movie' && failedState.map[key]) &&
+      liveState.map[key];
+
+    if (hasLiveMoviePoster) {
+      return liveState.map[key];
     }
     return fallbackMap[key] || '';
   };
 
   const markImageFailed = (optionIdOrIndex: number | string) => {
     const key = String(optionIdOrIndex);
-    setFailedMap((prev) => ({ ...prev, [key]: true }));
+    setFailedState((prev) => ({
+      theme: themeMeta.theme,
+      map: {
+        ...(prev.theme === themeMeta.theme ? prev.map : {}),
+        [key]: true,
+      },
+    }));
   };
 
   return {

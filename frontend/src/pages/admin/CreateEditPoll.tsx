@@ -8,6 +8,12 @@ import { Button, Input, Card } from '../../components/ui';
 import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
+import {
+  POLL_SELECTION_OPTIONS,
+  PollSelectionMode,
+  getNextOptionsForSelectionMode,
+  selectionModeToCategoryName,
+} from '../../lib/movieTheme';
 import { Plus, Trash2, ArrowLeft, Sparkles } from 'lucide-react';
 
 export const CreateEditPoll: React.FC = () => {
@@ -44,11 +50,16 @@ export const CreateEditPoll: React.FC = () => {
     { text: 'Option 1' },
     { text: 'Option 2' },
   ]);
+  const [selectionMode, setSelectionMode] = useState<PollSelectionMode>('movie_selection');
+
+  const selectedModeMeta =
+    POLL_SELECTION_OPTIONS.find((item) => item.value === selectionMode) || POLL_SELECTION_OPTIONS[0];
 
   const { themeMeta, getOptionImage, markImageFailed } = usePollOptionImages(
     {
       title,
       description,
+      selection_mode: selectionMode,
       voting_type: votingType,
       options,
     },
@@ -58,11 +69,23 @@ export const CreateEditPoll: React.FC = () => {
   const handleVotingTypeChange = (type: any) => {
     setVotingType(type);
     if (type === 'yes_no') {
+      setSelectionMode('confirmation_selection');
       setOptions([{ text: 'Yes' }, { text: 'No' }]);
     } else if (type === 'rating') {
       setOptions([{ text: 'Rate on scale 1 to 10' }]);
     } else if (options.length < 2) {
       setOptions([{ text: 'Option 1' }, { text: 'Option 2' }]);
+    }
+  };
+
+  const handleSelectionModeChange = (nextMode: PollSelectionMode) => {
+    setSelectionMode(nextMode);
+    if (nextMode !== 'confirmation_selection' && votingType === 'yes_no') {
+      setVotingType('single_choice');
+    }
+    const nextOptions = getNextOptionsForSelectionMode(nextMode, options);
+    if (nextOptions) {
+      setOptions(nextOptions);
     }
   };
 
@@ -105,6 +128,7 @@ export const CreateEditPoll: React.FC = () => {
         title,
         description,
         category: null,
+        new_category_name: selectionModeToCategoryName(selectionMode),
         voting_type: votingType,
         target_audience: targetAudience,
         targeted_departments: [],
@@ -247,23 +271,40 @@ export const CreateEditPoll: React.FC = () => {
         {/* Options Builder */}
         {votingType !== 'rating' && (
           <div className="pt-4 border-t border-slate-800 space-y-3">
-            <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center justify-between flex-wrap gap-3">
               <div>
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                <h4 className="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
                   <span>Poll Options</span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/15 text-sky-300 border border-blue-400/30">
                     <Sparkles className="w-2.5 h-2.5 text-sky-400" />
-                    {themeMeta.badgeLabel || 'Auto Option Visuals'}
+                    {themeMeta.badgeLabel || selectedModeMeta.label}
                   </span>
                 </h4>
-                <p className="text-xs text-slate-400">Define ballot options — thumbnails auto-generate from option content</p>
+                <p className="text-xs text-slate-400">{selectedModeMeta.helperText}</p>
               </div>
-              {votingType !== 'yes_no' && (
-                <Button type="button" size="sm" variant="outline" onClick={handleAddOption} className="gap-1">
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Option
-                </Button>
-              )}
+              <div className="flex items-center gap-2 flex-wrap">
+                <label htmlFor="poll-option-selection-mode" className="sr-only">
+                  Poll Option Selection Type
+                </label>
+                <select
+                  id="poll-option-selection-mode"
+                  value={selectionMode}
+                  onChange={(e) => handleSelectionModeChange(e.target.value as PollSelectionMode)}
+                  className="px-3 py-1.5 bg-slate-950/90 border border-blue-500/40 rounded-lg text-xs font-semibold text-sky-200 focus:outline-none focus:border-blue-400 cursor-pointer"
+                >
+                  {POLL_SELECTION_OPTIONS.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                {votingType !== 'yes_no' && (
+                  <Button type="button" size="sm" variant="outline" onClick={handleAddOption} className="gap-1">
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Option
+                  </Button>
+                )}
+              </div>
             </div>
 
             <div className="space-y-2.5">

@@ -158,9 +158,9 @@ export const AdminLayout: React.FC = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 bg-slate-950 overflow-y-auto">
+      <main className="flex-1 min-w-0 bg-slate-950">
         {/* Top bar on desktop */}
-        <div className="hidden md:flex items-center justify-between px-6 lg:px-8 py-3.5 border-b border-slate-800/80 bg-slate-900/40 backdrop-blur-md sticky top-0 z-30">
+        <header className="hidden md:flex items-center justify-between px-6 lg:px-8 py-3.5 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl shadow-sm shadow-slate-950/50 sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -223,7 +223,7 @@ export const AdminLayout: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </header>
 
         {/* Child Views */}
         <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">

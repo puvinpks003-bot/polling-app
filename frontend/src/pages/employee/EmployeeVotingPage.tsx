@@ -177,6 +177,8 @@ export const EmployeeVotingPage: React.FC = () => {
         return <UtensilsCrossed className="w-3 h-3 text-sky-400" />;
       case 'outing':
         return <Compass className="w-3 h-3 text-sky-400" />;
+      case 'confirmation':
+        return <CheckCircle2 className="w-3 h-3 text-sky-400" />;
       case 'sports':
         return <Trophy className="w-3 h-3 text-sky-400" />;
       default:
@@ -194,6 +196,8 @@ export const EmployeeVotingPage: React.FC = () => {
         return <UtensilsCrossed className="w-4 h-4" />;
       case 'outing':
         return <Compass className="w-4 h-4" />;
+      case 'confirmation':
+        return <CheckCircle2 className="w-4 h-4" />;
       case 'sports':
         return <Trophy className="w-4 h-4" />;
       default:

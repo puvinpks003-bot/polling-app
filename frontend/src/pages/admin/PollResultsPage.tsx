@@ -217,8 +217,8 @@ export const PollResultsPage: React.FC = () => {
     results
       ? {
           title: results.title || selectedPollMeta?.title,
-          description: selectedPollMeta?.description,
-          category_name: selectedPollMeta?.category_name,
+          description: results.description ?? selectedPollMeta?.description,
+          category_name: results.category_name ?? selectedPollMeta?.category_name,
           cover_image: selectedPollMeta?.cover_image,
           voting_type: results.voting_type,
           options: results.options,

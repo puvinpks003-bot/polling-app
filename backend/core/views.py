@@ -1343,6 +1343,8 @@ class PollViewSet(viewsets.ModelViewSet):
         return Response({
             'poll_id': poll.id,
             'title': poll.title,
+            'description': poll.description,
+            'category_name': poll.category.name if poll.category else None,
             'anonymous_voting': poll.anonymous_voting,
             'voting_type': poll.voting_type,
             'total_participants': participants_count,

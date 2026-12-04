@@ -410,12 +410,8 @@ class PollSerializer(serializers.ModelSerializer):
                 })
         return data
 
-    def create(self, validated_data):
-        options_data = validated_data.pop('options', [])
-        dept_ids = validated_data.pop('targeted_departments', [])
-        emp_ids = validated_data.pop('targeted_employees', [])
-
-        # Support on-the-fly dynamic category creation if new_category_name is supplied
+    def _apply_new_category_name(self, validated_data):
+        """Resolve or create PollCategory from initial_data['new_category_name'] when provided."""
         new_category_name = self.initial_data.get('new_category_name')
         if new_category_name and isinstance(new_category_name, str) and new_category_name.strip():
             cat_obj, _ = PollCategory.objects.get_or_create(
@@ -423,6 +419,13 @@ class PollSerializer(serializers.ModelSerializer):
                 defaults={'color': '#3b82f6'}
             )
             validated_data['category'] = cat_obj
+
+    def create(self, validated_data):
+        options_data = validated_data.pop('options', [])
+        dept_ids = validated_data.pop('targeted_departments', [])
+        emp_ids = validated_data.pop('targeted_employees', [])
+
+        self._apply_new_category_name(validated_data)
 
         request = self.context.get('request')
         if request and getattr(request.user, 'role', None) == 'admin':
@@ -451,6 +454,7 @@ class PollSerializer(serializers.ModelSerializer):
         options_data = validated_data.pop('options', None)
         dept_ids = validated_data.pop('targeted_departments', None)
         emp_ids = validated_data.pop('targeted_employees', None)
+        self._apply_new_category_name(validated_data)
 
         old_voting_type = instance.voting_type
         new_voting_type = validated_data.get('voting_type', old_voting_type)

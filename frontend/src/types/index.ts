@@ -90,6 +90,8 @@ export interface Poll {
 export interface PollResults {
   poll_id: number;
   title: string;
+  description?: string;
+  category_name?: string | null;
   anonymous_voting: boolean;
   voting_type: VotingType;
   total_participants: number;

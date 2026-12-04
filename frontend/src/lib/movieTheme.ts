@@ -18,12 +18,96 @@ import posterEpic from '../assets/cinema/poster-epic.jpg';
 import posterFriends from '../assets/cinema/poster-friends.jpg';
 import posterVillage from '../assets/cinema/poster-village.jpg';
 
-export type PollContentTheme = 'theatre' | 'movie' | 'food' | 'outing' | 'sports' | 'general';
+export type PollContentTheme = 'theatre' | 'movie' | 'food' | 'confirmation' | 'outing' | 'sports' | 'general';
+
+export type PollSelectionMode =
+  | 'movie_selection'
+  | 'theater_selection'
+  | 'hotel_selection'
+  | 'confirmation_selection';
+
+export interface PollSelectionOptionMeta {
+  value: PollSelectionMode;
+  label: string;
+  categoryName: string;
+  theme: PollContentTheme;
+  helperText: string;
+}
+
+export const POLL_SELECTION_OPTIONS: PollSelectionOptionMeta[] = [
+  {
+    value: 'movie_selection',
+    label: 'Movie Selection',
+    categoryName: 'Movie Selection',
+    theme: 'movie',
+    helperText: 'Cinema Edition — fetches original movie posters online while typing',
+  },
+  {
+    value: 'theater_selection',
+    label: 'Theater Selection',
+    categoryName: 'Theater Selection',
+    theme: 'theatre',
+    helperText: 'Auto-adds theaters from your theaters folder with matching images (editable)',
+  },
+  {
+    value: 'hotel_selection',
+    label: 'Hotel Selection',
+    categoryName: 'Hotel Selection',
+    theme: 'food',
+    helperText: 'Auto-adds hotels from your hotel folder with matching images (editable)',
+  },
+  {
+    value: 'confirmation_selection',
+    label: 'Confirmation Selection',
+    categoryName: 'Confirmation Selection',
+    theme: 'confirmation',
+    helperText: 'Yes / No style confirmation options',
+  },
+];
+
+export function selectionModeToTheme(mode?: PollSelectionMode | null): PollContentTheme | null {
+  switch (mode) {
+    case 'movie_selection':
+      return 'movie';
+    case 'theater_selection':
+      return 'theatre';
+    case 'hotel_selection':
+      return 'food';
+    case 'confirmation_selection':
+      return 'confirmation';
+    default:
+      return null;
+  }
+}
+
+export function selectionModeToCategoryName(mode: PollSelectionMode): string {
+  const found = POLL_SELECTION_OPTIONS.find((opt) => opt.value === mode);
+  return found ? found.categoryName : 'Movie Selection';
+}
+
+export function categoryNameToSelectionMode(categoryName?: string | null): PollSelectionMode | null {
+  const normalized = (categoryName || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (!normalized) return null;
+  if (normalized === 'movie selection' || normalized === 'cinema edition') {
+    return 'movie_selection';
+  }
+  if (normalized === 'theater selection' || normalized === 'theatre selection') {
+    return 'theater_selection';
+  }
+  if (normalized === 'hotel selection' || normalized === 'dining & food' || normalized === 'dining food') {
+    return 'hotel_selection';
+  }
+  if (normalized === 'confirmation selection' || normalized === 'confirmation choice') {
+    return 'confirmation_selection';
+  }
+  return null;
+}
 
 export interface PollLikeInput {
   title?: string;
   description?: string | null;
   category_name?: string | null;
+  selection_mode?: PollSelectionMode | null;
   cover_image?: string | null;
   voting_type?: string;
   options?: Array<Pick<PollOption, 'text'> & { id?: number }>;
@@ -33,6 +117,223 @@ export const MOVIE_HERO_IMAGE = movieHeroImg;
 export const THEATRE_HERO_IMAGE = theatreImaxImg;
 export const FOOD_HERO_IMAGE = foodDinnerImg;
 export const OUTING_HERO_IMAGE = posterFriends;
+
+interface StoredAssetEntry {
+  stem: string;
+  displayName: string;
+  stemNorm: string;
+  url: string;
+  allTokens: string[];
+  coreTokens: string[];
+  coreNorm: string;
+  aliasesNorm: string[];
+}
+
+const STORED_NOISE_TOKENS = new Set([
+  'the', 'and', 'hotel', 'hotels', 'restaurant', 'restaurants',
+  'theater', 'theatre', 'theaters', 'theatres', 'cinema', 'cinemas',
+  'multiplex', 'resort', 'resorts', 'dining',
+]);
+
+const STORED_ALIASES: Record<string, string[]> = {
+  annapoorani_theater: ['a square', 'asquare', 'annapoorani', 'annapurani'],
+  marinaa_hotel: ['marina', 'marinaa'],
+  street_arabiya: ['street arabia', 'arabiya', 'arabia'],
+  thindal_punjabi: ['thindal', 'punjabi', 'panjabi'],
+  ammayi_veedu: ['ammayi', 'amayi', 'veedu'],
+  sri_sakthi_cinemas: ['sakthi', 'shakti', 'sri sakthi', 'srisakthi'],
+  sangeetha_theater: ['sangeetha', 'sangeeta'],
+  anna_theater: ['anna'],
+  taj_restaurant: ['taj'],
+};
+
+function bigrams(value: string): Map<string, number> {
+  const map = new Map<string, number>();
+  for (let i = 0; i < value.length - 1; i += 1) {
+    const pair = value.slice(i, i + 2);
+    map.set(pair, (map.get(pair) || 0) + 1);
+  }
+  return map;
+}
+
+function diceSimilarity(a: string, b: string): number {
+  if (a.length < 2 || b.length < 2) return 0;
+  if (a === b) return 1;
+  const aPairs = bigrams(a);
+  const bPairs = bigrams(b);
+  let overlap = 0;
+  aPairs.forEach((count, pair) => {
+    overlap += Math.min(count, bPairs.get(pair) || 0);
+  });
+  return (2 * overlap) / (a.length - 1 + (b.length - 1));
+}
+
+function formatAssetDisplayName(stem: string): string {
+  return stem
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function parseStoredGlob(globResult: Record<string, string>): StoredAssetEntry[] {
+  return Object.entries(globResult).map(([filePath, url]) => {
+    const fileName = filePath.split('/').pop() || '';
+    const stem = fileName.replace(/\.[^.]+$/, '').toLowerCase();
+    const tokens = stem.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+    const coreTokens = tokens.filter((t) => !STORED_NOISE_TOKENS.has(t));
+    const finalCore = coreTokens.length > 0 ? coreTokens : tokens;
+    const aliases = STORED_ALIASES[stem] || [];
+    return {
+      stem,
+      displayName: formatAssetDisplayName(stem),
+      stemNorm: tokens.join(''),
+      url,
+      allTokens: tokens,
+      coreTokens: finalCore,
+      coreNorm: finalCore.join(''),
+      aliasesNorm: aliases.map((a) => a.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean),
+    };
+  });
+}
+
+const HOTEL_STORED_GLOB = import.meta.glob('../assets/hotel/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+const THEATER_STORED_GLOB = import.meta.glob('../assets/theaters/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>;
+
+const STORED_HOTEL_IMAGES = parseStoredGlob(HOTEL_STORED_GLOB);
+const STORED_THEATER_IMAGES = parseStoredGlob(THEATER_STORED_GLOB);
+
+function isAutoOrPlaceholderOptions(options: Array<{ text: string }>): boolean {
+  if (options.length === 0) return true;
+  const presetNames = new Set([
+    ...STORED_THEATER_IMAGES.map((e) => e.displayName.toLowerCase()),
+    ...STORED_HOTEL_IMAGES.map((e) => e.displayName.toLowerCase()),
+    'yes',
+    'no',
+    'rate on scale 1 to 10',
+  ]);
+  return options.every((opt) => {
+    const t = (opt.text || '').trim().toLowerCase();
+    return !t || /^option\s*\d+$/i.test(t) || presetNames.has(t);
+  });
+}
+
+/**
+ * Computes the next option list when switching the Poll Options dropdown mode.
+ * Returns null if existing custom options should be preserved.
+ */
+export function getNextOptionsForSelectionMode(
+  nextMode: PollSelectionMode,
+  currentOptions: Array<{ text: string }>
+): { text: string }[] | null {
+  if (nextMode === 'theater_selection') {
+    return STORED_THEATER_IMAGES.length > 0
+      ? STORED_THEATER_IMAGES.map((entry) => ({ text: entry.displayName }))
+      : null;
+  }
+  if (nextMode === 'hotel_selection') {
+    return STORED_HOTEL_IMAGES.length > 0
+      ? STORED_HOTEL_IMAGES.map((entry) => ({ text: entry.displayName }))
+      : null;
+  }
+  if (nextMode === 'confirmation_selection') {
+    return currentOptions.length < 2 || isAutoOrPlaceholderOptions(currentOptions)
+      ? [{ text: 'Yes' }, { text: 'No' }]
+      : null;
+  }
+  if (isAutoOrPlaceholderOptions(currentOptions)) {
+    return [{ text: 'Option 1' }, { text: 'Option 2' }];
+  }
+  return null;
+}
+
+function matchStoredImageByName(optionText: string, entries: StoredAssetEntry[]): string | null {
+  const trimmed = (optionText || '').trim().toLowerCase();
+  if (!trimmed || /^option\s*\d*$/i.test(trimmed)) return null;
+
+  const optTokens = trimmed.split(/[^a-z0-9]+/).filter((t) => t.length >= 2);
+  const searchTokens = optTokens.filter((t) => !STORED_NOISE_TOKENS.has(t));
+  const rawNorm = trimmed.replace(/[^a-z0-9]/g, '');
+
+  // If user only typed a generic venue word like "hotel" or "theater", wait for name letters
+  if (optTokens.length > 0 && searchTokens.length === 0) {
+    return null;
+  }
+
+  const searchNorm = searchTokens.length > 0 ? searchTokens.join('') : rawNorm;
+  if (searchNorm.length < 2) return null;
+
+  let bestUrl: string | null = null;
+  let bestScore = 0;
+
+  for (const entry of entries) {
+    let score = 0;
+    const candidateForms = [entry.coreNorm, entry.stemNorm, ...entry.aliasesNorm].filter(Boolean);
+
+    if (candidateForms.includes(searchNorm) || candidateForms.includes(rawNorm)) {
+      score = 1000;
+    } else if (entry.coreTokens.length > 0 && entry.coreTokens.every((et) => searchTokens.includes(et))) {
+      score = 900 + entry.coreTokens.length * 10;
+    } else {
+      // Prefix matching for first 2-3 letters while typing (e.g. "an", "ann", "sa", "sr", "ma", "st", "ta", "th", "am")
+      let prefixBest = 0;
+      for (const candidate of candidateForms) {
+        if (candidate.startsWith(searchNorm)) {
+          prefixBest = Math.max(prefixBest, 720 + Math.round((searchNorm.length / candidate.length) * 100));
+        } else if (rawNorm.length >= 2 && candidate.startsWith(rawNorm)) {
+          prefixBest = Math.max(prefixBest, 700 + Math.round((rawNorm.length / candidate.length) * 100));
+        }
+      }
+      if (prefixBest > 0) {
+        score = prefixBest;
+      } else {
+        // Any distinctive word prefix (handles second words like "punjabi", "sakthi", "arabiya", or "hotel ma")
+        let tokenBest = 0;
+        for (const st of searchTokens) {
+          if (st.length < 2) continue;
+          for (const et of entry.allTokens) {
+            if (et === st) {
+              tokenBest = Math.max(tokenBest, 680);
+            } else if (et.startsWith(st)) {
+              tokenBest = Math.max(tokenBest, 600 + Math.round((st.length / et.length) * 60));
+            }
+          }
+        }
+        if (tokenBest > 0) {
+          score = tokenBest;
+        } else if (
+          searchNorm.length >= 3 &&
+          candidateForms.some((candidate) => candidate.includes(searchNorm))
+        ) {
+          score = 520 + searchNorm.length * 5;
+        } else if (searchNorm.length >= 4) {
+          // Near-spelling tolerance when filename differs slightly from user typing
+          const maxSim = Math.max(
+            ...candidateForms.map((c) => diceSimilarity(searchNorm, c)),
+            ...entry.coreTokens.map((t) => diceSimilarity(searchNorm, t))
+          );
+          if (maxSim >= 0.52) {
+            score = 400 + Math.round(maxSim * 100);
+          }
+        }
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestUrl = entry.url;
+    }
+  }
+
+  return bestScore >= 400 ? bestUrl : null;
+}
 
 const MOVIE_POSTER_GALLERY = [
   posterRomance,
@@ -162,30 +463,56 @@ function matchSpecificTheme(text: string): PollContentTheme | null {
 }
 
 export function detectPollTheme(poll: PollLikeInput): PollContentTheme {
+  const explicitFromMode = selectionModeToTheme(poll.selection_mode);
+  if (explicitFromMode) return explicitFromMode;
+
+  const explicitFromCategory = selectionModeToTheme(categoryNameToSelectionMode(poll.category_name));
+  if (explicitFromCategory) return explicitFromCategory;
+
   const titleText = (poll.title || '').toLowerCase();
   const descriptionText = (poll.description || '').toLowerCase();
   const categoryText = (poll.category_name || '').toLowerCase();
   const optionsText = (poll.options || []).map((o) => o.text || '').join(' ').toLowerCase();
 
-  // 1. Decide theme from Poll Title first
+  // Fallback for older polls saved before the explicit Poll Options dropdown:
+  if (poll.voting_type === 'yes_no') return 'confirmation';
+
   const titleTheme = matchSpecificTheme(titleText);
   if (titleTheme) return titleTheme;
 
-  // 2. Next check Description & Context (and Category) so e.g. "Team Outing" + "Choose hotel" -> food
   const descAndCatTheme = matchSpecificTheme(`${descriptionText} ${categoryText}`);
   if (descAndCatTheme) return descAndCatTheme;
 
-  // 3. Broad outing theme in Title / Description / Category
   if (containsAny(`${titleText} ${descriptionText} ${categoryText}`, OUTING_KEYWORDS)) {
     return 'outing';
   }
 
-  // 4. Fallback to option names only when Title & Description are generic
   const optionsTheme = matchSpecificTheme(optionsText);
   if (optionsTheme) return optionsTheme;
   if (containsAny(optionsText, OUTING_KEYWORDS)) return 'outing';
 
   return 'general';
+}
+
+export function resolveInitialSelectionMode(poll: PollLikeInput): PollSelectionMode {
+  const fromMode = poll.selection_mode;
+  if (fromMode) return fromMode;
+
+  const fromCat = categoryNameToSelectionMode(poll.category_name);
+  if (fromCat) return fromCat;
+
+  const detected = detectPollTheme(poll);
+  switch (detected) {
+    case 'movie':
+      return 'movie_selection';
+    case 'theatre':
+      return 'theater_selection';
+    case 'food':
+      return 'hotel_selection';
+    case 'confirmation':
+    default:
+      return 'confirmation_selection';
+  }
 }
 
 export function isMovieThemedPoll(poll: PollLikeInput): boolean {
@@ -208,7 +535,7 @@ export function getPollThemeMeta(poll: PollLikeInput): PollThemeMeta {
         theme,
         heroImage: poll.cover_image || THEATRE_HERO_IMAGE,
         heroImageAlt: 'Luxury cinema theatre auditorium',
-        badgeLabel: 'Theatre Selection',
+        badgeLabel: 'Theater Selection',
       };
     case 'movie':
       return {
@@ -221,8 +548,15 @@ export function getPollThemeMeta(poll: PollLikeInput): PollThemeMeta {
       return {
         theme,
         heroImage: poll.cover_image || FOOD_HERO_IMAGE,
-        heroImageAlt: 'Team dining and restaurant selection',
-        badgeLabel: 'Dining & Food',
+        heroImageAlt: 'Hotel and dining selection',
+        badgeLabel: 'Hotel Selection',
+      };
+    case 'confirmation':
+      return {
+        theme,
+        heroImage: poll.cover_image || null,
+        heroImageAlt: poll.title || 'Confirmation Poll',
+        badgeLabel: 'Confirmation Selection',
       };
     case 'outing':
       return {
@@ -285,11 +619,14 @@ const GENERAL_PALETTES: ArtPalette[] = [
 function pickArtPalette(optionText: string, theme: PollContentTheme, index: number): ArtPalette {
   const lower = (optionText || '').trim().toLowerCase();
 
-  if (/^(yes|agree|approve|accept|confirm|true|in|going)\b/.test(lower)) {
+  if (/^(yes|agree|approve|approved|accept|confirm|confirmed|true|in|going|attending|available|ready|sure)\b/.test(lower)) {
     return { bg1: '#064e3b', bg2: '#0f172a', accent: '#34d399', glow: '#10b981', motif: 'check' };
   }
-  if (/^(no|disagree|decline|reject|cancel|false|out|skip)\b/.test(lower)) {
+  if (/^(no|disagree|decline|declined|reject|rejected|cancel|false|out|skip|not\b|unable|cannot|can't|won't)\b/.test(lower)) {
     return { bg1: '#4c0519', bg2: '#111827', accent: '#fb7185', glow: '#f43f5e', motif: 'cross' };
+  }
+  if (theme === 'confirmation' && /^(maybe|unsure|tentative|later|pending)\b/.test(lower)) {
+    return { bg1: '#292112', bg2: '#161b33', accent: '#fbbf24', glow: '#f59e0b', motif: 'clock' };
   }
   if (/(coffee|tea|chai|latte|cafe|juice|drink)/.test(lower)) {
     return { bg1: '#3b1f14', bg2: '#1c1210', accent: '#fbbf24', glow: '#d97706', motif: 'cup' };
@@ -392,6 +729,15 @@ export function buildOptionFallbackMap(
 ): Record<string, string> {
   const result: Record<string, string> = {};
 
+  if (theme === 'food') {
+    options.forEach((opt, index) => {
+      const key = String(opt.id ?? index);
+      const storedHotel = matchStoredImageByName(opt.text, STORED_HOTEL_IMAGES);
+      result[key] = storedHotel || createGeneratedOptionThumbnail(opt.text, theme, index);
+    });
+    return result;
+  }
+
   if (theme !== 'theatre' && theme !== 'movie') {
     options.forEach((opt, index) => {
       const key = String(opt.id ?? index);
@@ -409,11 +755,16 @@ export function buildOptionFallbackMap(
     let chosen: string | null = null;
 
     if (theme === 'theatre') {
-      const rule = THEATRE_KEYWORD_RULES.find((r) =>
-        r.keywords.some((kw) => lower.includes(kw))
-      );
-      if (rule && !used.has(rule.photo)) {
-        chosen = rule.photo;
+      const storedTheater = matchStoredImageByName(opt.text, STORED_THEATER_IMAGES);
+      if (storedTheater) {
+        chosen = storedTheater;
+      } else {
+        const rule = THEATRE_KEYWORD_RULES.find((r) =>
+          r.keywords.some((kw) => lower.includes(kw))
+        );
+        if (rule && !used.has(rule.photo)) {
+          chosen = rule.photo;
+        }
       }
     } else {
       const rule = MOVIE_KEYWORD_RULES.find((r) =>
@@ -678,6 +1029,8 @@ export async function resolveBatchOptionImages(
 export function pollResultsToLikeInput(results: PollResults): PollLikeInput {
   return {
     title: results.title,
+    description: results.description,
+    category_name: results.category_name,
     voting_type: results.voting_type,
     options: results.options,
   };

@@ -1480,6 +1480,49 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
             'https://openverse.org/arabian_food.jpg',
         )
 
+    def test_poll_selection_mode_category_create_update_and_results(self):
+        admin_token = self.client.post(
+            reverse('admin-login'),
+            {'username': 'admin_test', 'password': 'AdminTest@123'}
+        ).data['access']
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {admin_token}')
+
+        now = timezone.now()
+        create_res = self.client.post(
+            reverse('poll-list'),
+            {
+                'title': 'Team Plan',
+                'description': 'Pick an option',
+                'category': None,
+                'new_category_name': 'Theater Selection',
+                'voting_type': 'single_choice',
+                'target_audience': 'all',
+                'results_visibility': 'always',
+                'start_datetime': now.isoformat(),
+                'end_datetime': (now + timedelta(days=2)).isoformat(),
+                'status': 'active',
+                'options': [{'text': 'Anna Theater'}, {'text': 'Sri Sakthi Cinemas'}],
+            },
+            format='json',
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(create_res.data['category_name'], 'Theater Selection')
+        poll_id = create_res.data['id']
+
+        update_res = self.client.patch(
+            reverse('poll-detail', kwargs={'pk': poll_id}),
+            {'new_category_name': 'Hotel Selection'},
+            format='json',
+        )
+        self.assertEqual(update_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(update_res.data['category_name'], 'Hotel Selection')
+
+        results_res = self.client.get(reverse('poll-results', kwargs={'pk': poll_id}))
+        self.assertEqual(results_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(results_res.data['category_name'], 'Hotel Selection')
+        self.assertEqual(results_res.data['description'], 'Pick an option')
+
+
 
 
 

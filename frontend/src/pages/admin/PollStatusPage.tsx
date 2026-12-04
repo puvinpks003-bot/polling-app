@@ -7,6 +7,13 @@ import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import {
+  POLL_SELECTION_OPTIONS,
+  PollSelectionMode,
+  getNextOptionsForSelectionMode,
+  resolveInitialSelectionMode,
+  selectionModeToCategoryName,
+} from '../../lib/movieTheme';
+import {
   ArrowLeft, Eye, Edit3, Trash2, Search, AlertCircle, Plus, Trash, Lock,
   RotateCcw, ShieldAlert, Sparkles, X, CheckCircle2, Clock, Play, XCircle
 } from 'lucide-react';
@@ -127,6 +134,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editVotingType, setEditVotingType] = useState<string>('single_choice');
+  const [editSelectionMode, setEditSelectionMode] = useState<PollSelectionMode>('movie_selection');
   const [editOptions, setEditOptions] = useState<{ id?: number; text: string }[]>([]);
   const [editStartDatetime, setEditStartDatetime] = useState('');
   const [editEndDatetime, setEditEndDatetime] = useState('');
@@ -149,6 +157,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
           title: editTitle,
           description: editDescription,
           category_name: editingPoll.category_name,
+          selection_mode: editSelectionMode,
           cover_image: editingPoll.cover_image,
           voting_type: editVotingType,
           options: editOptions,
@@ -229,6 +238,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
     setEditTitle(poll.title);
     setEditDescription(poll.description || '');
     setEditVotingType(poll.voting_type);
+    setEditSelectionMode(resolveInitialSelectionMode(poll));
     setEditOptions(
       poll.options && poll.options.length > 0
         ? poll.options.map((o) => ({ id: o.id, text: o.text }))
@@ -260,9 +270,21 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   const handleEditVotingTypeChange = (nextType: string) => {
     setEditVotingType(nextType);
     if (nextType === 'yes_no') {
+      setEditSelectionMode('confirmation_selection');
       setEditOptions([{ text: 'Yes' }, { text: 'No' }]);
     } else if (nextType !== 'rating' && editOptions.filter((o) => o.text.trim().length > 0 && o.text !== 'Rating (1-10)').length < 2) {
       setEditOptions([{ text: 'Option 1' }, { text: 'Option 2' }]);
+    }
+  };
+
+  const handleEditSelectionModeChange = (nextMode: PollSelectionMode) => {
+    setEditSelectionMode(nextMode);
+    if (nextMode !== 'confirmation_selection' && editVotingType === 'yes_no') {
+      setEditVotingType('single_choice');
+    }
+    const nextOptions = getNextOptionsForSelectionMode(nextMode, editOptions);
+    if (nextOptions) {
+      setEditOptions(nextOptions);
     }
   };
 
@@ -317,6 +339,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
       const payload: any = {
         title: editTitle.trim(),
         description: editDescription,
+        new_category_name: selectionModeToCategoryName(editSelectionMode),
         voting_type: editVotingType,
         start_datetime: isActivePoll ? editingPoll.start_datetime : toKolkataIsoString(editStartDatetime),
         end_datetime: toKolkataIsoString(editEndDatetime),
@@ -1226,18 +1249,32 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                       {editThemeMeta.badgeLabel || 'Auto Visuals'}
                     </span>
                   </label>
-                  {editVotingType !== 'yes_no' && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={handleAddOption}
-                      className="text-[11px] py-1 px-2.5 h-auto gap-1"
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <select
+                      aria-label="Edit Poll Option Selection Type"
+                      value={editSelectionMode}
+                      onChange={(e) => handleEditSelectionModeChange(e.target.value as PollSelectionMode)}
+                      className="px-2.5 py-1 bg-slate-950 border border-blue-500/40 rounded-lg text-[11px] font-semibold text-sky-200 focus:outline-none focus:border-blue-400 cursor-pointer"
                     >
-                      <Plus className="w-3 h-3" />
-                      <span>Add Option</span>
-                    </Button>
-                  )}
+                      {POLL_SELECTION_OPTIONS.map((item) => (
+                        <option key={item.value} value={item.value}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                    {editVotingType !== 'yes_no' && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleAddOption}
+                        className="text-[11px] py-1 px-2.5 h-auto gap-1"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Add Option</span>
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
