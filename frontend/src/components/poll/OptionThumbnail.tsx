@@ -48,7 +48,7 @@ export const OptionThumbnail: React.FC<OptionThumbnailProps> = ({
         onError={onError}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className="w-full h-full object-cover"
+        className="w-full h-full object-cover object-[50%_15%]"
       />
     </div>
   );

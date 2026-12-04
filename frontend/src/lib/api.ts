@@ -192,9 +192,11 @@ export const pollApi = {
     const res = await apiClient.get<Poll[]>('/voting/history/');
     return res.data;
   },
-  resolveImages: async (theme: string, options: string[]) => {
+  resolveImages: async (theme: string, options: string[], title = '', description = '') => {
     const res = await apiClient.post<{ images: Record<string, string> }>('/polls/resolve-images/', {
       theme,
+      title,
+      description,
       options,
     });
     return res.data?.images || {};

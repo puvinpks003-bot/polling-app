@@ -103,7 +103,11 @@ const FOOD_KEYWORDS = [
   'dinner',
   'breakfast',
   'food',
+  'hotel',
+  'hotels',
   'restaurant',
+  'dining',
+  'eatery',
   'cafe',
   'buffet',
   'biryani',
@@ -149,23 +153,37 @@ function containsAny(text: string, keywords: string[]): boolean {
   });
 }
 
+function matchSpecificTheme(text: string): PollContentTheme | null {
+  if (containsAny(text, THEATRE_KEYWORDS)) return 'theatre';
+  if (containsAny(text, MOVIE_KEYWORDS)) return 'movie';
+  if (containsAny(text, FOOD_KEYWORDS)) return 'food';
+  if (containsAny(text, SPORTS_KEYWORDS)) return 'sports';
+  return null;
+}
+
 export function detectPollTheme(poll: PollLikeInput): PollContentTheme {
   const titleText = (poll.title || '').toLowerCase();
+  const descriptionText = (poll.description || '').toLowerCase();
+  const categoryText = (poll.category_name || '').toLowerCase();
   const optionsText = (poll.options || []).map((o) => o.text || '').join(' ').toLowerCase();
-  const primaryText = `${titleText} ${optionsText}`;
-  const fullText = `${primaryText} ${(poll.category_name || '').toLowerCase()} ${(poll.description || '').toLowerCase()}`;
 
-  if (containsAny(primaryText, THEATRE_KEYWORDS)) return 'theatre';
-  if (containsAny(primaryText, MOVIE_KEYWORDS)) return 'movie';
-  if (containsAny(primaryText, FOOD_KEYWORDS)) return 'food';
-  if (containsAny(primaryText, SPORTS_KEYWORDS)) return 'sports';
-  if (containsAny(primaryText, OUTING_KEYWORDS)) return 'outing';
+  // 1. Decide theme from Poll Title first
+  const titleTheme = matchSpecificTheme(titleText);
+  if (titleTheme) return titleTheme;
 
-  if (containsAny(fullText, THEATRE_KEYWORDS)) return 'theatre';
-  if (containsAny(fullText, MOVIE_KEYWORDS)) return 'movie';
-  if (containsAny(fullText, FOOD_KEYWORDS)) return 'food';
-  if (containsAny(fullText, SPORTS_KEYWORDS)) return 'sports';
-  if (containsAny(fullText, OUTING_KEYWORDS)) return 'outing';
+  // 2. Next check Description & Context (and Category) so e.g. "Team Outing" + "Choose hotel" -> food
+  const descAndCatTheme = matchSpecificTheme(`${descriptionText} ${categoryText}`);
+  if (descAndCatTheme) return descAndCatTheme;
+
+  // 3. Broad outing theme in Title / Description / Category
+  if (containsAny(`${titleText} ${descriptionText} ${categoryText}`, OUTING_KEYWORDS)) {
+    return 'outing';
+  }
+
+  // 4. Fallback to option names only when Title & Description are generic
+  const optionsTheme = matchSpecificTheme(optionsText);
+  if (optionsTheme) return optionsTheme;
+  if (containsAny(optionsText, OUTING_KEYWORDS)) return 'outing';
 
   return 'general';
 }
@@ -448,7 +466,22 @@ export function splitAccentedTitle(title: string): { prefix: string | null; high
 // Live Original Image Lookup (Verified Relevance, Cached in sessionStorage)
 // ============================================================================
 
-const LIVE_IMG_CACHE_PREFIX = 'cp_live_img_v2:';
+const LIVE_IMG_CACHE_PREFIX = 'cp_live_img_v5:';
+
+function extractMovieTitleAndYear(optionText: string): { cleanTitle: string; year: string | null } {
+  const cleanedPrefix = (optionText || '').trim().replace(/^[A-Z0-9.]{1,5}\s*[-–—]\s*/i, '').trim();
+  const match = cleanedPrefix.match(/(?:^|[\s([\-–—])((?:19|20)\d{2})(?:$|[\s)\]\-–—])/);
+  if (match) {
+    const stripped = `${cleanedPrefix.slice(0, match.index)} ${cleanedPrefix.slice((match.index || 0) + match[0].length)}`
+      .trim()
+      .replace(/^[\s\-–—:()[\]]+|[\s\-–—:()[\]]+$/g, '')
+      .trim();
+    if (stripped) {
+      return { cleanTitle: stripped, year: match[1] };
+    }
+  }
+  return { cleanTitle: cleanedPrefix, year: null };
+}
 
 function normalizeTokens(text: string): string[] {
   return (text || '')
@@ -477,7 +510,10 @@ function isCandidateRelevant(query: string, candidateTitle: string, theme: PollC
 
   if (theme === 'movie') {
     if (significantTokens.length === 0) return cNorm === qNorm;
-    const allMatch = significantTokens.every((t) => cTokens.includes(t) || cNorm.includes(t));
+    const joined = significantTokens.join('');
+    const allMatch =
+      significantTokens.every((t) => cTokens.includes(t) || cNorm.includes(t)) ||
+      cNorm.includes(joined);
     if (!allMatch) return false;
     if (significantTokens.length === 1 && significantTokens[0].length <= 6) {
       const ctx = `${candidateTitle} ${snippet}`.toLowerCase();
@@ -491,16 +527,18 @@ function isCandidateRelevant(query: string, candidateTitle: string, theme: PollC
 }
 
 async function queryItunesMoviePoster(optionText: string): Promise<string | null> {
-  const cleanQuery = optionText.replace(/^[A-Z0-9.]+\s*-\s*/i, '').trim() || optionText;
+  const { cleanTitle, year } = extractMovieTitleAndYear(optionText);
+  if (!cleanTitle) return null;
   for (const country of ['IN', 'US']) {
-    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanQuery)}&media=movie&entity=movie&country=${country}&limit=5`;
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(cleanTitle)}&media=movie&entity=movie&country=${country}&limit=5`;
     const res = await fetch(url);
     if (!res.ok) continue;
     const data = await res.json();
     const items: any[] = data?.results || [];
     for (const item of items) {
+      if (year && !String(item.releaseDate || '').startsWith(year)) continue;
       const title = item.trackName || '';
-      if (isCandidateRelevant(cleanQuery, title, 'movie', item.longDescription || '')) {
+      if (isCandidateRelevant(cleanTitle, title, 'movie', item.longDescription || '')) {
         const art: string | undefined = item.artworkUrl100;
         if (art) {
           return art.replace('100x100bb', '400x400bb');
@@ -512,15 +550,18 @@ async function queryItunesMoviePoster(optionText: string): Promise<string | null
 }
 
 async function queryWikipediaThumbnail(optionText: string, theme: PollContentTheme): Promise<string | null> {
+  const { cleanTitle, year } = theme === 'movie'
+    ? extractMovieTitleAndYear(optionText)
+    : { cleanTitle: optionText, year: null };
   const searchQuery =
     theme === 'movie'
-      ? `${optionText} film`
+      ? (year ? `${cleanTitle} ${year} film` : `${cleanTitle} film`)
       : theme === 'theatre'
-      ? `${optionText} cinema`
-      : optionText;
+      ? `${cleanTitle} cinema`
+      : cleanTitle;
   const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
     searchQuery
-  )}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pilicense=any&exintro=1&explaintext=1&exsentences=2&pithumbsize=420&format=json&origin=*`;
+  )}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pilicense=any&exintro=1&explaintext=1&exsentences=3&pithumbsize=420&format=json&origin=*`;
 
   const res = await fetch(url);
   if (!res.ok) return null;
@@ -531,7 +572,10 @@ async function queryWikipediaThumbnail(optionText: string, theme: PollContentThe
   for (const page of pages) {
     const thumb: string | undefined = page?.thumbnail?.source;
     if (!thumb) continue;
-    if (isCandidateRelevant(optionText, page.title || '', theme, page.extract || '')) {
+    const title = page.title || '';
+    const extract = page.extract || '';
+    if (year && !title.includes(year) && !extract.includes(year)) continue;
+    if (isCandidateRelevant(cleanTitle, title, theme, extract)) {
       return thumb;
     }
   }
@@ -577,15 +621,18 @@ export async function fetchVerifiedContentImage(
 
 export async function resolveBatchOptionImages(
   optionTexts: string[],
-  theme: PollContentTheme
+  theme: PollContentTheme,
+  title = '',
+  description = ''
 ): Promise<Record<string, string>> {
   const resolved: Record<string, string> = {};
   const uncached: string[] = [];
+  const contextHash = stableHash(`${title.trim().toLowerCase()}|${description.trim().toLowerCase()}`);
 
   for (const raw of optionTexts) {
     const trimmed = (raw || '').trim();
     if (!trimmed || /^option\s*\d+$/i.test(trimmed)) continue;
-    const cacheKey = `${LIVE_IMG_CACHE_PREFIX}${theme}:${trimmed.toLowerCase()}`;
+    const cacheKey = `${LIVE_IMG_CACHE_PREFIX}${theme}:${contextHash}:${trimmed.toLowerCase()}`;
     let hit: string | null = null;
     try {
       hit = sessionStorage.getItem(cacheKey);
@@ -604,12 +651,12 @@ export async function resolveBatchOptionImages(
   }
 
   try {
-    const backendImages = await pollApi.resolveImages(theme, uncached);
+    const backendImages = await pollApi.resolveImages(theme, uncached, title, description);
     for (const [text, url] of Object.entries(backendImages)) {
       if (url) {
         resolved[text] = url;
         try {
-          sessionStorage.setItem(`${LIVE_IMG_CACHE_PREFIX}${theme}:${text.toLowerCase()}`, url);
+          sessionStorage.setItem(`${LIVE_IMG_CACHE_PREFIX}${theme}:${contextHash}:${text.toLowerCase()}`, url);
         } catch {
           // Ignore storage quota errors
         }

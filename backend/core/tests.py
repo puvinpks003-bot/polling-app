@@ -1377,6 +1377,109 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
             'https://m.media-amazon.com/images/M/MV5BTestPoster._V1_SX360_.jpg',
         )
 
+        # Year-filtered movie poster lookup (e.g. Para sakthi - 1952 vs 2026)
+        mock_parasakthi = {
+            'd': [
+                {
+                    'id': 'tt33000001',
+                    'l': 'Parasakthi',
+                    'qid': 'movie',
+                    'q': 'feature',
+                    'y': 2026,
+                    'i': {'imageUrl': 'https://m.media-amazon.com/images/M/Parasakthi2026._V1_.jpg'},
+                },
+                {
+                    'id': 'tt0187373',
+                    'l': 'Parasakthi',
+                    'qid': 'movie',
+                    'q': 'feature',
+                    'y': 1952,
+                    'i': {'imageUrl': 'https://m.media-amazon.com/images/M/Parasakthi1952._V1_.jpg'},
+                },
+            ]
+        }
+        with patch('core.image_resolver._http_get_json', return_value=mock_parasakthi):
+            year_res = self.client.post(
+                url,
+                {'theme': 'movie', 'options': ['Para sakthi - 1952']},
+                format='json',
+            )
+        self.assertEqual(year_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            year_res.data['images'].get('Para sakthi - 1952'),
+            'https://m.media-amazon.com/images/M/Parasakthi1952._V1_SX360_.jpg',
+        )
+
+    def test_resolve_theatre_online_images_endpoint(self):
+        from unittest.mock import patch
+        from core.image_resolver import _POSITIVE_CACHE, _CONTEXT_POOL_CACHE
+
+        _POSITIVE_CACHE.clear()
+        _CONTEXT_POOL_CACHE.clear()
+
+        admin_login = self.client.post(reverse('admin-login'), {'username': 'admin_test', 'password': 'AdminTest@123'})
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {admin_login.data['access']}")
+
+        def fake_http(req_url, timeout=3.0, headers=None):
+            if 'commons.wikimedia.org' in req_url and 'multiplex' in req_url:
+                return {
+                    'query': {
+                        'pages': {
+                            '1': {
+                                'index': 0,
+                                'title': 'File:Multiplex_Cinema_Hall.jpg',
+                                'imageinfo': [{'mime': 'image/jpeg', 'thumburl': 'https://upload.wikimedia.org/commons/cinema1.jpg'}],
+                            },
+                            '2': {
+                                'index': 1,
+                                'title': 'File:Cinema_Auditorium_Seats.jpg',
+                                'imageinfo': [{'mime': 'image/jpeg', 'thumburl': 'https://upload.wikimedia.org/commons/cinema2.jpg'}],
+                            },
+                        }
+                    }
+                }
+            if 'api.openverse.org' in req_url and 'arabian' in req_url:
+                return {
+                    'results': [
+                        {'id': '1', 'title': 'Arabian grilled restaurant dish', 'thumbnail': 'https://openverse.org/arabian_food.jpg'},
+                    ]
+                }
+            return {'query': {'pages': {}}}
+
+        with patch('core.image_resolver._http_get_json', side_effect=fake_http):
+            res = self.client.post(
+                reverse('poll-resolve-images'),
+                {
+                    'theme': 'theatre',
+                    'title': 'Team Outing - Select a Theatre',
+                    'description': 'Choose a cinema',
+                    'options': ['Sakthi Cinemas', 'Maharaja Multiplex'],
+                },
+                format='json',
+            )
+            food_res = self.client.post(
+                reverse('poll-resolve-images'),
+                {
+                    'theme': 'food',
+                    'title': 'Team Outing - Lunch',
+                    'description': 'Choose hotel',
+                    'options': ['STREET ARABIYA ERODE - Palayapalyam'],
+                },
+                format='json',
+            )
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        imgs = res.data['images']
+        self.assertIn('Sakthi Cinemas', imgs)
+        self.assertIn('Maharaja Multiplex', imgs)
+        self.assertNotEqual(imgs['Sakthi Cinemas'], imgs['Maharaja Multiplex'])
+
+        self.assertEqual(food_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            food_res.data['images'].get('STREET ARABIYA ERODE - Palayapalyam'),
+            'https://openverse.org/arabian_food.jpg',
+        )
+
 
 
 

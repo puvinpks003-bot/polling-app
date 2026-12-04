@@ -1009,10 +1009,17 @@ class PollViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'], url_path='resolve-images')
     def resolve_images(self, request):
         theme = str(request.data.get('theme') or 'general').strip().lower()
+        title = str(request.data.get('title') or '').strip()
+        description = str(request.data.get('description') or '').strip()
         options = request.data.get('options') or []
         if not isinstance(options, list):
             return Response({'error': 'options must be a list of strings.'}, status=status.HTTP_400_BAD_REQUEST)
-        images = resolve_option_images_batch([str(o) for o in options], theme)
+        images = resolve_option_images_batch(
+            [str(o) for o in options],
+            theme,
+            title=title,
+            description=description,
+        )
         return Response({'images': images}, status=status.HTTP_200_OK)
 
     def perform_destroy(self, instance):

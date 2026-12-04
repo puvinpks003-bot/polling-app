@@ -50,7 +50,7 @@ export function usePollOptionImages(pollLike: PollLikeInput | null | undefined, 
     let cancelled = false;
     const timer = window.setTimeout(() => {
       const texts = normalizedOptions.map((o) => o.text.trim()).filter(Boolean);
-      resolveBatchOptionImages(texts, themeMeta.theme).then((resolvedByText) => {
+      resolveBatchOptionImages(texts, themeMeta.theme, title, description).then((resolvedByText) => {
         if (cancelled) return;
         const next: Record<string, string> = {};
         normalizedOptions.forEach((opt, idx) => {
@@ -67,7 +67,7 @@ export function usePollOptionImages(pollLike: PollLikeInput | null | undefined, 
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [themeMeta.theme, normalizedOptions, votingType, debounceMs]);
+  }, [themeMeta.theme, title, description, normalizedOptions, votingType, debounceMs]);
 
   const getOptionImage = (optionIdOrIndex: number | string): string => {
     const key = String(optionIdOrIndex);
