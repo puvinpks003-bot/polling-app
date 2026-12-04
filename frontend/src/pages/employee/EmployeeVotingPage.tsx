@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { pollApi, commentApi } from '../../lib/api';
+import { pollApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
-import { Poll, PollComment } from '../../types';
+import { Poll } from '../../types';
 import { Button, Card, Badge, Modal, Skeleton } from '../../components/ui';
 import {
   Vote, CheckCircle2, Lock, ArrowLeft, Star,
-  ShieldCheck, AlertCircle, MessageSquare, Send, Calendar,
-  Award, Clock, BarChart3, Info
+  ShieldCheck, AlertCircle, Calendar,
+  Award, Clock, BarChart3, Info, Trophy
 } from 'lucide-react';
 
 export const EmployeeVotingPage: React.FC = () => {
@@ -15,7 +15,6 @@ export const EmployeeVotingPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [poll, setPoll] = useState<Poll | null>(null);
-  const [comments, setComments] = useState<PollComment[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Voting state
@@ -76,22 +75,12 @@ export const EmployeeVotingPage: React.FC = () => {
     return `${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s left`;
   };
 
-  // Comment state
-  const [newComment, setNewComment] = useState('');
-  const [isAnonComment, setIsAnonComment] = useState(false);
-  const [commentLoading, setCommentLoading] = useState(false);
-
   const loadPollData = async () => {
     if (!id) return;
     setLoading(true);
     try {
       const pollData = await pollApi.get(Number(id));
       setPoll(pollData);
-
-      if (pollData.allow_comments) {
-        const cList = await commentApi.list(Number(id));
-        setComments(cList);
-      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -148,26 +137,6 @@ export const EmployeeVotingPage: React.FC = () => {
       }
     } finally {
       setVoteLoading(false);
-    }
-  };
-
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!poll || !newComment.trim()) return;
-    setCommentLoading(true);
-    try {
-      await commentApi.create({
-        poll: poll.id,
-        comment: newComment.trim(),
-        is_anonymous: isAnonComment,
-      });
-      setNewComment('');
-      const cList = await commentApi.list(poll.id);
-      setComments(cList);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setCommentLoading(false);
     }
   };
 
@@ -343,54 +312,79 @@ export const EmployeeVotingPage: React.FC = () => {
               </div>
             ) : (
               /* Option Breakdown with Progress Bars */
-              <div className="space-y-2.5 pt-1">
-                {poll.options.map((opt) => {
-                  const isMyChoice = (poll.my_selections || []).includes(opt.id) || selectedOptionIds.includes(opt.id);
-                  const pct = opt.percentage ?? 0;
-                  const votes = opt.vote_count ?? 0;
+              (() => {
+                const maxVotes = Math.max(0, ...poll.options.map((o) => o.vote_count ?? 0));
+                const winningCount = maxVotes > 0 ? poll.options.filter((o) => (o.vote_count ?? 0) === maxVotes).length : 0;
+                const isTie = winningCount > 1;
 
-                  return (
-                    <div
-                      key={opt.id}
-                      className={`space-y-1.5 p-3.5 rounded-xl border transition-all ${
-                        isMyChoice
-                          ? 'bg-blue-600/10 border-blue-500/40 shadow-sm shadow-blue-500/10'
-                          : 'bg-slate-900/60 border-slate-800/80'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className={`font-semibold truncate ${isMyChoice ? 'text-white' : 'text-slate-200'}`}>
-                            {opt.text}
-                          </span>
-                          {isMyChoice && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 shrink-0 flex items-center gap-1">
-                              <CheckCircle2 className="w-2.5 h-2.5 text-blue-400" />
-                              Your Vote
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-right shrink-0 font-mono text-xs">
-                          <span className="text-white font-bold">{votes} {votes === 1 ? 'vote' : 'votes'}</span>
-                          <span className="text-slate-400 ml-1.5 font-semibold">({pct}%)</span>
-                        </div>
-                      </div>
+                return (
+                  <div className="space-y-2.5 pt-1">
+                    {poll.options.map((opt) => {
+                      const isMyChoice = (poll.my_selections || []).includes(opt.id) || selectedOptionIds.includes(opt.id);
+                      const pct = opt.percentage ?? 0;
+                      const votes = opt.vote_count ?? 0;
+                      const isWinner = isClosed && maxVotes > 0 && votes === maxVotes;
 
-                      {/* Animated Progress Bar */}
-                      <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden p-0.5">
+                      return (
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isMyChoice
-                              ? 'bg-gradient-to-r from-blue-500 via-blue-400 to-indigo-500 shadow-sm shadow-blue-500/50'
-                              : 'bg-gradient-to-r from-blue-700 to-blue-500'
+                          key={opt.id}
+                          className={`space-y-1.5 p-3.5 rounded-xl border transition-all ${
+                            isWinner && isMyChoice
+                              ? 'bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-blue-600/10 border-amber-400/60 shadow-sm shadow-amber-500/15'
+                              : isWinner
+                              ? 'bg-amber-500/10 border-amber-500/50 shadow-sm shadow-amber-500/10'
+                              : isMyChoice
+                              ? 'bg-blue-600/10 border-blue-500/40 shadow-sm shadow-blue-500/10'
+                              : 'bg-slate-900/60 border-slate-800/80'
                           }`}
-                          style={{ width: `${Math.max(pct, votes > 0 ? 3 : 0)}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                              <span className={`font-semibold truncate max-w-full ${isWinner || isMyChoice ? 'text-white' : 'text-slate-200'}`}>
+                                {opt.text}
+                              </span>
+                              {isWinner && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0 flex items-center gap-1">
+                                  <Trophy className="w-2.5 h-2.5 text-amber-400" />
+                                  {isTie ? 'Tied Winner' : 'Winner'}
+                                </span>
+                              )}
+                              {isMyChoice && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 shrink-0 flex items-center gap-1">
+                                  <CheckCircle2 className="w-2.5 h-2.5 text-blue-400" />
+                                  Your Vote
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-right shrink-0 font-mono text-xs">
+                              <span className={`font-bold ${isWinner ? 'text-amber-300' : 'text-white'}`}>
+                                {votes} {votes === 1 ? 'vote' : 'votes'}
+                              </span>
+                              <span className={`ml-1.5 font-semibold ${isWinner ? 'text-amber-200/80' : 'text-slate-400'}`}>
+                                ({pct}%)
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Animated Progress Bar */}
+                          <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden p-0.5">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                isWinner
+                                  ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 shadow-sm shadow-amber-500/50'
+                                  : isMyChoice
+                                  ? 'bg-gradient-to-r from-blue-500 via-blue-400 to-indigo-500 shadow-sm shadow-blue-500/50'
+                                  : 'bg-gradient-to-r from-blue-700 to-blue-500'
+                              }`}
+                              style={{ width: `${Math.max(pct, votes > 0 ? 3 : 0)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()
             )}
           </div>
         )}
@@ -557,61 +551,6 @@ export const EmployeeVotingPage: React.FC = () => {
           </div>
         )}
       </Card>
-
-      {/* COMMENTS SECTION */}
-      {poll.allow_comments && (
-        <Card className="p-6 space-y-4 border-slate-800">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-blue-400" />
-              <span>Discussion & Feedback ({comments.length})</span>
-            </h3>
-          </div>
-
-          {/* New Comment Input */}
-          <form onSubmit={handleAddComment} className="space-y-3">
-            <textarea
-              rows={2}
-              placeholder="Share your perspective or thoughts on this topic..."
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-            />
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isAnonComment}
-                  onChange={(e) => setIsAnonComment(e.target.checked)}
-                  className="rounded border-slate-700 text-blue-600 focus:ring-0"
-                />
-                <span>Post anonymously</span>
-              </label>
-              <Button type="submit" size="sm" isLoading={commentLoading} disabled={!newComment.trim()}>
-                <Send className="w-3.5 h-3.5 mr-1" />
-                Post
-              </Button>
-            </div>
-          </form>
-
-          {/* Comments List */}
-          <div className="divide-y divide-slate-800/80 pt-2">
-            {comments.map((c) => (
-              <div key={c.id} className="py-3 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-200">
-                    {c.author_name}
-                  </span>
-                  <span className="text-[10px] text-slate-500">
-                    {formatIndiaDateTime(c.created_at)}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">{c.comment}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
 
       {/* Confirmation Modal */}
       <Modal
