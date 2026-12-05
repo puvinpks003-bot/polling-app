@@ -496,6 +496,65 @@ class EmployeeVerifyOTPView(views.APIView):
         return Response(token_data, status=status.HTTP_200_OK)
 
 
+class CompanyPulseTokenRefreshView(views.APIView):
+    """Refresh JWT access token for both AdminUser and Employee sessions."""
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        from rest_framework_simplejwt.tokens import RefreshToken
+        from rest_framework_simplejwt.exceptions import TokenError
+
+        refresh_str = request.data.get('refresh')
+        if not refresh_str:
+            return Response(
+                {'error': 'Refresh token is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            refresh_token = RefreshToken(refresh_str)
+        except TokenError:
+            return Response(
+                {'error': 'Session expired. Please log in again.'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        role = refresh_token.get('role')
+        user_id = refresh_token.get(settings.SIMPLE_JWT['USER_ID_CLAIM'])
+
+        if role == 'admin':
+            is_valid_account = AdminUser.objects.filter(
+                **{settings.SIMPLE_JWT['USER_ID_FIELD']: user_id},
+                is_active=True,
+                is_staff=True
+            ).exists()
+        elif role == 'employee':
+            is_valid_account = Employee.objects.filter(
+                id=user_id,
+                is_active=True
+            ).exists()
+        else:
+            is_valid_account = AdminUser.objects.filter(
+                **{settings.SIMPLE_JWT['USER_ID_FIELD']: user_id},
+                is_active=True
+            ).exists()
+
+        if not is_valid_account:
+            return Response(
+                {'error': 'Account is inactive or not found.'},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        data = {'access': str(refresh_token.access_token)}
+        if settings.SIMPLE_JWT.get('ROTATE_REFRESH_TOKENS'):
+            refresh_token.set_jti()
+            refresh_token.set_exp()
+            refresh_token.set_iat()
+            data['refresh'] = str(refresh_token)
+
+        return Response(data, status=status.HTTP_200_OK)
+
+
 class CurrentUserView(views.APIView):
     permission_classes = [permissions.IsAuthenticated]
 

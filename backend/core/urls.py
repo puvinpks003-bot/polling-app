@@ -1,8 +1,8 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
-    AdminLoginView, AdminSignupView, EmployeeRequestOTPView, EmployeeVerifyOTPView, CurrentUserView,
+    AdminLoginView, AdminSignupView, EmployeeRequestOTPView, EmployeeVerifyOTPView,
+    CompanyPulseTokenRefreshView, CurrentUserView,
     EmployeeViewSet, DepartmentViewSet, PollCategoryViewSet, PollViewSet,
     PollCommentViewSet, VotingHistoryView, DashboardAnalyticsView, ExportReportView,
     NotificationViewSet, AuditLogViewSet
@@ -23,7 +23,7 @@ urlpatterns = [
     path('auth/admin/signup/', AdminSignupView.as_view(), name='admin-signup'),
     path('auth/employee/request-otp/', EmployeeRequestOTPView.as_view(), name='employee-request-otp'),
     path('auth/employee/verify-otp/', EmployeeVerifyOTPView.as_view(), name='employee-verify-otp'),
-    path('auth/token/refresh/', TokenRefreshView.as_view(), name='token-refresh'),
+    path('auth/token/refresh/', CompanyPulseTokenRefreshView.as_view(), name='token-refresh'),
     path('auth/me/', CurrentUserView.as_view(), name='current-user'),
 
     # Voting & Analytics

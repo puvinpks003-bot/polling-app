@@ -1,9 +1,33 @@
-import axios from 'axios';
+import axios, { AxiosRequestConfig } from 'axios';
 import {
   AdminUser, Employee, Department, PollCategory, Poll,
   PollResults, PollComment, Notification, AuditLog,
   DashboardAnalytics, MovieTrailer
 } from '../types';
+
+export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+export function clearAuthStorage(): void {
+  localStorage.removeItem('cp_access_token');
+  localStorage.removeItem('cp_refresh_token');
+  localStorage.removeItem('cp_user_role');
+  localStorage.removeItem('cp_user_data');
+  localStorage.removeItem('cp_session_expires_at');
+}
+
+export function getTokenExpirationMs(token: string | null): number | null {
+  if (!token) return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded));
+    return typeof payload?.exp === 'number' ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
   ? `${import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '')}/api/v1`
@@ -16,6 +40,46 @@ export const apiClient = axios.create({
   },
 });
 
+const AUTH_SKIP_REFRESH_PATHS = [
+  '/auth/admin/login/',
+  '/auth/admin/signup/',
+  '/auth/employee/request-otp/',
+  '/auth/employee/verify-otp/',
+  '/auth/token/refresh/',
+];
+
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+
+  const refreshToken = localStorage.getItem('cp_refresh_token');
+  if (!refreshToken) return null;
+
+  refreshPromise = axios
+    .post<{ access: string; refresh?: string }>(`${API_BASE}/auth/token/refresh/`, {
+      refresh: refreshToken,
+    })
+    .then((res) => {
+      const newAccess = res.data?.access;
+      if (!newAccess) return null;
+      localStorage.setItem('cp_access_token', newAccess);
+      if (res.data?.refresh) {
+        localStorage.setItem('cp_refresh_token', res.data.refresh);
+      }
+      const expMs = getTokenExpirationMs(newAccess) ?? Date.now() + SESSION_DURATION_MS;
+      localStorage.setItem('cp_session_expires_at', String(expMs));
+      window.dispatchEvent(new CustomEvent('cp-token-refreshed', { detail: { access: newAccess } }));
+      return newAccess;
+    })
+    .catch(() => null)
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
+
 // Request interceptor to append JWT token
 apiClient.interceptors.request.use((config) => {
   const token = localStorage.getItem('cp_access_token');
@@ -25,16 +89,30 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-// Response interceptor to handle session expiration
+// Response interceptor to refresh expired tokens and only logout when session truly expires
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401 && !window.location.pathname.startsWith('/login')) {
-      localStorage.removeItem('cp_access_token');
-      localStorage.removeItem('cp_refresh_token');
-      localStorage.removeItem('cp_user_role');
-      localStorage.removeItem('cp_user_data');
-      window.location.href = '/login';
+  async (error) => {
+    const originalRequest = error.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const requestUrl = originalRequest?.url || '';
+    const isAuthAction = AUTH_SKIP_REFRESH_PATHS.some((path) => requestUrl.includes(path));
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthAction) {
+      originalRequest._retry = true;
+      const newToken = await refreshAccessToken();
+      if (newToken) {
+        originalRequest.headers = {
+          ...(originalRequest.headers || {}),
+          Authorization: `Bearer ${newToken}`,
+        };
+        return apiClient(originalRequest);
+      }
+
+      clearAuthStorage();
+      window.dispatchEvent(new Event('cp-session-expired'));
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }

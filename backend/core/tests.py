@@ -1737,6 +1737,49 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(spoof_res.status_code, status.HTTP_200_OK)
         self.assertIsNone(spoof_res.data['video_id'])
 
+    def test_24_hour_session_lifetime_and_token_refresh(self):
+        from django.conf import settings
+        from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
+
+        self.assertEqual(settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME'], timedelta(hours=24))
+        self.assertEqual(settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME'], timedelta(hours=24))
+
+        # Admin login token has 24-hour (86400s) expiration and refreshes cleanly
+        admin_res = self.client.post(reverse('admin-login'), {
+            'username': 'admin_test',
+            'password': 'AdminTest@123'
+        })
+        self.assertEqual(admin_res.status_code, status.HTTP_200_OK)
+        admin_access = AccessToken(admin_res.data['access'])
+        self.assertAlmostEqual(admin_access['exp'] - admin_access['iat'], 24 * 3600, delta=5)
+
+        refresh_url = reverse('token-refresh')
+        admin_refresh_res = self.client.post(refresh_url, {'refresh': admin_res.data['refresh']}, format='json')
+        self.assertEqual(admin_refresh_res.status_code, status.HTTP_200_OK)
+        self.assertIn('access', admin_refresh_res.data)
+
+        # Employee token also has 24-hour expiration and refreshes without AdminUser collision
+        emp_res = self.client.post(reverse('employee-request-otp'), {
+            'full_name': 'Alice Smith',
+            'mobile_number': '+919988776655',
+        }, format='json')
+        self.assertEqual(emp_res.status_code, status.HTTP_200_OK)
+        emp_access = AccessToken(emp_res.data['access'])
+        self.assertAlmostEqual(emp_access['exp'] - emp_access['iat'], 24 * 3600, delta=5)
+        emp_refresh = RefreshToken(emp_res.data['refresh'])
+        self.assertAlmostEqual(emp_refresh['exp'] - emp_refresh['iat'], 24 * 3600, delta=5)
+
+        emp_refresh_res = self.client.post(refresh_url, {'refresh': emp_res.data['refresh']}, format='json')
+        self.assertEqual(emp_refresh_res.status_code, status.HTTP_200_OK)
+        self.assertIn('access', emp_refresh_res.data)
+
+        # Inactive employee cannot refresh token
+        self.emp_tech.is_active = False
+        self.emp_tech.save(update_fields=['is_active'])
+        inactive_refresh = self.client.post(refresh_url, {'refresh': emp_res.data['refresh']}, format='json')
+        self.assertEqual(inactive_refresh.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
 
 
 
