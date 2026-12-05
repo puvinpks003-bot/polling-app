@@ -582,6 +582,38 @@ export function getPollThemeMeta(poll: PollLikeInput): PollThemeMeta {
   }
 }
 
+const MOVIE_CARD_COVERS = [movieHeroImg, theatreMarqueeImg, theatreImaxImg, theatreDuskImg];
+const THEATRE_CARD_COVERS = [theatreImaxImg, theatreDuskImg, theatreVipLoungeImg, theatreReclinersImg, theatreFoyerImg];
+const FOOD_CARD_COVERS = [foodDinnerImg];
+const OUTING_CARD_COVERS = [posterFriends, posterStarlight, posterVillage];
+const GENERAL_CARD_COVERS = [theatreFoyerImg, posterStarlight, movieHeroImg, theatreMarqueeImg];
+
+/**
+ * Resolve a rich, varied cover thumbnail for poll cards on the employee dashboard.
+ * Uses an explicit cover_image when present, otherwise rotates theme-matched assets.
+ */
+export function getPollCardCoverImage(poll: PollLikeInput, index = 0): string {
+  if (poll.cover_image) return poll.cover_image;
+  const theme = detectPollTheme(poll);
+  const safeIndex = Math.abs(index);
+  switch (theme) {
+    case 'movie':
+      return MOVIE_CARD_COVERS[safeIndex % MOVIE_CARD_COVERS.length];
+    case 'theatre':
+      return THEATRE_CARD_COVERS[safeIndex % THEATRE_CARD_COVERS.length];
+    case 'food':
+      return FOOD_CARD_COVERS[safeIndex % FOOD_CARD_COVERS.length];
+    case 'outing':
+      return OUTING_CARD_COVERS[safeIndex % OUTING_CARD_COVERS.length];
+    case 'confirmation':
+      return theatreVipLoungeImg;
+    case 'sports':
+      return posterWarrior;
+    default:
+      return GENERAL_CARD_COVERS[safeIndex % GENERAL_CARD_COVERS.length];
+  }
+}
+
 function stableHash(str: string): number {
   let hash = 0;
   for (let i = 0; i < str.length; i += 1) {

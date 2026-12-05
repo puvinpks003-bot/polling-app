@@ -118,3 +118,67 @@ body {
   );
   animation: progressSheen 2.4s ease-in-out infinite;
 }
+
+/* Futuristic 3D Login Animations */
+@keyframes float3d {
+  0%, 100% {
+    transform: translateY(0px) rotateX(6deg) rotateY(-12deg);
+  }
+  50% {
+    transform: translateY(-10px) rotateX(10deg) rotateY(-6deg);
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotateZ(0deg);
+  }
+  to {
+    transform: rotateZ(360deg);
+  }
+}
+
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotateZ(360deg);
+  }
+  to {
+    transform: rotateZ(0deg);
+  }
+}
+
+@keyframes particleTwinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.25);
+  }
+}
+
+.animate-float-3d {
+  animation: float3d 5.5s ease-in-out infinite;
+}
+
+.animate-orbit-slow {
+  animation: orbitSpin 14s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbitSpinReverse 18s linear infinite;
+}
+
+.animate-particle {
+  animation: particleTwinkle 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-3d,
+  .animate-orbit-slow,
+  .animate-orbit-reverse,
+  .animate-particle {
+    animation: none;
+  }
+}
