@@ -1593,9 +1593,9 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
             {
                 'video_id': 'old1952vid1',
                 'title': 'Parasakthi 1952 Official Trailer | Sivaji Ganesan',
-                'channel': 'Classic Films',
+                'channel': 'Rajshri Tamil',
                 'duration': '2:05',
-                'is_verified': False,
+                'is_verified': True,
             },
         ]
         with patch('core.trailer_resolver._fetch_youtube_html_candidates', return_value=year_candidates), \
@@ -1693,6 +1693,49 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(aot_res.status_code, status.HTTP_200_OK)
         self.assertEqual(aot_res.data['video_id'], 'aottamil001')
         self.assertTrue(aot_res.data['is_verified'])
+
+        # Spoofed unverified single-owner channel must be rejected, while
+        # dotted-initial official collaborator upload ("O.M - Trailer" on Divo Music) succeeds
+        om_candidates = [
+            {
+                'video_id': 'spoof123456',
+                'title': 'OM Action Trailer | Hindi Dubbed',
+                'channel': 'KVN Entertainment • 1.3M Views • 2 Days ago ...',
+                'duration': '1:38',
+                'is_verified': False,
+            },
+            {
+                'video_id': 'aGSOpb_6kv8',
+                'title': 'O.M - Trailer | Dhanush | Mammootty | Sai Pallavi',
+                'channel': 'Divo Music and 2 more',
+                'duration': '3:04',
+                'is_verified': False,
+            },
+        ]
+        with patch('core.trailer_resolver._fetch_youtube_html_candidates', return_value=om_candidates), \
+             patch('core.trailer_resolver._is_youtube_embeddable', return_value=True):
+            om_res = self.client.post(url, {'movie': 'O.M - Operation Mole'}, format='json')
+
+        self.assertEqual(om_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(om_res.data['video_id'], 'aGSOpb_6kv8')
+        self.assertTrue(om_res.data['is_verified'])
+
+        # Unverified single-owner channel even with "Entertainment" in name must be rejected
+        spoof_only = [
+            {
+                'video_id': 'spoof999999',
+                'title': 'Unknown Movie Official Tamil Trailer',
+                'channel': 'Fake Studio Entertainment',
+                'duration': '2:00',
+                'is_verified': False,
+            }
+        ]
+        with patch('core.trailer_resolver._fetch_youtube_html_candidates', return_value=spoof_only), \
+             patch('core.trailer_resolver._is_youtube_embeddable', return_value=True):
+            spoof_res = self.client.post(url, {'movie': 'Unknown Movie'}, format='json')
+
+        self.assertEqual(spoof_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(spoof_res.data['video_id'])
 
 
 

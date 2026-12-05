@@ -50,18 +50,27 @@ _OTHER_LANGUAGE_RE = re.compile(
 )
 
 _OFFICIAL_CHANNEL_RE = re.compile(
-    r'\b(studios?|entertainment|pictures|films|music|productions?|creations|'
-    r'sony|saregama|think music|sun tv|sun pictures|t-series|zee|netflix|'
-    r'prime video|amazon prime|disney|hotstar|jiohotstar|sony liv|aha|hoichoi|'
-    r'warner|universal|paramount|marvel|indiamarvel|20th century|fox star|'
-    r'columbia pictures|a24|lionsgate|blumhouse|dreamworks|pixar|apple tv|hbo|max|'
-    r'lyca|red giant|yash raj|yrf|dharma|mythri|hombale|eros|rajshri|tips|'
-    r'aditya|anand audio|lahari|mango|junglee|applause|2d entertainment|'
-    r'wunderbar|raaj kamal|seven screen|ags|prince pictures|kalaippuli|'
-    r'madras talkies|stone bench|neelam|studio green|dream warrior|kjr|vels|'
-    r'trident arts|sathya jyothi|geetha arts|vyjayanthi|sithara|aashirvad|'
-    r'wayfarer|red chillies|excel|maddock|viacom18|jio studios|divo|muzik247|'
-    r'trendmusic|star vijay|vijay television|colors tamil|kalaignar)\b',
+    r'\b(think music|saregama|sony music|sun tv|sun pictures|divo music|'
+    r'muzik247|trendmusic|aditya music|anand audio|lahari music|mango music|'
+    r'junglee music|tips official|tips industries|t-series|zee music|zee studios|zee5|'
+    r'lyca productions|red giant|ags entertainment|wunderbar films|raaj kamal|'
+    r'2d entertainment|seven screen|prince pictures|kalaippuli|v creations|'
+    r'thenandal|studio green|dream warrior|kjr studios|vels film|trident arts|'
+    r'sathya jyothi|madras talkies|stone bench|neelam productions|applause entertainment|'
+    r'mythri movie makers|hombale films|geetha arts|vyjayanthi movies|sithara entertainments|'
+    r'haarika|aashirvad cinemas|wayfarer films|mammootty kampany|prithviraj productions|'
+    r'yash raj|yrf|dharma productions|red chillies|excel entertainment|maddock films|'
+    r'viacom18|jio studios|rajshri|eros now|'
+    r'netflix|prime video|amazon prime|disney|hotstar|jiohotstar|sony liv|aha|'
+    r'hoichoi|apple tv|hbo|max|warner bros|universal pictures|paramount pictures|'
+    r'marvel entertainment|indiamarvel|20th century|fox star|columbia pictures|'
+    r'sony pictures|lionsgate|a24|blumhouse|dreamworks|pixar|'
+    r'star vijay|vijay television|colors tamil|kalaignar tv)\b',
+    re.IGNORECASE,
+)
+
+_CHANNEL_SPOOF_RE = re.compile(
+    r'(•|\b\d+(?:\.\d+)?\s*[kmb]?\s+views?\b|\b\d+\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?)\s+ago\b)',
     re.IGNORECASE,
 )
 
@@ -258,6 +267,13 @@ def _fetch_serper_youtube_candidates(query: str) -> list[dict]:
     return out
 
 
+def _normalize_trailer_tokens(text: str) -> list[str]:
+    # Collapse dotted initials like "O.M" or "K.G.F" -> "om", "kgf" before tokenizing
+    collapsed_dots = re.sub(r'\b([a-z0-9])\.(?=[a-z0-9]\b)', r'\1', (text or '').lower())
+    cleaned = re.sub(r'[^a-z0-9\s]', ' ', collapsed_dots)
+    return [tok for tok in cleaned.split() if len(tok) >= 2]
+
+
 def _extract_title_aliases(raw_movie_name: str, clean_title: str) -> list[str]:
     aliases: list[str] = []
     trimmed = (raw_movie_name or '').strip()
@@ -268,7 +284,7 @@ def _extract_title_aliases(raw_movie_name: str, clean_title: str) -> list[str]:
         if len(prefix_norm) >= 2 and prefix_norm not in aliases:
             aliases.append(prefix_norm)
 
-    words = [w for w in _normalize_tokens(clean_title) if w]
+    words = [w for w in _normalize_trailer_tokens(clean_title) if w]
     if len(words) >= 3:
         acronym = ''.join(w[0] for w in words)
         if len(acronym) >= 3 and acronym not in aliases:
@@ -293,8 +309,8 @@ def _score_trailer_candidate(
 
     q_norm = re.sub(r'[^a-z0-9]', '', clean_title.lower())
     v_norm = re.sub(r'[^a-z0-9]', '', video_title.lower())
-    q_tokens = _normalize_tokens(clean_title)
-    v_tokens = _normalize_tokens(video_title)
+    q_tokens = _normalize_trailer_tokens(clean_title)
+    v_tokens = _normalize_trailer_tokens(video_title)
 
     if q_tokens:
         sig_joined = ''.join(q_tokens)
@@ -341,25 +357,27 @@ def _score_trailer_candidate(
         # Don't return random clips that don't mention trailer/teaser
         return -1
 
-    if _OFFICIAL_CHANNEL_RE.search(channel):
-        is_official_studio = True
-    else:
-        is_official_studio = False
+    if _CHANNEL_SPOOF_RE.search(channel):
+        return -1
 
+    is_named_official_studio = bool(_OFFICIAL_CHANNEL_RE.search(channel))
     is_verified_badge = bool(candidate.get('is_verified'))
+    is_collaborator_upload = ' and ' in channel.lower()
 
     # Strictly block unofficial / fan / review / edit creators
-    if not is_official_studio and _UNOFFICIAL_CHANNEL_RE.search(channel):
+    if not is_named_official_studio and _UNOFFICIAL_CHANNEL_RE.search(channel):
         return -1
 
-    # Require either a YouTube-verified channel badge or a recognized official studio/label/OTT channel
-    if not is_verified_badge and not is_official_studio:
+    # Single-owner channels MUST carry YouTube's official verification badge;
+    # YouTube omits ownerBadges only on multi-channel collaborator uploads,
+    # where we require a named official studio/label/OTT channel.
+    if not is_verified_badge and not (is_collaborator_upload and is_named_official_studio):
         return -1
 
-    if is_official_studio:
+    if is_named_official_studio:
         score += 120
 
-    if is_verified_badge or (is_official_studio and ' and ' in channel.lower()):
+    if is_verified_badge or (is_collaborator_upload and is_named_official_studio):
         score += 60
 
     if target_year is not None and str(target_year) in video_title:
@@ -483,13 +501,14 @@ def _build_trailer_payload(movie_name: str, candidate: dict | None, search_query
 
     vid = candidate['video_id']
     channel = candidate.get('channel') or ''
+    is_collab_official = ' and ' in channel.lower() and bool(_OFFICIAL_CHANNEL_RE.search(channel))
     return {
         'movie': movie_name,
         'video_id': vid,
         'title': candidate.get('title') or movie_name,
         'channel': channel,
         'duration': candidate.get('duration') or '',
-        'is_verified': bool(candidate.get('is_verified') or _OFFICIAL_CHANNEL_RE.search(channel)),
+        'is_verified': bool(candidate.get('is_verified') or is_collab_official),
         'embed_url': f'https://www.youtube.com/embed/{vid}?autoplay=1&rel=0&modestbranding=1',
         'watch_url': f'https://www.youtube.com/watch?v={vid}',
         'search_url': search_url,
@@ -517,7 +536,7 @@ def resolve_movie_trailer(movie_name: str) -> dict:
         if target_year
         else f'{clean_title} movie official trailer'
     )
-    cache_key = f'v4:ta:{trimmed.lower()}'
+    cache_key = f'v5:ta:{trimmed.lower()}'
     with _TRAILER_CACHE_LOCK:
         if cache_key in _TRAILER_CACHE:
             return dict(_TRAILER_CACHE[cache_key])

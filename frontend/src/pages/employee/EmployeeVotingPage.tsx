@@ -120,7 +120,7 @@ export const EmployeeVotingPage: React.FC = () => {
     if (!trimmed) return;
 
     const cacheKey = trimmed.toLowerCase();
-    const storageKey = `sg_one_trailer_v4:${cacheKey}`;
+    const storageKey = `sg_one_trailer_v5:${cacheKey}`;
     setActiveTrailerMovie({ text: trimmed, posterSrc });
     setTrailerError(null);
 
