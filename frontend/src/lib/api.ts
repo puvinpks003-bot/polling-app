@@ -2,7 +2,7 @@ import axios from 'axios';
 import {
   AdminUser, Employee, Department, PollCategory, Poll,
   PollResults, PollComment, Notification, AuditLog,
-  DashboardAnalytics
+  DashboardAnalytics, MovieTrailer
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
@@ -200,6 +200,10 @@ export const pollApi = {
       options,
     });
     return res.data?.images || {};
+  },
+  resolveTrailer: async (movie: string): Promise<MovieTrailer> => {
+    const res = await apiClient.post<MovieTrailer>('/polls/resolve-trailer/', { movie });
+    return res.data;
   },
 };
 

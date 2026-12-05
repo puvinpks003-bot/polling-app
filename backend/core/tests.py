@@ -1522,6 +1522,179 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(results_res.data['category_name'], 'Hotel Selection')
         self.assertEqual(results_res.data['description'], 'Pick an option')
 
+    def test_resolve_movie_trailer_endpoint(self):
+        from unittest.mock import patch
+        from core.auth import create_jwt_for_employee
+        from core.trailer_resolver import _TRAILER_CACHE
+
+        _TRAILER_CACHE.clear()
+        url = reverse('poll-resolve-trailer')
+
+        # Unauthenticated rejected
+        unauth_res = self.client.post(url, {'movie': 'Hello Kadhal'}, format='json')
+        self.assertEqual(unauth_res.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        # Employee authenticated allowed
+        emp_tokens = create_jwt_for_employee(self.emp_tech)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {emp_tokens['access']}")
+
+        # Empty movie rejected
+        bad_res = self.client.post(url, {'movie': '   '}, format='json')
+        self.assertEqual(bad_res.status_code, status.HTTP_400_BAD_REQUEST)
+
+        mock_candidates = [
+            {
+                'video_id': 'rev12345678',
+                'title': 'Hello Kadhal Movie Review by Critics',
+                'channel': 'Review Channel',
+                'duration': '4:10',
+                'is_verified': False,
+            },
+            {
+                'video_id': 'blk12345678',
+                'title': 'Hello Kadhal - Official Trailer (Blocked Embed)',
+                'channel': 'Think Music India',
+                'duration': '2:16',
+                'is_verified': True,
+            },
+            {
+                'video_id': 'w_xelqOAdRk',
+                'title': 'Hello Kadhal Trailer | Arya | Nikhila Vimal',
+                'channel': 'Think Music India',
+                'duration': '2:16',
+                'is_verified': True,
+            },
+        ]
+
+        def fake_embeddable(vid):
+            return vid != 'blk12345678'
+
+        with patch('core.trailer_resolver._fetch_youtube_html_candidates', return_value=mock_candidates), \
+             patch('core.trailer_resolver._is_youtube_embeddable', side_effect=fake_embeddable):
+            res = self.client.post(url, {'movie': 'Hello Kadhal'}, format='json')
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res.data['video_id'], 'w_xelqOAdRk')
+        self.assertEqual(
+            res.data['embed_url'],
+            'https://www.youtube.com/embed/w_xelqOAdRk?autoplay=1&rel=0&modestbranding=1',
+        )
+        self.assertEqual(res.data['watch_url'], 'https://www.youtube.com/watch?v=w_xelqOAdRk')
+
+        # Year-filtered trailer selection (1952 vs 2026)
+        year_candidates = [
+            {
+                'video_id': 'new2026vid1',
+                'title': 'Parasakthi 2026 Official Trailer',
+                'channel': 'Sun TV',
+                'duration': '2:20',
+                'is_verified': True,
+            },
+            {
+                'video_id': 'old1952vid1',
+                'title': 'Parasakthi 1952 Official Trailer | Sivaji Ganesan',
+                'channel': 'Classic Films',
+                'duration': '2:05',
+                'is_verified': False,
+            },
+        ]
+        with patch('core.trailer_resolver._fetch_youtube_html_candidates', return_value=year_candidates), \
+             patch('core.trailer_resolver._is_youtube_embeddable', return_value=True):
+            year_res = self.client.post(url, {'movie': 'Para sakthi - 1952'}, format='json')
+
+        self.assertEqual(year_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(year_res.data['video_id'], 'old1952vid1')
+
+        # Tamil first-choice priority over another language, plus fallback when Tamil unavailable
+        def fake_lang_search(query):
+            if 'tamil' in query.lower() and 'pushpa 2' in query.lower():
+                return [
+                    {
+                        'video_id': 'pushtel0001',
+                        'title': 'Pushpa 2 The Rule Official Telugu Trailer',
+                        'channel': 'Mythri Movie Makers',
+                        'duration': '2:45',
+                        'is_verified': True,
+                    },
+                    {
+                        'video_id': 'pushtam0001',
+                        'title': 'Pushpa 2 The Rule Official Tamil Trailer | Allu Arjun',
+                        'channel': 'Mythri Movie Makers',
+                        'duration': '2:45',
+                        'is_verified': True,
+                    },
+                ]
+            if 'tamil' in query.lower() and 'interstellar' in query.lower():
+                return []
+            if 'interstellar' in query.lower():
+                return [
+                    {
+                        'video_id': 'intereng001',
+                        'title': 'Interstellar - Official Trailer | Warner Bros.',
+                        'channel': 'Warner Bros. Pictures',
+                        'duration': '2:32',
+                        'is_verified': True,
+                    },
+                ]
+            return []
+
+        with patch('core.trailer_resolver._fetch_youtube_html_candidates', side_effect=fake_lang_search), \
+             patch('core.trailer_resolver._is_youtube_embeddable', return_value=True):
+            tamil_res = self.client.post(url, {'movie': 'Pushpa 2'}, format='json')
+            fallback_res = self.client.post(url, {'movie': 'Interstellar'}, format='json')
+
+        self.assertEqual(tamil_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(tamil_res.data['video_id'], 'pushtam0001')
+
+        self.assertEqual(fallback_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(fallback_res.data['video_id'], 'intereng001')
+
+        # Unverified unknown creator upload must be rejected
+        def fake_unverified_only(_query):
+            return [
+                {
+                    'video_id': 'unk12345678',
+                    'title': 'Secret Movie Official Tamil Trailer',
+                    'channel': 'Random Creator Channel',
+                    'duration': '2:10',
+                    'is_verified': False,
+                }
+            ]
+
+        with patch('core.trailer_resolver._fetch_youtube_html_candidates', side_effect=fake_unverified_only), \
+             patch('core.trailer_resolver._is_youtube_embeddable', return_value=True):
+            unverified_res = self.client.post(url, {'movie': 'Secret Movie'}, format='json')
+
+        self.assertEqual(unverified_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(unverified_res.data['video_id'])
+        self.assertFalse(unverified_res.data['is_verified'])
+
+        # Prefix/acronym Tamil trailer (e.g. "AOT - Aakasamlo Oka Tara" -> "AOT Tamil Trailer")
+        aot_candidates = [
+            {
+                'video_id': 'aottamil001',
+                'title': 'AOT Tamil Trailer | Dulquer Salmaan',
+                'channel': 'T-Series Tamil',
+                'duration': '2:28',
+                'is_verified': True,
+            },
+            {
+                'video_id': 'aottelugu01',
+                'title': 'Aakasamlo Oka Tara Trailer | Dulquer Salmaan',
+                'channel': 'Geetha Arts and 2 more',
+                'duration': '2:28',
+                'is_verified': False,
+            },
+        ]
+        with patch('core.trailer_resolver._fetch_youtube_html_candidates', return_value=aot_candidates), \
+             patch('core.trailer_resolver._is_youtube_embeddable', return_value=True):
+            aot_res = self.client.post(url, {'movie': 'AOT - Aakasamlo Oka Tara'}, format='json')
+
+        self.assertEqual(aot_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(aot_res.data['video_id'], 'aottamil001')
+        self.assertTrue(aot_res.data['is_verified'])
+
+
 
 
 

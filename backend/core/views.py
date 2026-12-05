@@ -32,6 +32,7 @@ from .auth import (
     IsAdminRole, IsEmployeeRole
 )
 from .image_resolver import resolve_option_images_batch
+from .trailer_resolver import resolve_movie_trailer
 
 
 # ==========================================
@@ -784,7 +785,7 @@ class PollViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == 'vote':
             return [IsEmployeeRole()]
-        if self.action in ['list', 'retrieve', 'results', 'resolve_images']:
+        if self.action in ['list', 'retrieve', 'results', 'resolve_images', 'resolve_trailer']:
             return [permissions.IsAuthenticated()]
         return [IsAdminRole()]
 
@@ -1021,6 +1022,14 @@ class PollViewSet(viewsets.ModelViewSet):
             description=description,
         )
         return Response({'images': images}, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=['post'], url_path='resolve-trailer')
+    def resolve_trailer(self, request):
+        movie = str(request.data.get('movie') or '').strip()
+        if not movie:
+            return Response({'error': 'movie name is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        trailer = resolve_movie_trailer(movie)
+        return Response(trailer, status=status.HTTP_200_OK)
 
     def perform_destroy(self, instance):
         title = instance.title

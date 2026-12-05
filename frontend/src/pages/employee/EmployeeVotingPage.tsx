@@ -1,18 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { pollApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { splitAccentedTitle } from '../../lib/movieTheme';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
-import { Poll } from '../../types';
+import { TrailerPreviewModal } from '../../components/poll/TrailerPreviewModal';
+import { MovieTrailer, Poll } from '../../types';
 import { Button, Badge, Modal, Skeleton } from '../../components/ui';
 import {
   Vote, CheckCircle2, Lock, ArrowLeft,
   ShieldCheck, AlertCircle, Calendar,
   Clock, BarChart3, Info, Trophy, Crown,
   Clapperboard, Sparkles, Film, Ticket,
-  UtensilsCrossed, Compass
+  UtensilsCrossed, Compass, Play
 } from 'lucide-react';
 
 export const EmployeeVotingPage: React.FC = () => {
@@ -29,6 +30,14 @@ export const EmployeeVotingPage: React.FC = () => {
   const [voteLoading, setVoteLoading] = useState(false);
   const [voteError, setVoteError] = useState<string | null>(null);
   const [voteSuccess, setVoteSuccess] = useState(false);
+
+  // Trailer preview modal state
+  const trailerCacheRef = useRef<Record<string, MovieTrailer>>({});
+  const trailerRequestIdRef = useRef(0);
+  const [activeTrailerMovie, setActiveTrailerMovie] = useState<{ text: string; posterSrc?: string | null } | null>(null);
+  const [activeTrailerData, setActiveTrailerData] = useState<MovieTrailer | null>(null);
+  const [trailerLoading, setTrailerLoading] = useState(false);
+  const [trailerError, setTrailerError] = useState<string | null>(null);
 
   // Real-time live second-by-second clock for auto-closure without reload
   const [nowMs, setNowMs] = useState(Date.now());
@@ -98,6 +107,76 @@ export const EmployeeVotingPage: React.FC = () => {
   }, [id]);
 
   const { themeMeta, getOptionImage, markImageFailed } = usePollOptionImages(poll);
+
+  const isMoviePoll = Boolean(
+    poll &&
+    themeMeta.theme === 'movie' &&
+    poll.voting_type !== 'rating' &&
+    poll.voting_type !== 'yes_no'
+  );
+
+  const handleWatchTrailer = async (movieText: string, posterSrc?: string | null, forceRefresh = false) => {
+    const trimmed = movieText.trim();
+    if (!trimmed) return;
+
+    const cacheKey = trimmed.toLowerCase();
+    const storageKey = `sg_one_trailer_v4:${cacheKey}`;
+    setActiveTrailerMovie({ text: trimmed, posterSrc });
+    setTrailerError(null);
+
+    if (!forceRefresh) {
+      let cached = trailerCacheRef.current[cacheKey];
+      if (!cached) {
+        try {
+          const raw = sessionStorage.getItem(storageKey);
+          if (raw) cached = JSON.parse(raw) as MovieTrailer;
+        } catch {
+          // Ignore storage read errors
+        }
+      }
+      if (cached && cached.video_id) {
+        trailerCacheRef.current[cacheKey] = cached;
+        setActiveTrailerData(cached);
+        setTrailerLoading(false);
+        return;
+      }
+    }
+
+    const requestId = ++trailerRequestIdRef.current;
+    setActiveTrailerData(null);
+    setTrailerLoading(true);
+
+    try {
+      const data = await pollApi.resolveTrailer(trimmed);
+      if (trailerRequestIdRef.current !== requestId) return;
+      setActiveTrailerData(data);
+      if (data.video_id) {
+        trailerCacheRef.current[cacheKey] = data;
+        try {
+          sessionStorage.setItem(storageKey, JSON.stringify(data));
+        } catch {
+          // Ignore storage quota errors
+        }
+      } else {
+        setTrailerError(`Could not find an embeddable official YouTube trailer for "${trimmed}".`);
+      }
+    } catch {
+      if (trailerRequestIdRef.current !== requestId) return;
+      setTrailerError('Unable to fetch trailer preview right now. You can open YouTube directly below.');
+    } finally {
+      if (trailerRequestIdRef.current === requestId) {
+        setTrailerLoading(false);
+      }
+    }
+  };
+
+  const handleCloseTrailer = () => {
+    trailerRequestIdRef.current += 1;
+    setActiveTrailerMovie(null);
+    setActiveTrailerData(null);
+    setTrailerLoading(false);
+    setTrailerError(null);
+  };
 
   const handleOptionToggle = (optionId: number) => {
     if (!poll) return;
@@ -558,6 +637,18 @@ export const EmployeeVotingPage: React.FC = () => {
                                     Your Vote
                                   </span>
                                 )}
+
+                                {isMoviePoll && !/^option\s*\d+$/i.test(opt.text.trim()) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleWatchTrailer(opt.text, posterSrc)}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-400/35 hover:border-rose-400/60 transition-colors cursor-pointer shrink-0"
+                                    title={`Watch ${opt.text} official trailer`}
+                                  >
+                                    <Play className="w-2.5 h-2.5 fill-current text-rose-400" />
+                                    <span>Watch Trailer</span>
+                                  </button>
+                                )}
                               </div>
                             </div>
 
@@ -663,12 +754,20 @@ export const EmployeeVotingPage: React.FC = () => {
               {poll.options.map((opt) => {
                 const isSelected = selectedOptionIds.includes(opt.id);
                 const posterSrc = getOptionImage(opt.id);
+                const showTrailerBtn = isMoviePoll && !/^option\s*\d+$/i.test(opt.text.trim());
                 return (
-                  <button
+                  <div
                     key={opt.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => handleOptionToggle(opt.id)}
-                    className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOptionToggle(opt.id);
+                      }
+                    }}
+                    className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
                       isSelected
                         ? 'border-blue-400 bg-gradient-to-r from-blue-600/25 to-indigo-600/15 shadow-[0_0_18px_rgba(59,130,246,0.2)] text-white font-semibold'
                         : 'border-slate-800 bg-[#09122b]/80 text-slate-200 hover:border-slate-700 hover:bg-[#0e1a3a]'
@@ -686,14 +785,30 @@ export const EmployeeVotingPage: React.FC = () => {
                       )}
                       <span className="text-sm font-semibold truncate">{opt.text}</span>
                     </div>
-                    <div
-                      className={`w-5 h-5 rounded-full border shrink-0 flex items-center justify-center transition-colors ${
-                        isSelected ? 'border-blue-400 bg-blue-600 text-white' : 'border-slate-700 bg-slate-900'
-                      }`}
-                    >
-                      {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      {showTrailerBtn && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleWatchTrailer(opt.text, posterSrc);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-400/35 hover:border-rose-400/60 transition-colors cursor-pointer shrink-0"
+                          title={`Watch ${opt.text} official trailer`}
+                        >
+                          <Play className="w-3 h-3 fill-current text-rose-400" />
+                          <span>Watch Trailer</span>
+                        </button>
+                      )}
+                      <div
+                        className={`w-5 h-5 rounded-full border shrink-0 flex items-center justify-center transition-colors ${
+                          isSelected ? 'border-blue-400 bg-blue-600 text-white' : 'border-slate-700 bg-slate-900'
+                        }`}
+                      >
+                        {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
+                      </div>
                     </div>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -749,14 +864,27 @@ export const EmployeeVotingPage: React.FC = () => {
                     )}
                     <span className="text-sm font-medium truncate">{opt.text}</span>
                   </div>
-                  {isMyChoice ? (
-                    <span className="flex items-center gap-1 text-[11px] text-blue-100 font-bold bg-blue-500/30 px-2.5 py-1 rounded-full border border-blue-400/50 shrink-0">
-                      <CheckCircle2 className="w-3 h-3 text-sky-300" />
-                      Your Vote
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-slate-500 font-mono shrink-0">Ballot Choice</span>
-                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isMoviePoll && !/^option\s*\d+$/i.test(opt.text.trim()) && (
+                      <button
+                        type="button"
+                        onClick={() => handleWatchTrailer(opt.text, posterSrc)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-400/35 hover:border-rose-400/60 transition-colors cursor-pointer shrink-0"
+                        title={`Watch ${opt.text} official trailer`}
+                      >
+                        <Play className="w-3 h-3 fill-current text-rose-400" />
+                        <span>Watch Trailer</span>
+                      </button>
+                    )}
+                    {isMyChoice ? (
+                      <span className="flex items-center gap-1 text-[11px] text-blue-100 font-bold bg-blue-500/30 px-2.5 py-1 rounded-full border border-blue-400/50 shrink-0">
+                        <CheckCircle2 className="w-3 h-3 text-sky-300" />
+                        Your Vote
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-slate-500 font-mono shrink-0">Ballot Choice</span>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -823,6 +951,20 @@ export const EmployeeVotingPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+      {/* Official YouTube Trailer Preview Modal */}
+      <TrailerPreviewModal
+        isOpen={Boolean(activeTrailerMovie)}
+        movieName={activeTrailerMovie?.text || ''}
+        posterSrc={activeTrailerMovie?.posterSrc}
+        trailer={activeTrailerData}
+        loading={trailerLoading}
+        error={trailerError}
+        onClose={handleCloseTrailer}
+        onRetry={() =>
+          activeTrailerMovie &&
+          handleWatchTrailer(activeTrailerMovie.text, activeTrailerMovie.posterSrc, true)
+        }
+      />
     </div>
   );
 };

@@ -53,6 +53,18 @@ export interface PollOption {
   percentage?: number;
 }
 
+export interface MovieTrailer {
+  movie: string;
+  video_id: string | null;
+  title: string | null;
+  channel: string | null;
+  duration: string | null;
+  is_verified?: boolean;
+  embed_url: string | null;
+  watch_url: string | null;
+  search_url: string;
+}
+
 export interface Poll {
   id: number;
   title: string;
