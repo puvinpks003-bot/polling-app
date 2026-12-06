@@ -42,8 +42,13 @@ export const ReportsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <div>
-        <h1 className="text-2xl font-black tracking-tight text-white">Reports & Data Exports</h1>
-        <p className="text-sm text-slate-400">Download comprehensive Excel spreadsheets and PDF audit summaries of organizational polling results</p>
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          Reports &amp;{' '}
+          <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+            Data Exports
+          </span>
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-400 mt-0.5">Download comprehensive Excel spreadsheets and PDF audit summaries of organizational polling results</p>
       </div>
 
       {/* Notification banners */}
@@ -68,20 +73,21 @@ export const ReportsPage: React.FC = () => {
       )}
 
       {/* Primary System Report */}
-      <Card className="p-6 bg-gradient-to-r from-blue-950/40 via-slate-900 to-slate-900 border-blue-500/20">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
+      <Card className="relative overflow-hidden p-6 bg-gradient-to-r from-[#091538] via-[#0e1b48] to-[#1a1246] border-blue-400/25 shadow-[0_20px_50px_rgba(2,6,23,0.65)]">
+        <div className="pointer-events-none absolute -top-20 right-12 w-56 h-56 rounded-full bg-purple-500/20 blur-3xl" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
             <Badge variant="blue">SYSTEM WIDE</Badge>
-            <h3 className="text-lg font-bold text-white">Full SG ONE Comprehensive Overview</h3>
-            <p className="text-xs text-slate-300">
+            <h3 className="text-lg sm:text-xl font-black text-white">Full SG ONE Comprehensive Overview</h3>
+            <p className="text-xs text-slate-300/90">
               Includes total active and inactive employees, total polls, overall participation rates, and department counts.
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={() => handleDownload(undefined, 'excel')}
               disabled={downloadingKey === 'master-excel'}
-              className="inline-flex items-center justify-center px-4 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white rounded-lg text-xs font-bold gap-2 shadow-sm shadow-blue-500/25 transition-all cursor-pointer"
+              className="inline-flex items-center justify-center px-4 py-2.5 bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-60 text-white rounded-full text-xs font-bold gap-2 shadow-[0_6px_20px_rgba(37,99,235,0.4)] ring-1 ring-white/20 transition-all cursor-pointer"
             >
               {downloadingKey === 'master-excel' ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -93,7 +99,7 @@ export const ReportsPage: React.FC = () => {
             <button
               onClick={() => handleDownload(undefined, 'pdf')}
               disabled={downloadingKey === 'master-pdf'}
-              className="inline-flex items-center justify-center px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-60 text-slate-200 rounded-lg text-xs font-bold gap-1.5 transition-all cursor-pointer"
+              className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-950/70 hover:bg-slate-900 border border-blue-400/25 hover:border-rose-400/45 disabled:opacity-60 text-slate-100 rounded-full text-xs font-bold gap-1.5 transition-all cursor-pointer"
             >
               {downloadingKey === 'master-pdf' ? (
                 <Loader2 className="w-4 h-4 animate-spin text-rose-400" />
@@ -107,18 +113,20 @@ export const ReportsPage: React.FC = () => {
       </Card>
 
       {/* Individual Poll Reports */}
-      <Card className="p-6 space-y-4">
-        <h3 className="text-base font-bold text-white">Individual Poll Result Exports</h3>
-        <p className="text-xs text-slate-400">Export detailed ballot breakdowns, option tallies, and participation percentages</p>
+      <Card className="p-6 space-y-4 bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
+        <div>
+          <h3 className="text-base font-bold text-white">Individual Poll Result Exports</h3>
+          <p className="text-xs text-slate-400 mt-0.5">Export detailed ballot breakdowns, option tallies, and participation percentages</p>
+        </div>
 
-        <div className="divide-y divide-slate-800">
+        <div className="divide-y divide-blue-400/15">
           {polls.length === 0 ? (
             <p className="py-6 text-center text-xs text-slate-400">No polls available to export yet.</p>
           ) : polls.map((poll) => (
             <div key={poll.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-semibold text-white">{poll.title}</h4>
+                  <h4 className="text-sm font-bold text-white">{poll.title}</h4>
                   <Badge variant={poll.status === 'active' ? 'emerald' : 'slate'}>{poll.status}</Badge>
                 </div>
                 <p className="text-xs text-slate-400">
@@ -130,7 +138,7 @@ export const ReportsPage: React.FC = () => {
                 <button
                   onClick={() => handleDownload(poll.id, 'excel')}
                   disabled={downloadingKey === `${poll.id}-excel`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-950/70 hover:bg-slate-900 disabled:opacity-60 text-slate-200 border border-blue-400/20 hover:border-emerald-400/45 rounded-xl text-xs font-semibold transition-all cursor-pointer"
                 >
                   {downloadingKey === `${poll.id}-excel` ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
@@ -142,7 +150,7 @@ export const ReportsPage: React.FC = () => {
                 <button
                   onClick={() => handleDownload(poll.id, 'pdf')}
                   disabled={downloadingKey === `${poll.id}-pdf`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-200 border border-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-950/70 hover:bg-slate-900 disabled:opacity-60 text-slate-200 border border-blue-400/20 hover:border-rose-400/45 rounded-xl text-xs font-semibold transition-all cursor-pointer"
                 >
                   {downloadingKey === `${poll.id}-pdf` ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-400" />

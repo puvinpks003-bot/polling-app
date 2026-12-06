@@ -48,7 +48,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-1 border-t border-slate-800/80 text-xs text-slate-400 select-none",
+        "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-1 border-t border-blue-400/15 text-xs text-slate-400 select-none",
         className
       )}
     >
@@ -71,7 +71,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage === 1}
-          className="p-1.5 rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="p-1.5 rounded-xl border border-blue-400/20 bg-slate-900/75 text-slate-300 hover:text-white hover:bg-white/[0.06] hover:border-blue-400/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           title="Previous page"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -100,10 +100,10 @@ export const Pagination: React.FC<PaginationProps> = ({
                 type="button"
                 onClick={() => onPageChange(pageNum)}
                 className={cn(
-                  "min-w-7 h-7 px-2 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer flex items-center justify-center",
+                  "min-w-7 h-7 px-2 rounded-xl text-xs font-mono font-medium transition-all cursor-pointer flex items-center justify-center",
                   isActive
-                    ? "bg-blue-600 text-white font-bold shadow-sm shadow-blue-500/30 border border-blue-500"
-                    : "bg-slate-900/60 border border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-[0_4px_14px_rgba(37,99,235,0.4)] ring-1 ring-white/20"
+                    : "bg-slate-900/70 border border-blue-400/20 text-slate-400 hover:text-white hover:bg-white/[0.06]"
                 )}
               >
                 {pageNum}
@@ -117,7 +117,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
           disabled={currentPage === totalPages}
-          className="p-1.5 rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 hover:text-white hover:bg-slate-800 hover:border-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="p-1.5 rounded-xl border border-blue-400/20 bg-slate-900/75 text-slate-300 hover:text-white hover:bg-white/[0.06] hover:border-blue-400/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           title="Next page"
         >
           <ChevronRight className="w-4 h-4" />

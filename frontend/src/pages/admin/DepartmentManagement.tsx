@@ -91,10 +91,15 @@ export const DepartmentManagement: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white">Department Management</h1>
-          <p className="text-sm text-slate-400">Configure organizational departments and target audience segments</p>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            Department{' '}
+            <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+              Management
+            </span>
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">Configure organizational departments and target audience segments</p>
         </div>
-        <Button onClick={handleOpenAdd} className="gap-2">
+        <Button onClick={handleOpenAdd} className="gap-2 rounded-full px-4">
           <Plus className="w-4 h-4" />
           <span>Add Department</span>
         </Button>
@@ -102,7 +107,7 @@ export const DepartmentManagement: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {departments.map((dept) => (
-            <Card key={dept.id} className="flex flex-col justify-between hover:border-slate-700 transition-colors">
+            <Card key={dept.id} className="flex flex-col justify-between bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20 hover:border-blue-400/45 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <Badge variant="blue">{dept.code}</Badge>

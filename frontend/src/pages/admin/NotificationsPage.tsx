@@ -40,32 +40,39 @@ export const NotificationsPage: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-white">Notifications</h1>
-          <p className="text-sm text-slate-400">System alerts, poll invitations, and voting announcements</p>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            System{' '}
+            <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+              Notifications
+            </span>
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">System alerts, poll invitations, and voting announcements</p>
         </div>
         {notifications.some(n => !n.is_read) && (
-          <Button variant="secondary" size="sm" onClick={handleMarkAllRead} className="gap-1.5">
-            <CheckCheck className="w-4 h-4 text-blue-400" />
+          <Button variant="secondary" size="sm" onClick={handleMarkAllRead} className="gap-1.5 rounded-full px-4">
+            <CheckCheck className="w-4 h-4 text-sky-400" />
             <span>Mark All Read</span>
           </Button>
         )}
       </div>
 
       {notifications.length === 0 ? (
-        <Card className="p-12 text-center text-slate-400">
-          <Bell className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-          <p className="text-base font-semibold text-slate-300">No notifications yet</p>
-          <p className="text-xs text-slate-500 mt-1">You are all caught up!</p>
+        <Card className="p-12 text-center text-slate-400 bg-[#0a132e]/85 border-blue-400/20">
+          <Bell className="w-12 h-12 mx-auto text-blue-400/50 mb-3" />
+          <p className="text-base font-bold text-white">No notifications yet</p>
+          <p className="text-xs text-slate-400 mt-1">You are all caught up!</p>
         </Card>
       ) : (
         <div className="space-y-3">
           {notifications.map((notif) => (
             <Card
               key={notif.id}
-              className={`p-4 transition-colors ${
-                notif.is_read ? 'bg-slate-900/40 opacity-70' : 'bg-slate-900 border-blue-500/30'
+              className={`p-4 transition-all ${
+                notif.is_read
+                  ? 'bg-[#081026]/65 border-blue-400/10 opacity-75'
+                  : 'bg-gradient-to-r from-[#0c1636]/95 to-[#15113a]/95 border-blue-400/35 shadow-[0_10px_28px_rgba(37,99,235,0.16)]'
               }`}
             >
               <div className="flex items-start justify-between gap-4">
@@ -73,7 +80,7 @@ export const NotificationsPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-bold text-white">{notif.title}</h4>
                     {!notif.is_read && (
-                      <span className="w-2 h-2 rounded-full bg-blue-500" />
+                      <span className="w-2 h-2 rounded-full bg-gradient-to-r from-sky-400 to-purple-400 shadow-[0_0_8px_rgba(56,189,248,0.75)]" />
                     )}
                   </div>
                   <p className="text-xs text-slate-300">{notif.message}</p>

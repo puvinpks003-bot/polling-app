@@ -97,7 +97,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
               setSearchQuery('');
             }
           }}
-          className="w-full px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+          className="w-full px-3.5 py-2.5 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all cursor-pointer"
         >
           <option value="all">All Employees (Send to everyone)</option>
           <option value="excluded_employees">Restricted Employees (My Employees Except...)</option>
@@ -184,7 +184,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
               placeholder="Search employee by name, ID, mobile, or department..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-1.5 bg-slate-950/90 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              className="w-full pl-9 pr-8 py-2 bg-slate-950/75 border border-blue-400/20 rounded-xl text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
             />
             {searchQuery && (
               <button

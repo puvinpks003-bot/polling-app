@@ -339,18 +339,17 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
   return (
     <div className="space-y-6">
       {selectedStatus !== '' && (
-        <div className="flex items-center gap-3 py-1">
+        <div className="flex items-center gap-2.5 py-1 flex-wrap">
           <button
             onClick={() => navigate('/admin')}
-            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900/75 border border-blue-400/20 text-xs font-medium text-slate-300 hover:text-white hover:border-blue-400/45 transition-all cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5 text-sky-400" />
             <span>Back to Dashboard</span>
           </button>
-          <span className="text-slate-600 text-xs">•</span>
           <button
             onClick={() => handleStatusFilterChange('')}
-            className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 text-xs font-semibold text-sky-300 hover:bg-blue-500/25 transition-all cursor-pointer"
           >
             <span>View All Employees</span>
           </button>
@@ -361,29 +360,56 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-black tracking-tight text-white">{pageTitle}</h1>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              {selectedStatus === 'true' ? (
+                <>
+                  Active{' '}
+                  <span className="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
+                    Employees
+                  </span>
+                </>
+              ) : selectedStatus === 'false' ? (
+                <>
+                  Inactive{' '}
+                  <span className="bg-gradient-to-r from-rose-400 to-purple-400 bg-clip-text text-transparent">
+                    Employees
+                  </span>
+                </>
+              ) : (
+                <>
+                  Employee{' '}
+                  <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+                    Management
+                  </span>
+                </>
+              )}
+            </h1>
             {selectedStatus !== '' && (
               <Badge variant={selectedStatus === 'true' ? 'emerald' : 'rose'}>
                 {selectedStatus === 'true' ? 'Active Only' : 'Inactive Only'} ({displayedEmployees.length})
               </Badge>
             )}
           </div>
-          <p className="text-sm text-slate-400 mt-0.5">{pageSubtitle}</p>
+          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{pageSubtitle}</p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
-          <Button onClick={handleOpenAdd} className="gap-2">
+          <Button onClick={handleOpenAdd} className="gap-2 rounded-full px-4">
             <UserPlus className="w-4 h-4" />
             <span>Add Employee</span>
           </Button>
-          <Button variant="secondary" onClick={() => { setImportResult(null); setImportFile(null); setIsImportModalOpen(true); }} className="gap-2">
-            <Upload className="w-4 h-4 text-blue-400" />
+          <Button
+            variant="secondary"
+            onClick={() => { setImportResult(null); setImportFile(null); setIsImportModalOpen(true); }}
+            className="gap-2 rounded-full px-4"
+          >
+            <Upload className="w-4 h-4 text-sky-400" />
             <span>Bulk Excel Import</span>
           </Button>
           <a
             href={employeeApi.getExportUrl()}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg text-sm font-medium border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 gap-2 transition-colors"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-blue-400/25 bg-slate-900/80 hover:bg-slate-800/90 hover:border-emerald-400/45 text-slate-100 gap-2 transition-all"
           >
             <Download className="w-4 h-4 text-emerald-400" />
             <span>Export Excel</span>
@@ -392,36 +418,36 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="p-4">
+      <Card className="p-4 bg-[#0a132e]/90 border-blue-400/20">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
           <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by name, employee ID, phone or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
+              className="w-full h-10 pl-10 pr-4 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
             />
           </div>
           <select
             value={selectedStatus}
             onChange={(e) => handleStatusFilterChange(e.target.value as EmployeeStatusFilter)}
-            className="w-full md:w-44 h-10 px-3 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full md:w-44 h-10 px-3 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all cursor-pointer"
           >
             <option value="">All Statuses</option>
             <option value="true">Active Only</option>
             <option value="false">Inactive Only</option>
           </select>
           <Button type="submit" variant="secondary" size="md" className="gap-2 shrink-0">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <Filter className="w-3.5 h-3.5 text-sky-400" />
             <span>Filter</span>
           </Button>
         </form>
       </Card>
 
       {/* Employee Table */}
-      <Card className="p-0 overflow-hidden">
+      <Card className="p-0 overflow-hidden bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
         {loading ? (
           <div className="p-6 space-y-3">
             {[...Array(5)].map((_, i) => (
@@ -448,7 +474,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           <>
             <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-300">
-              <thead className="text-xs uppercase bg-slate-950/80 text-slate-400 border-b border-slate-800">
+              <thead className="text-xs uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15">
                 <tr>
                   <th className="px-5 py-3.5">Employee ID</th>
                   <th className="px-5 py-3.5">Full Name</th>
@@ -457,17 +483,28 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-blue-400/10">
                 {displayedEmployees
                   .slice((employeePage - 1) * EMPLOYEE_PAGE_SIZE, employeePage * EMPLOYEE_PAGE_SIZE)
                   .map((emp) => (
-                  <tr key={emp.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="px-5 py-3.5 font-mono text-xs font-semibold text-blue-400">
-                      {emp.employee_id}
+                  <tr key={emp.id} className="hover:bg-blue-500/[0.06] transition-colors group">
+                    <td className="px-5 py-3.5 font-mono text-xs font-semibold">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-400/25 text-sky-300">
+                        {emp.employee_id}
+                      </span>
                     </td>
                     <td className="px-5 py-3.5 font-medium text-white">
-                      {emp.full_name}
-                      {emp.email && <span className="block text-xs text-slate-500">{emp.email}</span>}
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0">
+                          {(emp.full_name || 'E').trim().charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <span className="font-semibold text-white group-hover:text-sky-300 transition-colors">
+                            {emp.full_name}
+                          </span>
+                          {emp.email && <span className="block text-xs text-slate-400">{emp.email}</span>}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
                       {(emp.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}
@@ -546,8 +583,8 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           )}
 
           {/* Section 1: Identity & Contact */}
-          <div className="p-4 rounded-xl bg-slate-950/50 border border-slate-800/80 space-y-4">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-blue-400 pb-2 border-b border-slate-800/80">
+          <div className="p-4 rounded-xl bg-[#060d24]/70 border border-blue-400/15 space-y-4">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-sky-400 pb-2 border-b border-blue-400/15">
               <Users className="w-3.5 h-3.5" />
               <span>Identity &amp; Contact Information</span>
             </div>
@@ -579,8 +616,8 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                 >
                   Mobile Number *
                 </label>
-                <div className="flex items-center w-full bg-slate-950/70 border border-slate-800 rounded-lg focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-colors overflow-hidden">
-                  <span className="px-3 py-2.5 bg-slate-900/90 border-r border-slate-800 text-xs font-mono font-semibold text-slate-400 select-none shrink-0">
+                <div className="flex items-center w-full bg-slate-950/75 border border-blue-400/20 rounded-xl focus-within:border-blue-400/60 focus-within:ring-2 focus-within:ring-blue-500/25 transition-all overflow-hidden">
+                  <span className="px-3 py-2.5 bg-[#08112b] border-r border-blue-400/20 text-xs font-mono font-semibold text-slate-300 select-none shrink-0">
                     +91
                   </span>
                   <input
@@ -613,8 +650,8 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           </div>
 
           {/* Section 2: Onboarding & Account Access */}
-          <div className="p-4 rounded-xl bg-slate-950/50 border border-slate-800/80 space-y-4">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400 pb-2 border-b border-slate-800/80">
+          <div className="p-4 rounded-xl bg-[#060d24]/70 border border-blue-400/15 space-y-4">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400 pb-2 border-b border-blue-400/15">
               <Calendar className="w-3.5 h-3.5" />
               <span>Onboarding &amp; Account Access</span>
             </div>
@@ -638,7 +675,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                   id="employee-account-status"
                   value={formData.is_active ? 'true' : 'false'}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.value === 'true' })}
-                  className="w-full h-[42px] px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                  className="w-full h-[42px] px-3.5 py-2.5 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
                 >
                   <option value="true">Active (Can Login &amp; Vote)</option>
                   <option value="false">Inactive (Suspended)</option>
@@ -673,10 +710,15 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       >
         {selectedEmployee && (
           <div className="space-y-4 text-sm">
-            <div className="p-4 bg-slate-950/70 rounded-xl border border-slate-800 flex items-center justify-between gap-3">
-              <div>
-                <h4 className="text-base font-bold text-white">{selectedEmployee.full_name}</h4>
-                <p className="text-xs text-blue-400 font-mono mt-0.5">ID: {selectedEmployee.employee_id}</p>
+            <div className="p-4 bg-[#060d24]/80 rounded-xl border border-blue-400/20 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-sm font-bold text-white shadow-sm ring-1 ring-white/20">
+                  {(selectedEmployee.full_name || 'E').trim().charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <h4 className="text-base font-bold text-white">{selectedEmployee.full_name}</h4>
+                  <p className="text-xs text-sky-400 font-mono mt-0.5">ID: {selectedEmployee.employee_id}</p>
+                </div>
               </div>
               <Badge variant={selectedEmployee.is_active ? 'emerald' : 'rose'}>
                 {selectedEmployee.is_active ? 'Active' : 'Inactive'}

@@ -66,8 +66,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const style = variantStyles[variant];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
-      <div className="w-full max-w-md max-h-[90dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl shadow-2xl shadow-black/80 relative overflow-hidden animate-in zoom-in-95 duration-200 my-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#020617]/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+      <div className="w-full max-w-md max-h-[90dvh] flex flex-col bg-gradient-to-b from-[#0b1536] to-[#060b1d] border border-blue-400/25 rounded-2xl shadow-[0_24px_64px_rgba(2,6,23,0.9)] relative overflow-hidden animate-in zoom-in-95 duration-200 my-auto">
         {/* Subtle Ambient Radial Glow */}
         <div className={`absolute top-0 left-0 right-0 h-32 bg-gradient-to-b ${style.glow} pointer-events-none`} />
 
@@ -115,12 +115,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         </div>
 
         {/* Modal Actions */}
-        <div className="p-4 px-5 sm:px-6 bg-slate-950/90 border-t border-slate-800/80 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+        <div className="p-4 px-5 sm:px-6 bg-[#060b1d]/95 border-t border-blue-400/15 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border border-blue-400/20 transition-colors cursor-pointer disabled:opacity-50"
           >
             {cancelText}
           </button>
@@ -128,7 +128,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={isLoading}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 ${style.btn}`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer disabled:opacity-60 ${style.btn}`}
           >
             {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>{confirmText}</span>

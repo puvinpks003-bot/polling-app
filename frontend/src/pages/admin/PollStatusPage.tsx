@@ -635,24 +635,21 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   return (
     <div className="space-y-4">
       {/* Back to Dashboard Navigation */}
-      <div className="flex items-center gap-3 py-1">
+      <div className="flex items-center gap-2.5 py-1 flex-wrap">
         <button
           onClick={() => navigate('/admin')}
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900/75 border border-blue-400/20 text-xs font-medium text-slate-300 hover:text-white hover:border-blue-400/45 transition-all cursor-pointer"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-3.5 h-3.5 text-sky-400" />
           <span>Back to Dashboard</span>
         </button>
         {!isViewAllScreen && (
-          <>
-            <span className="text-slate-600 text-xs">•</span>
-            <button
-              onClick={() => navigate('/admin/polls/overview')}
-              className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
-            >
-              <span>View All Overview</span>
-            </button>
-          </>
+          <button
+            onClick={() => navigate('/admin/polls/overview')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 text-xs font-semibold text-sky-300 hover:bg-blue-500/25 transition-all cursor-pointer"
+          >
+            <span>View All Overview</span>
+          </button>
         )}
       </div>
 
@@ -683,15 +680,15 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
         </div>
       )}
 
-      {/* Main Table Card Styled exactly like Image 2 */}
-      <Card className="p-4 sm:p-6 space-y-5">
+      {/* Main Table Card */}
+      <Card className="p-5 sm:p-6 space-y-5 bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
         {/* Header + Tabs + Search Row */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           {/* Title & Badge & Subtitle */}
           <div>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-white">{getPageTitle()}</h2>
-              <span className="px-3 py-0.5 rounded-full bg-blue-950/60 text-blue-400 border border-blue-800/80 text-xs font-semibold">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">{getPageTitle()}</h2>
+              <span className="px-3 py-0.5 rounded-full bg-blue-500/15 text-sky-300 border border-blue-400/30 text-xs font-bold">
                 {getStatusBadgeText()}
               </span>
             </div>
@@ -702,16 +699,16 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto">
             {/* Filter Tabs - ALWAYS visible on the separate View All Overview page */}
             {isViewAllScreen && (
-              <div className="flex flex-wrap items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+              <div className="flex flex-wrap items-center gap-1 bg-[#060d24]/90 p-1.5 rounded-xl border border-blue-400/20 text-xs">
                 {overviewTabs.map((tab) => (
                   <button
                     key={tab.key}
                     onClick={() => handleOverviewTabChange(tab.key)}
                     className={cn(
-                      "px-3 py-1 rounded-lg font-medium transition-all cursor-pointer",
+                      "px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer",
                       overviewFilter === tab.key
-                        ? "bg-blue-600 text-white shadow-sm"
-                        : "text-slate-400 hover:text-slate-200"
+                        ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25"
+                        : "text-slate-400 hover:text-slate-100 hover:bg-white/5"
                     )}
                   >
                     {tab.label} ({tab.count})
@@ -728,7 +725,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 placeholder={`Search ${activeFilter !== 'all' ? activeFilter : ''} polls...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                className="w-full pl-9 pr-3 py-2 bg-slate-950/75 border border-blue-400/20 rounded-xl text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
               />
             </div>
           </div>
@@ -736,8 +733,8 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
 
         {/* Content Table */}
         {filteredPolls.length === 0 ? (
-          <div className="p-12 text-center text-xs text-slate-500 bg-slate-950/40 rounded-xl border border-slate-800">
-            <p className="font-semibold text-slate-300">No {activeFilter !== 'all' ? activeFilter : ''} polls found.</p>
+          <div className="p-12 text-center text-xs text-slate-400 bg-[#060d24]/60 rounded-xl border border-blue-400/15">
+            <p className="font-semibold text-slate-200">No {activeFilter !== 'all' ? activeFilter : ''} polls found.</p>
             <p className="text-[11px] text-slate-500 mt-1">There are currently no polls matching this filter.</p>
           </div>
         ) : (
@@ -745,9 +742,9 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
             const isDraftView = activeFilter === 'draft';
             return (
               <>
-                <div className="overflow-x-auto rounded-xl border border-slate-800/80 bg-slate-950/40">
+                <div className="overflow-x-auto rounded-xl border border-blue-400/15 bg-[#060d24]/60">
                   <table className="w-full text-left text-xs text-slate-300">
-                    <thead className="uppercase bg-slate-950/90 text-slate-400 border-b border-slate-800 text-[11px] font-semibold tracking-wider">
+                    <thead className="uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15 text-[11px] font-semibold tracking-wider">
                       <tr>
                         <th className="px-4 py-3.5 min-w-[180px]">POLL TITLE</th>
                         <th className="px-3.5 py-3.5">TYPE</th>
@@ -764,12 +761,12 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                         <th className="px-4 py-3.5 text-right">ACTIONS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 bg-slate-900/30">
+                    <tbody className="divide-y divide-blue-400/10">
                       {paginatedPolls.map((poll) => {
                         const status = poll.status;
                         const endCompleted = isPollEndCompleted(poll.end_datetime);
                         return (
-                          <tr key={poll.id} className="hover:bg-slate-800/40 transition-colors group">
+                          <tr key={poll.id} className="hover:bg-blue-500/[0.06] transition-colors group">
                             {/* Poll Title & Context Description */}
                             <td className="px-4 py-3.5 min-w-[180px] max-w-[260px]">
                               <div className="font-bold text-white text-sm leading-snug group-hover:text-blue-300 transition-colors">
@@ -920,13 +917,13 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                                 {/* Participation */}
                                 <td className="px-3.5 py-3.5 whitespace-nowrap">
                                   <div className="flex items-center gap-2">
-                                    <div className="w-14 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                                    <div className="w-14 bg-slate-800/90 rounded-full h-1.5 overflow-hidden">
                                       <div
-                                        className="bg-blue-500 h-1.5 rounded-full"
+                                        className="bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 h-1.5 rounded-full"
                                         style={{ width: `${poll.participation_rate || 0}%` }}
                                       />
                                     </div>
-                                    <span className="text-xs font-mono text-slate-400">{poll.participation_rate || 0}%</span>
+                                    <span className="text-xs font-mono text-slate-300">{poll.participation_rate || 0}%</span>
                                   </div>
                                 </td>
                               </>

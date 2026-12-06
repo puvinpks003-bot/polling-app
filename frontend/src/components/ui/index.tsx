@@ -23,14 +23,14 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const base = "inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50 rounded-lg cursor-pointer";
+  const base = "inline-flex items-center justify-center font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:pointer-events-none disabled:opacity-50 rounded-xl cursor-pointer";
   
   const variants = {
-    primary: "bg-blue-600 hover:bg-blue-500 text-white shadow-sm shadow-blue-500/20 active:bg-blue-700",
-    secondary: "bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700",
-    outline: "border border-slate-700 text-slate-200 hover:bg-slate-800/80 hover:text-white",
-    danger: "bg-rose-600 hover:bg-rose-500 text-white shadow-sm shadow-rose-500/20",
-    ghost: "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60",
+    primary: "bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-[0_6px_20px_rgba(37,99,235,0.35)] ring-1 ring-white/15 active:scale-[0.98]",
+    secondary: "bg-slate-900/80 hover:bg-slate-800/90 text-slate-100 border border-blue-400/20 hover:border-blue-400/40",
+    outline: "border border-blue-400/25 bg-slate-950/50 text-slate-200 hover:bg-white/[0.06] hover:border-blue-400/45 hover:text-white",
+    danger: "bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white shadow-[0_6px_18px_rgba(225,29,72,0.35)] ring-1 ring-white/10",
+    ghost: "text-slate-400 hover:text-slate-100 hover:bg-white/[0.06]",
   };
 
   const sizes = {
@@ -53,7 +53,7 @@ export const Button: React.FC<ButtonProps> = ({
 
 // Card Component
 export const Card: React.FC<{ children: React.ReactNode; className?: string; onClick?: () => void; title?: string }> = ({ children, className, onClick, title }) => (
-  <div onClick={onClick} title={title} className={cn("bg-slate-900/80 border border-slate-800/90 rounded-xl p-5 shadow-sm backdrop-blur-sm", className)}>
+  <div onClick={onClick} title={title} className={cn("bg-[#0a132e]/85 border border-blue-400/20 rounded-2xl p-5 shadow-[0_12px_32px_rgba(2,6,23,0.55)] backdrop-blur-xl", className)}>
     {children}
   </div>
 );
@@ -100,8 +100,8 @@ export const Input: React.FC<InputProps> = ({ label, error, helperText, classNam
       <input
         id={inputId}
         className={cn(
-          "w-full px-3.5 py-2.5 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors",
-          error && "border-rose-500 focus:border-rose-500 focus:ring-rose-500",
+          "w-full px-3.5 py-2.5 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all",
+          error && "border-rose-500 focus:border-rose-500 focus:ring-rose-500/25",
           className
         )}
         {...props}
@@ -131,17 +131,17 @@ export const Modal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#020617]/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
       <div
         className={cn(
-          "w-full max-h-[90dvh] flex flex-col bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-2xl shadow-2xl shadow-black/80 relative overflow-hidden animate-in zoom-in-95 duration-150 my-auto",
+          "w-full max-h-[90dvh] flex flex-col bg-gradient-to-b from-[#0b1536] to-[#060b1d] border border-blue-400/25 rounded-2xl shadow-[0_24px_64px_rgba(2,6,23,0.9)] relative overflow-hidden animate-in zoom-in-95 duration-150 my-auto",
           widths[maxWidth]
         )}
       >
         {/* Subtle Ambient Top Glow */}
-        <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-blue-500/10 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-blue-500/15 via-purple-500/5 to-transparent pointer-events-none" />
 
-        <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-slate-800/80 relative shrink-0">
+        <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-blue-400/15 relative shrink-0">
           <div className="min-w-0">
             <h3 className="text-base sm:text-lg font-bold text-white tracking-tight break-words">{title}</h3>
             {description && <p className="text-xs text-slate-400 mt-0.5">{description}</p>}
