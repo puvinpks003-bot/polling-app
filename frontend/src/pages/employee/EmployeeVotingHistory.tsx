@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { pollApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Poll } from '../../types';
-import { Card, Badge, Button, Skeleton } from '../../components/ui';
+import { Card, Badge, Button, PollLoadingScreen } from '../../components/ui';
 import { History, CheckCircle2, ArrowRight, Lock, Calendar } from 'lucide-react';
 
 export const EmployeeVotingHistory: React.FC = () => {
@@ -18,6 +18,10 @@ export const EmployeeVotingHistory: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
+  if (loading) {
+    return <PollLoadingScreen />;
+  }
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <div>
@@ -25,13 +29,7 @@ export const EmployeeVotingHistory: React.FC = () => {
         <p className="text-sm text-slate-400">All surveys and company ballots you have participated in</p>
       </div>
 
-      {loading ? (
-        <div className="space-y-3">
-          {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} className="h-28 w-full" />
-          ))}
-        </div>
-      ) : polls.length === 0 ? (
+      {polls.length === 0 ? (
         <Card className="p-12 text-center text-slate-400">
           <History className="w-12 h-12 mx-auto text-slate-600 mb-3" />
           <p className="text-base font-semibold text-slate-300">No voting history yet</p>

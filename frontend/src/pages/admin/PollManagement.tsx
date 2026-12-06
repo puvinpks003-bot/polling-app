@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { pollApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Poll } from '../../types';
-import { Button, Card, Badge, Skeleton, ConfirmModal } from '../../components/ui';
+import { Button, Card, Badge, Skeleton, ConfirmModal, PollLoadingScreen } from '../../components/ui';
 import {
   Vote, PlusCircle, Search, Filter, Eye,
   Play, StopCircle, Copy, BarChart3, Calendar,
@@ -14,6 +14,7 @@ import {
 export const PollManagement: React.FC = () => {
   const navigate = useNavigate();
   const [polls, setPolls] = useState<Poll[]>([]);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
@@ -58,6 +59,7 @@ export const PollManagement: React.FC = () => {
       console.error(err);
     } finally {
       setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -186,6 +188,10 @@ export const PollManagement: React.FC = () => {
     { label: 'Drafts', value: 'draft' },
     { label: 'Closed', value: 'closed' },
   ];
+
+  if (initialLoading) {
+    return <PollLoadingScreen />;
+  }
 
   return (
     <div className="space-y-6">

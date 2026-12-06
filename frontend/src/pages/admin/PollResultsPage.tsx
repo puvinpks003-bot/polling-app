@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { pollApi, analyticsApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Poll, PollResults } from '../../types';
-import { Card, Badge, Button, Modal, Skeleton, Pagination } from '../../components/ui';
+import { Card, Badge, Button, Modal, Skeleton, Pagination, PollLoadingScreen } from '../../components/ui';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import {
@@ -105,7 +105,8 @@ export const PollResultsPage: React.FC = () => {
   const [polls, setPolls] = useState<Poll[]>([]);
   const [selectedPollId, setSelectedPollId] = useState<number | null>(pollIdParam ? Number(pollIdParam) : null);
   const [results, setResults] = useState<PollResults | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [resultsLoading, setResultsLoading] = useState(false);
 
   // Re-submit state
   const [selectedVoterForReset, setSelectedVoterForReset] = useState<any | null>(null);
@@ -135,46 +136,74 @@ export const PollResultsPage: React.FC = () => {
 
   const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#6366f1'];
 
-  const fetchResults = (pollId: number) => {
-    setLoading(true);
-    pollApi.getResults(pollId)
-      .then(res => setResults(res))
-      .catch(err => {
-        console.error(err);
-        setResults(null);
-      })
-      .finally(() => setLoading(false));
+  const fetchResults = async (pollId: number) => {
+    setResultsLoading(true);
+    try {
+      const res = await pollApi.getResults(pollId);
+      setResults(res);
+    } catch (err) {
+      console.error(err);
+      setResults(null);
+    } finally {
+      setResultsLoading(false);
+    }
   };
 
   useEffect(() => {
-    pollApi.list().then(list => {
-      setPolls(list);
-      if (pollIdParam) {
-        const found = list.find(p => p.id === Number(pollIdParam));
-        if (found) {
-          setSelectedPollId(found.id);
+    let cancelled = false;
+
+    const initializePageData = async () => {
+      setInitialLoading(true);
+      setResetSuccessMsg(null);
+      try {
+        const list = await pollApi.list();
+        if (cancelled) return;
+        setPolls(list);
+
+        const targetPoll = pollIdParam
+          ? list.find((p) => p.id === Number(pollIdParam)) || (list.length > 0 ? list[0] : null)
+          : list.length > 0
+          ? list[0]
+          : null;
+
+        if (!targetPoll) {
+          setSelectedPollId(null);
+          setResults(null);
           return;
         }
+
+        setSelectedPollId(targetPoll.id);
+        const res = await pollApi.getResults(targetPoll.id);
+        if (cancelled) return;
+        setResults(res);
+      } catch (err) {
+        console.error(err);
+        if (!cancelled) {
+          setResults(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setInitialLoading(false);
+        }
       }
-      if (list.length > 0) {
-        setSelectedPollId(list[0].id);
-      } else {
-        setLoading(false);
-      }
-    }).catch(err => {
-      console.error(err);
-      setLoading(false);
-    });
+    };
+
+    initializePageData();
+    return () => {
+      cancelled = true;
+    };
   }, [pollIdParam]);
 
-  useEffect(() => {
-    if (!selectedPollId) {
-      setLoading(false);
+  const handleSelectPoll = (nextId: number | null) => {
+    setSelectedPollId(nextId);
+    setResetSuccessMsg(null);
+    if (!nextId) {
+      setResults(null);
+      setResultsLoading(false);
       return;
     }
-    setResetSuccessMsg(null);
-    fetchResults(selectedPollId);
-  }, [selectedPollId]);
+    fetchResults(nextId);
+  };
 
   const handleOpenResetModal = (voter: any) => {
     setSelectedVoterForReset(voter);
@@ -307,6 +336,10 @@ export const PollResultsPage: React.FC = () => {
     remainingPage * REMAINING_PAGE_SIZE
   );
 
+  if (initialLoading) {
+    return <PollLoadingScreen />;
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Controls */}
@@ -364,7 +397,7 @@ export const PollResultsPage: React.FC = () => {
       )}
 
       {/* Empty State: No Polls In System */}
-      {!loading && polls.length === 0 ? (
+      {polls.length === 0 ? (
         <Card className="p-12 text-center border-slate-800">
           <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mx-auto mb-4">
             <BarChart3 className="w-8 h-8" />
@@ -390,7 +423,7 @@ export const PollResultsPage: React.FC = () => {
               </label>
               <select
                 value={selectedPollId || ''}
-                onChange={(e) => setSelectedPollId(e.target.value ? Number(e.target.value) : null)}
+                onChange={(e) => handleSelectPoll(e.target.value ? Number(e.target.value) : null)}
                 className="w-full sm:flex-1 px-3.5 py-2 bg-slate-950/80 border border-slate-800 rounded-lg text-sm text-slate-100 font-medium focus:outline-none focus:border-blue-500"
               >
                 <option value="">-- Choose a Poll to View Results --</option>
@@ -404,7 +437,7 @@ export const PollResultsPage: React.FC = () => {
           </Card>
 
           {/* Main Results View */}
-          {loading ? (
+          {resultsLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-28 w-full" />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

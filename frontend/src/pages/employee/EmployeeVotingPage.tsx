@@ -7,7 +7,7 @@ import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
 import { TrailerPreviewModal } from '../../components/poll/TrailerPreviewModal';
 import { MovieTrailer, Poll } from '../../types';
-import { Button, Badge, Modal, Skeleton } from '../../components/ui';
+import { Button, Badge, Modal, PollLoadingScreen } from '../../components/ui';
 import {
   Vote, CheckCircle2, Lock, ArrowLeft,
   ShieldCheck, AlertCircle, Calendar,
@@ -227,14 +227,7 @@ export const EmployeeVotingPage: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="w-full space-y-5">
-        <Skeleton className="h-7 w-32" />
-        <Skeleton className="h-64 w-full rounded-2xl" />
-        <Skeleton className="h-16 w-full rounded-2xl" />
-        <Skeleton className="h-96 w-full rounded-2xl" />
-      </div>
-    );
+    return <PollLoadingScreen />;
   }
 
   if (!poll) {

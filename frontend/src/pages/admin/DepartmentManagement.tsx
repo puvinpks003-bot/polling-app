@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { departmentApi } from '../../lib/api';
 import { Department } from '../../types';
-import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal } from '../../components/ui';
+import { Button, Input, Card, Badge, Modal, ConfirmModal, PollLoadingScreen } from '../../components/ui';
 import { Building2, Plus, Users, Edit, Trash2, Layers } from 'lucide-react';
 
 export const DepartmentManagement: React.FC = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDept, setEditingDept] = useState<Department | null>(null);
   const [name, setName] = useState('');
@@ -18,14 +18,13 @@ export const DepartmentManagement: React.FC = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const loadDepartments = async () => {
-    setLoading(true);
     try {
       const data = await departmentApi.list();
       setDepartments(data);
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -84,6 +83,10 @@ export const DepartmentManagement: React.FC = () => {
     }
   };
 
+  if (initialLoading) {
+    return <PollLoadingScreen />;
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -97,14 +100,7 @@ export const DepartmentManagement: React.FC = () => {
         </Button>
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-40 w-full" />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {departments.map((dept) => (
             <Card key={dept.id} className="flex flex-col justify-between hover:border-slate-700 transition-colors">
               <div>
@@ -131,8 +127,7 @@ export const DepartmentManagement: React.FC = () => {
               </div>
             </Card>
           ))}
-        </div>
-      )}
+      </div>
 
       {/* Add / Edit Modal */}
       <Modal

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { analyticsApi } from '../../lib/api';
 import { DashboardAnalytics } from '../../types';
-import { Card, Badge, Button, Skeleton } from '../../components/ui';
+import { Card, Badge, Button, PollLoadingScreen } from '../../components/ui';
 import {
   Users, UserCheck, Vote, CheckCircle2, XCircle,
   BarChart2, PlusCircle, FileSpreadsheet,
@@ -26,16 +26,7 @@ export const AdminDashboard: React.FC = () => {
   }, []);
 
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[...Array(8)].map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full" />
-          ))}
-        </div>
-        <Skeleton className="h-72 w-full" />
-      </div>
-    );
+    return <PollLoadingScreen />;
   }
 
   if (!data) return null;

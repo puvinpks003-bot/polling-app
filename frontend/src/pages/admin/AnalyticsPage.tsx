@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { analyticsApi, pollApi } from '../../lib/api';
 import { DashboardAnalytics, Poll } from '../../types';
-import { Card, Badge, Skeleton } from '../../components/ui';
+import { Card, Badge, PollLoadingScreen } from '../../components/ui';
 import {
   TrendingUp, Users, Vote, CheckCircle2,
   PieChart as PieIcon, BarChart2, ShieldCheck
@@ -16,11 +16,14 @@ export const AnalyticsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    analyticsApi.getDashboard().then(res => setData(res)).finally(() => setLoading(false));
+    analyticsApi.getDashboard()
+      .then(res => setData(res))
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
   }, []);
 
   if (loading) {
-    return <Skeleton className="h-96 w-full" />;
+    return <PollLoadingScreen />;
   }
 
   if (!data) return null;

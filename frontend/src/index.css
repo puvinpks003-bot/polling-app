@@ -178,7 +178,96 @@ body {
   .animate-float-3d,
   .animate-orbit-slow,
   .animate-orbit-reverse,
-  .animate-particle {
+  .animate-particle,
+  .animate-poll-bar-1,
+  .animate-poll-bar-2,
+  .animate-poll-bar-3,
+  .animate-poll-bar-4,
+  .animate-poll-progress {
     animation: none;
   }
+}
+
+/* Poll Loading Screen Animations */
+@keyframes pollBarPulse1 {
+  0% {
+    width: 26%;
+  }
+  50% {
+    width: 78%;
+  }
+  100% {
+    width: 42%;
+  }
+}
+
+@keyframes pollBarPulse2 {
+  0% {
+    width: 12%;
+  }
+  50% {
+    width: 48%;
+  }
+  100% {
+    width: 22%;
+  }
+}
+
+@keyframes pollBarPulse3 {
+  0% {
+    width: 10%;
+  }
+  50% {
+    width: 36%;
+  }
+  100% {
+    width: 16%;
+  }
+}
+
+@keyframes pollBarPulse4 {
+  0% {
+    width: 12%;
+  }
+  50% {
+    width: 56%;
+  }
+  100% {
+    width: 26%;
+  }
+}
+
+@keyframes pollProgressSweep {
+  0% {
+    transform: translateX(-60%);
+    width: 35%;
+  }
+  50% {
+    transform: translateX(65%);
+    width: 55%;
+  }
+  100% {
+    transform: translateX(260%);
+    width: 35%;
+  }
+}
+
+.animate-poll-bar-1 {
+  animation: pollBarPulse1 2.2s ease-in-out infinite;
+}
+
+.animate-poll-bar-2 {
+  animation: pollBarPulse2 2.5s ease-in-out 0.18s infinite;
+}
+
+.animate-poll-bar-3 {
+  animation: pollBarPulse3 2.3s ease-in-out 0.34s infinite;
+}
+
+.animate-poll-bar-4 {
+  animation: pollBarPulse4 2.6s ease-in-out 0.1s infinite;
+}
+
+.animate-poll-progress {
+  animation: pollProgressSweep 1.6s ease-in-out infinite;
 }

@@ -2,22 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { notificationApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Notification } from '../../types';
-import { Card, Button, Skeleton } from '../../components/ui';
+import { Card, Button, PollLoadingScreen } from '../../components/ui';
 import { Bell, CheckCheck, Clock } from 'lucide-react';
 
 export const EmployeeNotifications: React.FC = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const loadNotifications = async () => {
-    setLoading(true);
     try {
       const data = await notificationApi.list();
       setNotifications(data);
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      setInitialLoading(false);
     }
   };
 
@@ -35,6 +34,10 @@ export const EmployeeNotifications: React.FC = () => {
     loadNotifications();
   };
 
+  if (initialLoading) {
+    return <PollLoadingScreen />;
+  }
+
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <div className="flex items-center justify-between">
@@ -50,13 +53,7 @@ export const EmployeeNotifications: React.FC = () => {
         )}
       </div>
 
-      {loading ? (
-        <div className="space-y-3">
-          {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full" />
-          ))}
-        </div>
-      ) : notifications.length === 0 ? (
+      {notifications.length === 0 ? (
         <Card className="p-12 text-center text-slate-400">
           <Bell className="w-12 h-12 mx-auto text-slate-600 mb-3" />
           <p className="text-base font-semibold text-slate-300">No notifications</p>

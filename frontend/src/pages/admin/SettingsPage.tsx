@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { auditLogApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { AuditLog } from '../../types';
-import { Card, Badge, Skeleton, Pagination } from '../../components/ui';
+import { Card, Badge, Pagination, PollLoadingScreen } from '../../components/ui';
 import { Settings as SettingsIcon, ShieldCheck, Database, Lock, Clock } from 'lucide-react';
 
 export const SettingsPage: React.FC = () => {
@@ -17,6 +17,10 @@ export const SettingsPage: React.FC = () => {
       .catch(err => console.error(err))
       .finally(() => setLoading(false));
   }, []);
+
+  if (loading) {
+    return <PollLoadingScreen />;
+  }
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -68,9 +72,7 @@ export const SettingsPage: React.FC = () => {
           <Badge variant="blue">Immutable Trail</Badge>
         </div>
 
-        {loading ? (
-          <Skeleton className="h-40 w-full" />
-        ) : logs.length === 0 ? (
+        {logs.length === 0 ? (
           <p className="text-xs text-slate-500 py-6 text-center">No audit logs recorded yet.</p>
         ) : (
           <>

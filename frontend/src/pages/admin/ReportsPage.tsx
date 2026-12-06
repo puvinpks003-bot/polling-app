@@ -2,17 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { pollApi, analyticsApi } from '../../lib/api';
 import { formatIndiaDate } from '../../lib/date';
 import { Poll } from '../../types';
-import { Card, Button, Badge } from '../../components/ui';
+import { Card, Button, Badge, PollLoadingScreen } from '../../components/ui';
 import { FileSpreadsheet, Download, FileText, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 
 export const ReportsPage: React.FC = () => {
   const [polls, setPolls] = useState<Poll[]>([]);
+  const [loading, setLoading] = useState(true);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    pollApi.list().then(res => setPolls(res));
+    pollApi.list()
+      .then(res => setPolls(res))
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false));
   }, []);
 
   const handleDownload = async (pollId?: number, format: 'excel' | 'pdf' = 'excel') => {
@@ -30,6 +34,10 @@ export const ReportsPage: React.FC = () => {
       setDownloadingKey(null);
     }
   };
+
+  if (loading) {
+    return <PollLoadingScreen />;
+  }
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -104,7 +112,9 @@ export const ReportsPage: React.FC = () => {
         <p className="text-xs text-slate-400">Export detailed ballot breakdowns, option tallies, and participation percentages</p>
 
         <div className="divide-y divide-slate-800">
-          {polls.map((poll) => (
+          {polls.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-400">No polls available to export yet.</p>
+          ) : polls.map((poll) => (
             <div key={poll.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">

@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { employeeApi, departmentApi } from '../../lib/api';
 import { formatIndiaDate, getKolkataDateInputString } from '../../lib/date';
 import { Employee, Department } from '../../types';
-import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal, Pagination } from '../../components/ui';
+import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal, Pagination, PollLoadingScreen } from '../../components/ui';
 import {
   Users, UserPlus, Upload, Download,
   Search, Filter, Edit, Trash2,
@@ -39,6 +39,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
 
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<string>('');
@@ -114,6 +115,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
     } finally {
       if (reqId === latestRequestRef.current) {
         setLoading(false);
+        setInitialLoading(false);
       }
     }
   };
@@ -329,6 +331,10 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       : selectedStatus === 'false'
       ? 'Inactive or suspended employee accounts excluded from live voting'
       : 'Register, manage, and verify company employee voting credentials';
+
+  if (initialLoading) {
+    return <PollLoadingScreen />;
+  }
 
   return (
     <div className="space-y-6">

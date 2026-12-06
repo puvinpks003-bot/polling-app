@@ -174,4 +174,6 @@ export { ConfirmModal } from './ConfirmModal';
 export type { ConfirmModalProps } from './ConfirmModal';
 export { Pagination } from './Pagination';
 export type { PaginationProps } from './Pagination';
+export { PollLoadingScreen } from './PollLoadingScreen';
+export type { PollLoadingScreenProps } from './PollLoadingScreen';
 

@@ -5,16 +5,10 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 // Layouts
 import { AdminLayout } from './components/layout/AdminLayout';
 import { EmployeeLayout } from './components/layout/EmployeeLayout';
+import { PollLoadingScreen } from './components/ui/PollLoadingScreen';
 
 // Lightweight Route Loading Fallback
-const PageLoadingFallback: React.FC = () => (
-  <div className="flex-1 min-h-[60vh] flex items-center justify-center p-6">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-7 h-7 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
-      <span className="text-xs font-mono text-slate-400">Loading module...</span>
-    </div>
-  </div>
-);
+const PageLoadingFallback: React.FC = () => <PollLoadingScreen />;
 
 // Lazy Loaded Pages
 const LoginPage = lazy(() => import('./pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
@@ -52,12 +46,7 @@ const ProtectedRoute: React.FC<{ allowedRole: 'admin' | 'employee'; children: Re
   const { isAuthenticated, role, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-blue-400 font-mono text-sm">
-        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mr-3" />
-        Authenticating SG ONE Session...
-      </div>
-    );
+    return <PollLoadingScreen subtitle="Verifying your session..." />;
   }
 
   if (!isAuthenticated) {
@@ -75,12 +64,7 @@ const RootRedirect: React.FC = () => {
   const { isAuthenticated, role, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-blue-400 font-mono text-sm">
-        <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mr-3" />
-        Loading...
-      </div>
-    );
+    return <PollLoadingScreen />;
   }
 
   if (!isAuthenticated) {

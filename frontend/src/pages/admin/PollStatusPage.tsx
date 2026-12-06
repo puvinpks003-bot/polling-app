@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { employeeApi, pollApi } from '../../lib/api';
 import { Employee, Poll, TargetAudience } from '../../types';
-import { Card, Badge, Button, Modal, Skeleton, Pagination, cn } from '../../components/ui';
+import { Card, Badge, Button, Modal, Pagination, PollLoadingScreen, cn } from '../../components/ui';
 import { PollAudienceSelector } from '../../components/poll/PollAudienceSelector';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
@@ -629,12 +629,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
   );
 
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-6 w-36" />
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
+    return <PollLoadingScreen />;
   }
 
   return (

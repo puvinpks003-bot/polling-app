@@ -5,7 +5,7 @@ import { pollApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { getPollCardCoverImage, getPollThemeMeta, MOVIE_HERO_IMAGE } from '../../lib/movieTheme';
 import { Poll } from '../../types';
-import { Card, Button, Skeleton } from '../../components/ui';
+import { Card, Button, PollLoadingScreen } from '../../components/ui';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import type { EmployeeOutletContext } from '../../components/layout/EmployeeLayout';
@@ -166,6 +166,10 @@ export const EmployeeDashboard: React.FC = () => {
   }, [activeTab, activePolls, completedPolls, myVotesPolls, searchQuery]);
 
   const firstName = (employee?.full_name || 'Team Member').trim().split(/\s+/)[0] || 'Team Member';
+
+  if (loading) {
+    return <PollLoadingScreen />;
+  }
 
   return (
     <div className="space-y-6">
@@ -416,13 +420,7 @@ export const EmployeeDashboard: React.FC = () => {
       </div>
 
       {/* Poll Cards Section */}
-      {loading ? (
-        <div className={viewMode === 'grid' ? 'grid grid-cols-1 xl:grid-cols-2 gap-5' : 'space-y-4'}>
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className={viewMode === 'grid' ? 'h-56 w-full rounded-2xl' : 'h-36 w-full rounded-2xl'} />
-          ))}
-        </div>
-      ) : displayedPolls.length === 0 ? (
+      {displayedPolls.length === 0 ? (
         <Card className="p-12 text-center bg-[#0a132e]/85 border-blue-400/20 rounded-2xl">
           <Vote className="w-12 h-12 mx-auto text-blue-400/60 mb-3" />
           <p className="text-base font-bold text-white">
