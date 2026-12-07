@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.http import HttpResponse
 from django.contrib.auth import authenticate
 from rest_framework import views, viewsets, status, permissions
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.decorators import action
 from django.conf import settings
@@ -21,7 +21,7 @@ from .models import (
     PollComment, AuditLog
 )
 from .serializers import (
-    DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
+    AdminUserSerializer, DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
     PollSerializer, PollOptionSerializer, PollCommentSerializer,
     NotificationSerializer, AuditLogSerializer,
     get_eligible_employees_queryset, is_employee_eligible_for_poll
@@ -780,6 +780,128 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         )
         response['Content-Disposition'] = 'attachment; filename="SG_ONE_Employees.xlsx"'
         return response
+
+
+# ==========================================
+# ADMIN USER MANAGEMENT VIEWS (Admin only)
+# ==========================================
+
+class AdminUserViewSet(viewsets.ModelViewSet):
+    """Manage administrator accounts (create, list, edit, toggle status, delete)."""
+    queryset = AdminUser.objects.all().order_by('-created_at')
+    serializer_class = AdminUserSerializer
+    permission_classes = [IsAdminRole]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        status_param = (self.request.query_params.get('is_active') or '').strip().lower()
+        search = self.request.query_params.get('search', '').strip()
+
+        if status_param in ['true', 'false', '1', '0']:
+            qs = qs.filter(is_active=status_param in ['true', '1'])
+        if search:
+            qs = qs.filter(
+                Q(first_name__icontains=search) |
+                Q(username__icontains=search) |
+                Q(phone_number__icontains=search) |
+                Q(email__icontains=search) |
+                Q(department__icontains=search)
+            )
+        return qs
+
+    def perform_create(self, serializer):
+        instance = serializer.save()
+        AuditLog.objects.create(
+            action='CREATE_ADMIN',
+            user_type='admin',
+            actor_id=str(self.request.user.id),
+            actor_name=self.request.user.username,
+            target_model='AdminUser',
+            target_id=str(instance.id),
+            details={
+                'name_or_id': instance.first_name or instance.username,
+                'mobile': instance.phone_number,
+                'designation': instance.department,
+                'email': instance.email,
+            },
+            ip_address=self.request.META.get('REMOTE_ADDR')
+        )
+
+    def perform_update(self, serializer):
+        if (
+            serializer.instance.id == self.request.user.id
+            and serializer.validated_data.get('is_active') is False
+        ):
+            raise ValidationError({'error': 'You cannot deactivate your own administrator account.'})
+        instance = serializer.save()
+        AuditLog.objects.create(
+            action='UPDATE_ADMIN',
+            user_type='admin',
+            actor_id=str(self.request.user.id),
+            actor_name=self.request.user.username,
+            target_model='AdminUser',
+            target_id=str(instance.id),
+            details={
+                'name_or_id': instance.first_name or instance.username,
+                'mobile': instance.phone_number,
+                'designation': instance.department,
+                'email': instance.email,
+                'is_active': instance.is_active,
+            },
+            ip_address=self.request.META.get('REMOTE_ADDR')
+        )
+
+    def destroy(self, request, *args, **kwargs):
+        admin_obj = self.get_object()
+        if admin_obj.id == request.user.id:
+            return Response(
+                {'error': 'You cannot delete your own administrator account.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        AuditLog.objects.create(
+            action='DELETE_ADMIN',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='AdminUser',
+            target_id=str(admin_obj.id),
+            details={
+                'name_or_id': admin_obj.first_name or admin_obj.username,
+                'mobile': admin_obj.phone_number,
+            },
+            ip_address=request.META.get('REMOTE_ADDR')
+        )
+        admin_obj.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=['patch'])
+    def status(self, request, pk=None):
+        admin_obj = self.get_object()
+        new_status = request.data.get('is_active')
+        if new_status is None:
+            new_status = not admin_obj.is_active
+        new_status = bool(new_status)
+
+        if admin_obj.id == request.user.id and not new_status:
+            return Response(
+                {'error': 'You cannot deactivate your own administrator account.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        admin_obj.is_active = new_status
+        admin_obj.save(update_fields=['is_active', 'updated_at'])
+
+        AuditLog.objects.create(
+            action='TOGGLE_ADMIN_STATUS',
+            user_type='admin',
+            actor_id=str(request.user.id),
+            actor_name=request.user.username,
+            target_model='AdminUser',
+            target_id=str(admin_obj.id),
+            details={'is_active': admin_obj.is_active},
+            ip_address=request.META.get('REMOTE_ADDR')
+        )
+        return Response(AdminUserSerializer(admin_obj).data)
 
 
 # ==========================================

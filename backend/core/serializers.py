@@ -1,4 +1,5 @@
 import re
+from django.db.models import Q
 from rest_framework import serializers
 from django.utils import timezone
 from .models import (
@@ -68,6 +69,182 @@ class DepartmentSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
+def validate_indian_mobile(value):
+    """Normalize and validate an Indian 10-digit mobile number starting with 6-9."""
+    raw = str(value or '').strip()
+    digits = re.sub(r'\D', '', raw)
+    if len(digits) == 12 and digits.startswith('91'):
+        digits = digits[2:]
+    if not re.match(r'^[6-9]\d{9}$', digits):
+        raise serializers.ValidationError("Please enter a valid 10-digit mobile number (starts with 6, 7, 8, or 9).")
+    return f"+91{digits}", digits
+
+
+def validate_optional_email_format(value):
+    """Validate optional email/Gmail format and return lowercased email or None."""
+    if not value or not str(value).strip():
+        return None
+    val = str(value).strip().lower()
+    email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+    if not re.match(email_regex, val):
+        raise serializers.ValidationError("Please enter a valid Gmail / Email address (e.g. name@gmail.com).")
+    if val.endswith('@gmail.com'):
+        username = val[:-10]
+        if not re.match(r'^[a-zA-Z0-9.]+$', username) or '..' in username or len(username) < 3:
+            raise serializers.ValidationError("Please enter a valid Gmail address.")
+    return val
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    """Serializer for creating, listing, and updating AdminUser accounts."""
+    name_or_id = serializers.CharField(required=True, allow_blank=False, max_length=150)
+    full_name = serializers.SerializerMethodField()
+    mobile_number = serializers.CharField(required=True, allow_blank=False, max_length=25)
+    designation = serializers.CharField(required=True, allow_blank=False, max_length=100)
+    email = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+
+    class Meta:
+        model = AdminUser
+        fields = [
+            'id', 'username', 'name_or_id', 'full_name',
+            'mobile_number', 'designation', 'email',
+            'is_staff', 'is_active', 'is_super_admin',
+            'created_at', 'updated_at',
+        ]
+        read_only_fields = ['id', 'username', 'is_staff', 'is_super_admin', 'created_at', 'updated_at']
+
+    def get_full_name(self, obj):
+        return obj.get_full_name() or obj.first_name or obj.username
+
+    def to_representation(self, instance):
+        raw_phone = str(instance.phone_number or '').strip()
+        if raw_phone.startswith('+91'):
+            clean_phone = raw_phone[3:]
+        elif raw_phone.startswith('+'):
+            clean_phone = raw_phone[1:]
+        else:
+            clean_phone = raw_phone
+
+        return {
+            'id': instance.id,
+            'username': instance.username,
+            'name_or_id': instance.first_name or instance.username,
+            'full_name': self.get_full_name(instance),
+            'mobile_number': clean_phone,
+            'designation': instance.department or '',
+            'email': instance.email or '',
+            'is_staff': instance.is_staff,
+            'is_active': instance.is_active,
+            'is_super_admin': instance.is_super_admin,
+            'created_at': instance.created_at.isoformat() if instance.created_at else None,
+            'updated_at': instance.updated_at.isoformat() if instance.updated_at else None,
+        }
+
+    def validate_name_or_id(self, value):
+        val = ' '.join(value.strip().split())
+        if not val:
+            raise serializers.ValidationError("Full Name or Employee ID is required.")
+        return val
+
+    def validate_mobile_number(self, value):
+        formatted, digits = validate_indian_mobile(value)
+        qs = AdminUser.objects.filter(
+            Q(phone_number=formatted) | Q(phone_number__endswith=digits)
+        )
+        if self.instance:
+            qs = qs.exclude(id=self.instance.id)
+        if qs.exists():
+            raise serializers.ValidationError("An administrator with this mobile number already exists.")
+        return formatted
+
+    def validate_designation(self, value):
+        val = ' '.join(value.strip().split())
+        if not val:
+            raise serializers.ValidationError("Designation is required.")
+        return val
+
+    def validate_email(self, value):
+        val = validate_optional_email_format(value)
+        if not val:
+            return None
+        qs = AdminUser.objects.filter(email__iexact=val)
+        if self.instance:
+            qs = qs.exclude(id=self.instance.id)
+        if qs.exists():
+            raise serializers.ValidationError("This Gmail address is already registered to another administrator.")
+        return val
+
+    def _build_unique_username(self, name_or_id, digits, exclude_id=None):
+        clean_slug = re.sub(r'[^a-zA-Z0-9_]', '_', name_or_id).lower().strip('_')
+        if not clean_slug:
+            clean_slug = f"admin_{digits[-6:]}"
+        username = clean_slug
+        counter = 1
+        while AdminUser.objects.filter(username__iexact=username).exclude(id=exclude_id).exists():
+            username = f"{clean_slug}_{digits[-4:]}_{counter}"
+            counter += 1
+        return username, clean_slug
+
+    def _build_fallback_email(self, clean_slug, digits, exclude_id=None):
+        final_email = f"{clean_slug}_{digits[-4:]}@companypulse.admin"
+        mail_counter = 1
+        while AdminUser.objects.filter(email__iexact=final_email).exclude(id=exclude_id).exists():
+            final_email = f"{clean_slug}_{digits[-4:]}_{mail_counter}@companypulse.admin"
+            mail_counter += 1
+        return final_email
+
+    def create(self, validated_data):
+        name_or_id = validated_data['name_or_id']
+        norm_mobile = validated_data['mobile_number']
+        digits = re.sub(r'\D', '', norm_mobile)[-10:]
+        designation = validated_data['designation']
+        email = validated_data.get('email')
+        is_active = validated_data.get('is_active', True)
+
+        username, clean_slug = self._build_unique_username(name_or_id, digits)
+        final_email = email or self._build_fallback_email(clean_slug, digits)
+
+        admin = AdminUser(
+            username=username,
+            first_name=name_or_id,
+            email=final_email,
+            phone_number=norm_mobile,
+            department=designation,
+            is_staff=True,
+            is_superuser=True,
+            is_super_admin=True,
+            is_active=is_active,
+        )
+        admin.set_unusable_password()
+        admin.save()
+        return admin
+
+    def update(self, instance, validated_data):
+        name_or_id = validated_data.get('name_or_id', instance.first_name or instance.username)
+        norm_mobile = validated_data.get('mobile_number', instance.phone_number)
+        digits = re.sub(r'\D', '', norm_mobile or '')[-10:] or '0000'
+        designation = validated_data.get('designation', instance.department)
+
+        instance.first_name = name_or_id
+        instance.phone_number = norm_mobile
+        instance.department = designation
+        if 'is_active' in validated_data:
+            instance.is_active = validated_data['is_active']
+
+        if 'email' in validated_data:
+            if validated_data['email']:
+                instance.email = validated_data['email']
+            elif not instance.email or not instance.email.endswith('@companypulse.admin'):
+                clean_slug = re.sub(r'[^a-zA-Z0-9_]', '_', name_or_id).lower().strip('_') or f"admin_{digits[-6:]}"
+                instance.email = self._build_fallback_email(clean_slug, digits, exclude_id=instance.id)
+
+        instance.is_staff = True
+        instance.is_superuser = True
+        instance.is_super_admin = True
+        instance.save()
+        return instance
+
+
 class EmployeeSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
     employee_id = serializers.CharField(required=True, allow_blank=False, max_length=50)
@@ -115,18 +292,7 @@ class EmployeeSerializer(serializers.ModelSerializer):
         return val
 
     def validate_mobile_number(self, value):
-        raw = str(value or '').strip()
-        # Extract digits
-        digits = re.sub(r'\D', '', raw)
-        # If user entered 91xxxxxxxxxx (12 digits), strip country code 91
-        if len(digits) == 12 and digits.startswith('91'):
-            digits = digits[2:]
-
-        # Validate Indian 10-digit mobile number starting with 6, 7, 8, or 9
-        if not re.match(r'^[6-9]\d{9}$', digits):
-            raise serializers.ValidationError("Please enter a valid 10-digit mobile number (starts with 6, 7, 8, or 9).")
-
-        formatted = f"+91{digits}"
+        formatted, _ = validate_indian_mobile(value)
         qs = Employee.objects.filter(mobile_number=formatted)
         if self.instance:
             qs = qs.exclude(id=self.instance.id)
@@ -148,21 +314,9 @@ class EmployeeSerializer(serializers.ModelSerializer):
         return value
 
     def validate_email(self, value):
-        if not value or not str(value).strip():
+        val = validate_optional_email_format(value)
+        if not val:
             return None
-        val = str(value).strip().lower()
-
-        # Email / Gmail format validation
-        email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-        if not re.match(email_regex, val):
-            raise serializers.ValidationError("Please enter a valid Gmail / Email address (e.g. name@gmail.com).")
-
-        # Specific Gmail format check if domain is gmail.com
-        if val.endswith('@gmail.com'):
-            username = val[:-10]
-            if not re.match(r'^[a-zA-Z0-9.]+$', username) or '..' in username or len(username) < 3:
-                raise serializers.ValidationError("Please enter a valid Gmail address.")
-
         qs = Employee.objects.filter(email__iexact=val)
         if self.instance:
             qs = qs.exclude(id=self.instance.id)

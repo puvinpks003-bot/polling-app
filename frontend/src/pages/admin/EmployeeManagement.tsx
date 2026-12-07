@@ -1,14 +1,34 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { employeeApi, departmentApi } from '../../lib/api';
+import { employeeApi, departmentApi, adminApi } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
 import { formatIndiaDate, getKolkataDateInputString } from '../../lib/date';
-import { Employee, Department } from '../../types';
+import { Employee, Department, AdminUser } from '../../types';
 import { Button, Input, Card, Badge, Modal, Skeleton, ConfirmModal, Pagination, PollLoadingScreen } from '../../components/ui';
+import { AdminUserForm, AdminUserFormValues } from '../../components/auth/AdminUserForm';
 import {
   Users, UserPlus, Upload, Download,
   Search, Filter, Edit, Trash2,
-  Phone, Mail, Calendar, AlertCircle, ArrowLeft
+  Phone, Mail, Calendar, AlertCircle, ArrowLeft,
+  ShieldCheck, Briefcase, CheckCircle2
 } from 'lucide-react';
+
+type DirectoryTab = 'employees' | 'admins';
+
+function extractApiError(err: any, fallback: string): string {
+  const data = err?.response?.data;
+  if (!data) return err?.message || fallback;
+  if (typeof data === 'string') return data;
+  if (data.error) return String(data.error);
+  if (data.detail) return String(data.detail);
+  const firstKey = Object.keys(data)[0];
+  if (firstKey) {
+    const val = data[firstKey];
+    if (Array.isArray(val) && val.length > 0) return String(val[0]);
+    if (typeof val === 'string') return val;
+  }
+  return fallback;
+}
 
 export type EmployeeStatusFilter = '' | 'true' | 'false';
 
@@ -35,9 +55,15 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const { user: currentUser } = useAuth();
+  const currentAdminId = (currentUser as AdminUser | null)?.id;
   const resolvedRouteStatus = resolveEmployeeStatus(initialStatusFilter, location.pathname, searchParams);
+  const initialTabParam: DirectoryTab =
+    resolvedRouteStatus === '' && searchParams.get('tab') === 'admins' ? 'admins' : 'employees';
 
+  const [activeTab, setActiveTab] = useState<DirectoryTab>(initialTabParam);
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -45,26 +71,35 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
   const [selectedDept, setSelectedDept] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<EmployeeStatusFilter>(resolvedRouteStatus);
   const [employeePage, setEmployeePage] = useState(1);
+  const [adminPage, setAdminPage] = useState(1);
   const EMPLOYEE_PAGE_SIZE = 10;
   const latestRequestRef = useRef(0);
 
   useEffect(() => {
     setSelectedStatus(resolvedRouteStatus);
-  }, [resolvedRouteStatus]);
+    if (resolvedRouteStatus !== '') {
+      setActiveTab('employees');
+    } else if (searchParams.get('tab') === 'admins') {
+      setActiveTab('admins');
+    }
+  }, [resolvedRouteStatus, searchParams]);
 
   useEffect(() => {
-    if (selectedStatus === 'true') {
+    if (activeTab === 'admins') {
+      document.title = 'Admin Management | SG ONE Admin';
+    } else if (selectedStatus === 'true') {
       document.title = 'Active Employees | SG ONE Admin';
     } else if (selectedStatus === 'false') {
       document.title = 'Inactive Employees | SG ONE Admin';
     } else {
       document.title = 'Employee Management | SG ONE Admin';
     }
-  }, [selectedStatus]);
+  }, [selectedStatus, activeTab]);
 
   useEffect(() => {
     setEmployeePage(1);
-  }, [search, selectedDept, selectedStatus]);
+    setAdminPage(1);
+  }, [search, selectedDept, selectedStatus, activeTab]);
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -72,6 +107,16 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  // Admin Modals state
+  const [isAddAdminModalOpen, setIsAddAdminModalOpen] = useState(false);
+  const [isEditAdminModalOpen, setIsEditAdminModalOpen] = useState(false);
+  const [isViewAdminModalOpen, setIsViewAdminModalOpen] = useState(false);
+  const [isDeleteAdminModalOpen, setIsDeleteAdminModalOpen] = useState(false);
+  const [selectedAdmin, setSelectedAdmin] = useState<AdminUser | null>(null);
+  const [adminInitialValues, setAdminInitialValues] = useState<Partial<AdminUserFormValues> | undefined>(undefined);
+  const [adminFormError, setAdminFormError] = useState<string | null>(null);
+  const [bannerMsg, setBannerMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -95,10 +140,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
     const reqId = ++latestRequestRef.current;
     setLoading(true);
     try {
-      const [empRes, deptRes] = await Promise.allSettled([
+      const [empRes, adminRes, deptRes] = await Promise.allSettled([
         employeeApi.list({
           search: search || undefined,
           department: selectedDept || undefined,
+          is_active: statusOverride !== '' ? statusOverride : undefined,
+        }),
+        adminApi.list({
+          search: search || undefined,
           is_active: statusOverride !== '' ? statusOverride : undefined,
         }),
         departmentApi.list(),
@@ -106,6 +155,9 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       if (reqId !== latestRequestRef.current) return;
       if (empRes.status === 'fulfilled') {
         setEmployees(empRes.value);
+      }
+      if (adminRes.status === 'fulfilled') {
+        setAdmins(adminRes.value);
       }
       if (deptRes.status === 'fulfilled') {
         setDepartments(deptRes.value);
@@ -126,12 +178,31 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
 
   const handleStatusFilterChange = (nextStatus: EmployeeStatusFilter) => {
     setSelectedStatus(nextStatus);
+    if (activeTab === 'admins') {
+      loadData(nextStatus);
+      return;
+    }
     if (nextStatus === 'true') {
       navigate('/admin/employees/active');
     } else if (nextStatus === 'false') {
       navigate('/admin/employees/inactive');
     } else {
       navigate('/admin/employees');
+    }
+  };
+
+  const handleTabSwitch = (tab: DirectoryTab) => {
+    setActiveTab(tab);
+    setBannerMsg(null);
+    if (tab === 'admins') {
+      if (location.pathname !== '/admin/employees') {
+        setSelectedStatus('');
+        navigate('/admin/employees?tab=admins');
+      } else {
+        navigate('/admin/employees?tab=admins', { replace: true });
+      }
+    } else {
+      navigate('/admin/employees', { replace: true });
     }
   };
 
@@ -276,6 +347,116 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
     }
   };
 
+  const handleOpenAddAdmin = () => {
+    setSelectedAdmin(null);
+    setAdminInitialValues({
+      name_or_id: '',
+      mobile_number: '',
+      designation: '',
+      email: '',
+      is_active: true,
+    });
+    setAdminFormError(null);
+    setIsAddAdminModalOpen(true);
+  };
+
+  const handleOpenEditAdmin = (adm: AdminUser) => {
+    setSelectedAdmin(adm);
+    const displayEmail =
+      adm.email && !adm.email.endsWith('@companypulse.admin') ? adm.email : '';
+    setAdminInitialValues({
+      name_or_id: adm.name_or_id || adm.full_name || adm.username,
+      mobile_number: adm.mobile_number || '',
+      designation: adm.designation || '',
+      email: displayEmail,
+      is_active: adm.is_active ?? true,
+    });
+    setAdminFormError(null);
+    setIsEditAdminModalOpen(true);
+  };
+
+  const handleSaveAdmin = async (values: AdminUserFormValues) => {
+    setAdminFormError(null);
+    setActionLoading(true);
+    try {
+      if (isEditAdminModalOpen && selectedAdmin) {
+        const updated = await adminApi.update(selectedAdmin.id, {
+          name_or_id: values.name_or_id,
+          mobile_number: values.mobile_number,
+          designation: values.designation,
+          email: values.email || null,
+          is_active: values.is_active ?? true,
+        });
+        setIsEditAdminModalOpen(false);
+        setBannerMsg({
+          type: 'success',
+          text: `Administrator "${updated.full_name}" updated successfully.`,
+        });
+      } else {
+        const created = await adminApi.create({
+          name_or_id: values.name_or_id,
+          mobile_number: values.mobile_number,
+          designation: values.designation,
+          email: values.email || null,
+          is_active: true,
+        });
+        setIsAddAdminModalOpen(false);
+        setActiveTab('admins');
+        setBannerMsg({
+          type: 'success',
+          text: `Administrator "${created.full_name}" added successfully! They can now sign in via the portal.`,
+        });
+      }
+      await loadData(selectedStatus);
+    } catch (err: any) {
+      setAdminFormError(extractApiError(err, 'Failed to save administrator. Please check inputs.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleToggleAdminStatus = async (adm: AdminUser) => {
+    if (adm.id === currentAdminId) {
+      setBannerMsg({
+        type: 'error',
+        text: 'You cannot deactivate your own administrator account.',
+      });
+      return;
+    }
+    try {
+      await adminApi.toggleStatus(adm.id, !(adm.is_active ?? true));
+      await loadData(selectedStatus);
+    } catch (err: any) {
+      setBannerMsg({
+        type: 'error',
+        text: extractApiError(err, 'Failed to update administrator status.'),
+      });
+    }
+  };
+
+  const handleDeleteAdmin = async () => {
+    if (!selectedAdmin) return;
+    setActionLoading(true);
+    try {
+      await adminApi.delete(selectedAdmin.id);
+      setIsDeleteAdminModalOpen(false);
+      setBannerMsg({
+        type: 'success',
+        text: `Administrator "${selectedAdmin.full_name}" has been removed.`,
+      });
+      setSelectedAdmin(null);
+      await loadData(selectedStatus);
+    } catch (err: any) {
+      setBannerMsg({
+        type: 'error',
+        text: extractApiError(err, 'Failed to delete administrator.'),
+      });
+      setIsDeleteAdminModalOpen(false);
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!selectedEmployee) return;
     setActionLoading(true);
@@ -318,15 +499,17 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       ? employees.filter((e) => !e.is_active)
       : employees;
 
-  const pageTitle =
+  const displayedAdmins =
     selectedStatus === 'true'
-      ? 'Active Employees'
+      ? admins.filter((a) => a.is_active ?? true)
       : selectedStatus === 'false'
-      ? 'Inactive Employees'
-      : 'Employee Management';
+      ? admins.filter((a) => !(a.is_active ?? true))
+      : admins;
 
   const pageSubtitle =
-    selectedStatus === 'true'
+    activeTab === 'admins'
+      ? 'Register, manage, and verify administrator accounts with full control center access'
+      : selectedStatus === 'true'
       ? 'Currently active company employees authorized to log in and vote'
       : selectedStatus === 'false'
       ? 'Inactive or suspended employee accounts excluded from live voting'
@@ -361,7 +544,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         <div>
           <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              {selectedStatus === 'true' ? (
+              {activeTab === 'admins' ? (
+                <>
+                  Admin{' '}
+                  <span className="bg-gradient-to-r from-purple-400 via-indigo-400 to-sky-400 bg-clip-text text-transparent">
+                    Management
+                  </span>
+                </>
+              ) : selectedStatus === 'true' ? (
                 <>
                   Active{' '}
                   <span className="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
@@ -384,7 +574,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                 </>
               )}
             </h1>
-            {selectedStatus !== '' && (
+            {selectedStatus !== '' && activeTab === 'employees' && (
               <Badge variant={selectedStatus === 'true' ? 'emerald' : 'rose'}>
                 {selectedStatus === 'true' ? 'Active Only' : 'Inactive Only'} ({displayedEmployees.length})
               </Badge>
@@ -396,6 +586,13 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           <Button onClick={handleOpenAdd} className="gap-2 rounded-full px-4">
             <UserPlus className="w-4 h-4" />
             <span>Add Employee</span>
+          </Button>
+          <Button
+            onClick={handleOpenAddAdmin}
+            className="gap-2 rounded-full px-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:via-purple-500 hover:to-blue-500 shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>Add Admin</span>
           </Button>
           <Button
             variant="secondary"
@@ -417,6 +614,68 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         </div>
       </div>
 
+      {/* Feedback Banner */}
+      {bannerMsg && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+            bannerMsg.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/25 text-rose-300'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {bannerMsg.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            )}
+            <span>{bannerMsg.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setBannerMsg(null)}
+            className="text-slate-400 hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Directory Tabs: Employees vs Administrators */}
+      <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-[#08112b]/90 border border-blue-400/20">
+        <button
+          type="button"
+          onClick={() => handleTabSwitch('employees')}
+          className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            activeTab === 'employees'
+              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_14px_rgba(37,99,235,0.4)]'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>Employees</span>
+          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/50 text-[10px] font-mono">
+            {displayedEmployees.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleTabSwitch('admins')}
+          className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+            activeTab === 'admins'
+              ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 text-white shadow-[0_4px_14px_rgba(124,58,237,0.4)]'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+          }`}
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>Administrators</span>
+          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/50 text-[10px] font-mono">
+            {displayedAdmins.length}
+          </span>
+        </button>
+      </div>
+
       {/* Filter and Search Bar */}
       <Card className="p-4 bg-[#0a132e]/90 border-blue-400/20">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
@@ -424,7 +683,11 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search by name, employee ID, phone or email..."
+              placeholder={
+                activeTab === 'admins'
+                  ? 'Search admins by name, username, designation, phone or email...'
+                  : 'Search by name, employee ID, phone or email...'
+              }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full h-10 pl-10 pr-4 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
@@ -446,7 +709,140 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         </form>
       </Card>
 
-      {/* Employee Table */}
+      {/* Directory Table (Employees or Administrators) */}
+      {activeTab === 'admins' ? (
+        <Card className="p-0 overflow-hidden bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
+          {loading ? (
+            <div className="p-6 space-y-3">
+              {[...Array(4)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : displayedAdmins.length === 0 ? (
+            <div className="p-12 text-center text-slate-400">
+              <ShieldCheck className="w-12 h-12 mx-auto text-slate-600 mb-3" />
+              <p className="text-base font-semibold text-slate-300">No administrators found</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Click &quot;Add Admin&quot; to provision a new system administrator.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-slate-300">
+                  <thead className="text-xs uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15">
+                    <tr>
+                      <th className="px-5 py-3.5">Admin ID / Username</th>
+                      <th className="px-5 py-3.5">Full Name</th>
+                      <th className="px-5 py-3.5">Designation</th>
+                      <th className="px-5 py-3.5">Mobile Number</th>
+                      <th className="px-5 py-3.5">Status</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-blue-400/10">
+                    {displayedAdmins
+                      .slice((adminPage - 1) * EMPLOYEE_PAGE_SIZE, adminPage * EMPLOYEE_PAGE_SIZE)
+                      .map((adm) => {
+                        const isSelf = adm.id === currentAdminId;
+                        const isActive = adm.is_active ?? true;
+                        const displayEmail =
+                          adm.email && !adm.email.endsWith('@companypulse.admin') ? adm.email : null;
+                        return (
+                          <tr key={adm.id} className="hover:bg-blue-500/[0.06] transition-colors group">
+                            <td className="px-5 py-3.5 font-mono text-xs font-semibold">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-purple-500/10 border border-purple-400/25 text-purple-300">
+                                {adm.username}
+                              </span>
+                            </td>
+                            <td className="px-5 py-3.5 font-medium text-white">
+                              <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 via-purple-500 to-sky-500 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0">
+                                  {(adm.full_name || adm.username || 'A').trim().charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-white group-hover:text-sky-300 transition-colors">
+                                      {adm.full_name || adm.username}
+                                    </span>
+                                    {isSelf && (
+                                      <Badge variant="blue" className="text-[10px] py-0 px-1.5">
+                                        You
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  {displayEmail && <span className="block text-xs text-slate-400">{displayEmail}</span>}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-5 py-3.5 text-xs text-slate-300">
+                              {adm.designation || 'Management'}
+                            </td>
+                            <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
+                              {adm.mobile_number ? adm.mobile_number.replace(/^\+91/, '').replace(/^\+/, '') : '—'}
+                            </td>
+                            <td className="px-5 py-3.5">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAdminStatus(adm)}
+                                disabled={isSelf}
+                                className="cursor-pointer transition-transform active:scale-95 disabled:cursor-not-allowed disabled:opacity-75"
+                                title={isSelf ? 'Cannot deactivate your own account' : 'Click to toggle status'}
+                              >
+                                <Badge variant={isActive ? 'emerald' : 'rose'}>
+                                  {isActive ? 'Active' : 'Inactive'}
+                                </Badge>
+                              </button>
+                            </td>
+                            <td className="px-5 py-3.5 text-right">
+                              <div className="flex items-center justify-end gap-1.5">
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => { setSelectedAdmin(adm); setIsViewAdminModalOpen(true); }}
+                                >
+                                  View
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => handleOpenEditAdmin(adm)}
+                                  className="text-blue-400 hover:text-blue-300"
+                                >
+                                  <Edit className="w-3.5 h-3.5" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  disabled={isSelf}
+                                  onClick={() => { setSelectedAdmin(adm); setIsDeleteAdminModalOpen(true); }}
+                                  title={isSelf ? 'Cannot delete your own account' : 'Delete admin'}
+                                  className="text-rose-400 hover:text-rose-300 disabled:opacity-35"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="px-5 pb-3">
+                <Pagination
+                  currentPage={adminPage}
+                  totalItems={displayedAdmins.length}
+                  pageSize={EMPLOYEE_PAGE_SIZE}
+                  onPageChange={setAdminPage}
+                  itemLabel="administrators"
+                />
+              </div>
+            </>
+          )}
+        </Card>
+      ) : (
       <Card className="p-0 overflow-hidden bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
         {loading ? (
           <div className="p-6 space-y-3">
@@ -565,6 +961,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         </>
       )}
       </Card>
+      )}
 
       {/* Add / Edit Employee Modal */}
       <Modal
@@ -818,6 +1215,121 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         itemName={selectedEmployee?.full_name}
         itemBadge={selectedEmployee?.employee_id}
         infoCallout="Notice: This employee will no longer be able to log in or access internal company polls."
+        isLoading={actionLoading}
+      />
+
+      {/* Add / Edit Admin Modal (implements /login/admin_user_signup form) */}
+      <Modal
+        isOpen={isAddAdminModalOpen || isEditAdminModalOpen}
+        onClose={() => { setIsAddAdminModalOpen(false); setIsEditAdminModalOpen(false); }}
+        title={isEditAdminModalOpen ? `Edit Admin (${selectedAdmin?.username || ''})` : 'Create Admin User'}
+        description={
+          isEditAdminModalOpen
+            ? 'Update administrator credentials and control center access'
+            : 'Authorized provisioning for system administration and live polling operations'
+        }
+        maxWidth="xl"
+      >
+        <AdminUserForm
+          initialValues={adminInitialValues}
+          onSubmit={handleSaveAdmin}
+          onCancel={() => { setIsAddAdminModalOpen(false); setIsEditAdminModalOpen(false); }}
+          submitLabel={isEditAdminModalOpen ? 'Save Changes' : 'Create Admin'}
+          showStatusField={isEditAdminModalOpen}
+          disableStatusField={isEditAdminModalOpen && selectedAdmin?.id === currentAdminId}
+          layout="grid"
+          isLoading={actionLoading}
+          externalError={adminFormError}
+        />
+      </Modal>
+
+      {/* View Admin Modal */}
+      <Modal
+        isOpen={isViewAdminModalOpen}
+        onClose={() => setIsViewAdminModalOpen(false)}
+        title="Administrator Profile Details"
+        description="Authorized administrator record in SG ONE"
+        maxWidth="lg"
+      >
+        {selectedAdmin && (
+          <div className="space-y-4 text-sm">
+            <div className="p-4 bg-[#060d24]/80 rounded-xl border border-blue-400/20 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 via-purple-500 to-sky-500 flex items-center justify-center text-sm font-bold text-white shadow-sm ring-1 ring-white/20">
+                  {(selectedAdmin.full_name || selectedAdmin.username || 'A').trim().charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <h4 className="text-base font-bold text-white">{selectedAdmin.full_name || selectedAdmin.username}</h4>
+                  <p className="text-xs text-purple-300 font-mono mt-0.5">Username: {selectedAdmin.username}</p>
+                </div>
+              </div>
+              <Badge variant={(selectedAdmin.is_active ?? true) ? 'emerald' : 'rose'}>
+                {(selectedAdmin.is_active ?? true) ? 'Active' : 'Inactive'}
+              </Badge>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+                <Phone className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Mobile Number</span>
+                  <span className="text-slate-200 font-mono font-semibold">
+                    {selectedAdmin.mobile_number
+                      ? `+91 ${selectedAdmin.mobile_number.replace(/^\+91/, '').replace(/^\+/, '')}`
+                      : '—'}
+                  </span>
+                </div>
+              </div>
+              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+                <Briefcase className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Designation</span>
+                  <span className="text-slate-200 font-semibold">{selectedAdmin.designation || 'Management'}</span>
+                </div>
+              </div>
+              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+                <Mail className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <span className="text-slate-500 block mb-0.5">Email Address</span>
+                  <span className="text-slate-200 break-all">
+                    {selectedAdmin.email && !selectedAdmin.email.endsWith('@companypulse.admin')
+                      ? selectedAdmin.email
+                      : '—'}
+                  </span>
+                </div>
+              </div>
+              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+                <Calendar className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <div>
+                  <span className="text-slate-500 block mb-0.5">Created Date</span>
+                  <span className="text-slate-200 font-mono">
+                    {selectedAdmin.created_at ? formatIndiaDate(selectedAdmin.created_at) : '—'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 flex justify-end border-t border-slate-800/80">
+              <Button variant="outline" onClick={() => setIsViewAdminModalOpen(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Delete Admin Confirmation Modal */}
+      <ConfirmModal
+        isOpen={isDeleteAdminModalOpen}
+        onClose={() => setIsDeleteAdminModalOpen(false)}
+        onConfirm={handleDeleteAdmin}
+        title="Confirm Administrator Deletion"
+        description="Are you sure you want to remove this administrator from SG ONE?"
+        confirmText="Delete Admin"
+        variant="danger"
+        itemName={selectedAdmin?.full_name || selectedAdmin?.username}
+        itemBadge={selectedAdmin?.username}
+        infoCallout="Notice: This administrator will immediately lose access to the SG ONE Admin Control Center."
         isLoading={actionLoading}
       />
     </div>

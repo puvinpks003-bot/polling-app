@@ -5,7 +5,14 @@ export interface AdminUser {
   username: string;
   email: string;
   full_name: string;
+  name_or_id?: string;
+  mobile_number?: string;
+  designation?: string;
   is_staff: boolean;
+  is_active?: boolean;
+  is_super_admin?: boolean;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Employee {

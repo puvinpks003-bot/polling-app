@@ -147,6 +147,49 @@ export const authApi = {
   },
 };
 
+// Admin User Management Services
+export const adminApi = {
+  list: async (params?: { is_active?: boolean | string; search?: string }) => {
+    const res = await apiClient.get<AdminUser[] | { results: AdminUser[] }>('/admins/', { params });
+    return Array.isArray(res.data) ? res.data : (res.data.results || []);
+  },
+  get: async (id: number) => {
+    const res = await apiClient.get<AdminUser>(`/admins/${id}/`);
+    return res.data;
+  },
+  create: async (data: {
+    name_or_id: string;
+    mobile_number: string;
+    designation: string;
+    email?: string | null;
+    is_active?: boolean;
+  }) => {
+    const res = await apiClient.post<AdminUser>('/admins/', data);
+    return res.data;
+  },
+  update: async (
+    id: number,
+    data: {
+      name_or_id: string;
+      mobile_number: string;
+      designation: string;
+      email?: string | null;
+      is_active?: boolean;
+    }
+  ) => {
+    const res = await apiClient.put<AdminUser>(`/admins/${id}/`, data);
+    return res.data;
+  },
+  toggleStatus: async (id: number, is_active?: boolean) => {
+    const res = await apiClient.patch<AdminUser>(`/admins/${id}/status/`, { is_active });
+    return res.data;
+  },
+  delete: async (id: number) => {
+    const res = await apiClient.delete(`/admins/${id}/`);
+    return res.data;
+  },
+};
+
 // Employee Management Services
 export const employeeApi = {
   list: async (params?: { department?: number | string; is_active?: boolean | string; search?: string }) => {

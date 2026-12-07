@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import (
-    AdminLoginView, AdminSignupView, EmployeeRequestOTPView, EmployeeVerifyOTPView,
+    AdminLoginView, AdminSignupView, AdminUserViewSet, EmployeeRequestOTPView, EmployeeVerifyOTPView,
     CompanyPulseTokenRefreshView, CurrentUserView,
     EmployeeViewSet, DepartmentViewSet, PollCategoryViewSet, PollViewSet,
     PollCommentViewSet, VotingHistoryView, DashboardAnalyticsView, ExportReportView,
@@ -9,6 +9,7 @@ from .views import (
 )
 
 router = DefaultRouter()
+router.register(r'admins', AdminUserViewSet, basename='admin-user')
 router.register(r'employees', EmployeeViewSet, basename='employee')
 router.register(r'departments', DepartmentViewSet, basename='department')
 router.register(r'categories', PollCategoryViewSet, basename='category')

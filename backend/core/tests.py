@@ -1779,6 +1779,97 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         inactive_refresh = self.client.post(refresh_url, {'refresh': emp_res.data['refresh']}, format='json')
         self.assertEqual(inactive_refresh.status_code, status.HTTP_401_UNAUTHORIZED)
 
+    def test_admin_can_add_manage_and_login_another_admin(self):
+        # Employee role cannot access /admins/
+        emp_res = self.client.post(reverse('employee-request-otp'), {
+            'full_name': 'Alice Smith',
+            'mobile_number': '+919988776655',
+        }, format='json')
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {emp_res.data['access']}")
+        forbidden_res = self.client.get(reverse('admin-user-list'))
+        self.assertEqual(forbidden_res.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Login as existing admin
+        login_res = self.client.post(reverse('admin-login'), {
+            'username': 'admin_test',
+            'password': 'AdminTest@123'
+        })
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_res.data['access']}")
+
+        # Create another admin with same form fields as /login/admin_user_signup
+        create_res = self.client.post(reverse('admin-user-list'), {
+            'name_or_id': 'Selvakumar',
+            'mobile_number': '9876543210',
+            'designation': 'HR Director',
+            'email': 'selvakumar@gmail.com',
+        }, format='json')
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        new_admin_id = create_res.data['id']
+        self.assertEqual(create_res.data['name_or_id'], 'Selvakumar')
+        self.assertEqual(create_res.data['mobile_number'], '9876543210')
+        self.assertEqual(create_res.data['designation'], 'HR Director')
+        self.assertEqual(create_res.data['email'], 'selvakumar@gmail.com')
+        self.assertTrue(create_res.data['is_active'])
+
+        # Duplicate mobile or email should be rejected
+        dup_mobile = self.client.post(reverse('admin-user-list'), {
+            'name_or_id': 'Another Admin',
+            'mobile_number': '+919876543210',
+            'designation': 'Operations Lead',
+        }, format='json')
+        self.assertEqual(dup_mobile.status_code, status.HTTP_400_BAD_REQUEST)
+
+        dup_email = self.client.post(reverse('admin-user-list'), {
+            'name_or_id': 'Another Admin',
+            'mobile_number': '9876543211',
+            'designation': 'Operations Lead',
+            'email': 'selvakumar@gmail.com',
+        }, format='json')
+        self.assertEqual(dup_email.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # Create admin without optional email generates fallback email
+        no_email_res = self.client.post(reverse('admin-user-list'), {
+            'name_or_id': 'SGCS099',
+            'mobile_number': '9123456789',
+            'designation': 'System Administrator',
+        }, format='json')
+        self.assertEqual(no_email_res.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(no_email_res.data['email'].endswith('@companypulse.admin'))
+
+        # Newly created admin can log in via portal identification
+        self.client.credentials()
+        portal_login = self.client.post(reverse('employee-request-otp'), {
+            'full_name': 'Selvakumar',
+            'mobile_number': '+919876543210',
+        }, format='json')
+        self.assertEqual(portal_login.status_code, status.HTTP_200_OK)
+        self.assertEqual(portal_login.data['role'], 'admin')
+        self.assertEqual(portal_login.data['user']['id'], new_admin_id)
+
+        # Existing admin can edit, toggle status, and delete other admin, but not self
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_res.data['access']}")
+        self_del = self.client.delete(reverse('admin-user-detail', kwargs={'pk': self.admin.id}))
+        self.assertEqual(self_del.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self_deactivate = self.client.patch(
+            reverse('admin-user-status', kwargs={'pk': self.admin.id}),
+            {'is_active': False},
+            format='json'
+        )
+        self.assertEqual(self_deactivate.status_code, status.HTTP_400_BAD_REQUEST)
+
+        toggle_res = self.client.patch(
+            reverse('admin-user-status', kwargs={'pk': new_admin_id}),
+            {'is_active': False},
+            format='json'
+        )
+        self.assertEqual(toggle_res.status_code, status.HTTP_200_OK)
+        self.assertFalse(toggle_res.data['is_active'])
+
+        del_res = self.client.delete(reverse('admin-user-detail', kwargs={'pk': new_admin_id}))
+        self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
+
 
 
 

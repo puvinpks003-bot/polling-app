@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Button, Input, Card } from '../../components/ui';
-import {
-  ShieldCheck, ArrowRight, CheckCircle2, AlertCircle, Vote, Sparkles
-} from 'lucide-react';
+import { Card } from '../../components/ui';
+import { AdminUserForm, AdminUserFormValues } from '../../components/auth/AdminUserForm';
+import { ShieldCheck, ArrowRight, CheckCircle2, Vote } from 'lucide-react';
 
 export const AdminSignupPage: React.FC = () => {
   const navigate = useNavigate();
@@ -14,55 +13,16 @@ export const AdminSignupPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const [nameOrId, setNameOrId] = useState('');
-  const [mobileNumber, setMobileNumber] = useState('');
-  const [designation, setDesignation] = useState('');
-  const [email, setEmail] = useState('');
-
-  const handleMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
-    setMobileNumber(digitsOnly);
-  };
-
-  const handleAdminSignup = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdminSignup = async (values: AdminUserFormValues) => {
     setError(null);
     setSuccessMsg(null);
-
-    const trimmedName = nameOrId.trim();
-    const digits = mobileNumber.replace(/\D/g, '');
-    const trimmedDesignation = designation.trim();
-    const trimmedEmail = email.trim();
-
-    if (!trimmedName) {
-      setError('Please enter your Full Name or Employee ID.');
-      return;
-    }
-    if (!digits) {
-      setError('Please enter your 10-digit mobile number.');
-      return;
-    }
-    if (!/^[6-9]\d{9}$/.test(digits)) {
-      setError('Please enter a valid 10-digit Indian mobile number (starts with 6, 7, 8, or 9).');
-      return;
-    }
-    if (!trimmedDesignation) {
-      setError('Please enter your Designation.');
-      return;
-    }
-    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError('Please enter a valid Gmail / email address.');
-      return;
-    }
-
     setLoading(true);
     try {
-      const finalMobile = `+91${digits}`;
       const res = await signupAdmin({
-        name_or_id: trimmedName,
-        mobile_number: finalMobile,
-        designation: trimmedDesignation,
-        email: trimmedEmail || undefined,
+        name_or_id: values.name_or_id,
+        mobile_number: values.mobile_number,
+        designation: values.designation,
+        email: values.email,
       });
 
       setSuccessMsg(res.message || 'Administrator account provisioned successfully! Redirecting...');
@@ -97,7 +57,7 @@ export const AdminSignupPage: React.FC = () => {
             PRO
           </span>
         </h1>
-        <p className="text-slate-400 text-sm mt-1">Enterprise Employee Polling & Voting Management</p>
+        <p className="text-slate-400 text-sm mt-1">Enterprise Employee Polling &amp; Voting Management</p>
       </div>
 
       {/* Main Card */}
@@ -115,14 +75,6 @@ export const AdminSignupPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Feedback messages */}
-          {error && (
-            <div className="mb-4 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-400 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
           {successMsg && (
             <div className="mb-4 p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -130,66 +82,24 @@ export const AdminSignupPage: React.FC = () => {
             </div>
           )}
 
-          {/* Signup Form */}
-          <form onSubmit={handleAdminSignup} className="space-y-4">
-            <Input
-              label="Full Name or Employee ID"
-              placeholder="e.g. Selvakumar or SGCS001"
-              value={nameOrId}
-              onChange={(e) => setNameOrId(e.target.value)}
-              helperText="Enter your identification name or official employee code."
-              required
-            />
-
-            <Input
-              label="Mobile Number"
-              placeholder="e.g. 9876543210 (10 digits)"
-              value={mobileNumber}
-              onChange={handleMobileChange}
-              maxLength={10}
-              helperText="10-digit mobile number for system identification."
-              required
-            />
-
-            <Input
-              label="Designation"
-              placeholder="e.g. System Administrator, HR Director"
-              value={designation}
-              onChange={(e) => setDesignation(e.target.value)}
-              helperText="Your official corporate title or operational role."
-              required
-            />
-
-            <Input
-              label="Gmail / Email Address (Optional)"
-              type="email"
-              placeholder="e.g. admin@gmail.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              helperText="Optional Gmail address for communication and audit logging."
-            />
-
-            <Button
-              type="submit"
-              className="w-full mt-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-2.5 shadow-lg shadow-blue-500/20"
-              size="lg"
-              isLoading={loading}
-            >
-              <ShieldCheck className="w-4 h-4 mr-1.5" />
-              <span>Create Admin & Enter Dashboard</span>
-              <ArrowRight className="w-4 h-4 ml-1.5" />
-            </Button>
-
-            <div className="pt-2 text-center">
-              <Link
-                to="/login"
-                className="text-xs text-slate-400 hover:text-blue-400 transition-colors inline-flex items-center gap-1"
-              >
-                <span>Already registered? Sign In to Portal</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-            </div>
-          </form>
+          <AdminUserForm
+            onSubmit={handleAdminSignup}
+            submitLabel="Create Admin & Enter Dashboard"
+            showTrailingArrow
+            isLoading={loading}
+            externalError={error}
+            footerSlot={
+              <div className="pt-2 text-center">
+                <Link
+                  to="/login"
+                  className="text-xs text-slate-400 hover:text-blue-400 transition-colors inline-flex items-center gap-1"
+                >
+                  <span>Already registered? Sign In to Portal</span>
+                  <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+            }
+          />
         </Card>
       </div>
 
