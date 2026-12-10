@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { BadgeCheck, ExternalLink, Film, Loader2, PlayCircle, RefreshCw, X } from 'lucide-react';
 import { MovieTrailer } from '../../types';
 import { Button } from '../ui';
+import { OptionThumbnail } from './OptionThumbnail';
 
 interface TrailerPreviewModalProps {
   isOpen: boolean;
@@ -58,13 +59,7 @@ export const TrailerPreviewModal: React.FC<TrailerPreviewModalProps> = ({
         <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 border-b border-slate-800/90 bg-slate-950/50">
           <div className="flex items-center gap-3 min-w-0">
             {posterSrc ? (
-              <img
-                src={posterSrc}
-                alt={movieName}
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="w-12 h-12 rounded-md object-cover object-[50%_20%] contrast-[1.03] saturate-[1.06] ring-1 ring-inset ring-white/15 shrink-0"
-              />
+              <OptionThumbnail src={posterSrc} alt={movieName} size="sm" />
             ) : (
               <div className="w-12 h-12 rounded-md bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 shrink-0">
                 <Film className="w-5 h-5" />

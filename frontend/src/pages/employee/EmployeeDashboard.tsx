@@ -53,8 +53,8 @@ const PollCardOptionStrip: React.FC<{ poll: Poll; compact?: boolean }> = ({ poll
                   onError={() => markImageFailed(opt.id)}
                   className="w-full h-full rounded-none ring-0"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
-                <span className="absolute inset-x-1 bottom-0.5 text-[9px] font-semibold text-white truncate text-center drop-shadow">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
+                <span className="pointer-events-none absolute inset-x-1 bottom-0.5 text-[9px] font-semibold text-white truncate text-center drop-shadow">
                   {opt.text}
                 </span>
               </div>

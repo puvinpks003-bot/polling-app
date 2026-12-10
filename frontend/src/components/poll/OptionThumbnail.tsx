@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ZoomIn } from 'lucide-react';
 import { cn } from '../ui';
+import { ImagePreviewModal } from './ImagePreviewModal';
 
 interface OptionThumbnailProps {
   src?: string | null;
@@ -7,6 +9,7 @@ interface OptionThumbnailProps {
   size?: 'xs' | 'sm' | 'md' | 'lg';
   isWinner?: boolean;
   isSelected?: boolean;
+  previewable?: boolean;
   onError?: () => void;
   className?: string;
 }
@@ -24,33 +27,77 @@ export const OptionThumbnail: React.FC<OptionThumbnailProps> = ({
   size = 'md',
   isWinner = false,
   isSelected = false,
+  previewable = true,
   onError,
   className,
 }) => {
+  const [previewOpen, setPreviewOpen] = useState(false);
+
   if (!src) return null;
 
+  const openPreview = (e: React.MouseEvent | React.KeyboardEvent) => {
+    if (!previewable) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setPreviewOpen(true);
+  };
+
   return (
-    <div
-      className={cn(
-        'relative overflow-hidden shrink-0 shadow-sm bg-slate-900 ring-1 ring-inset',
-        SIZE_CLASSES[size],
-        isWinner
-          ? 'ring-amber-400/80 shadow-amber-500/20'
-          : isSelected
-          ? 'ring-blue-400/80 shadow-blue-500/20'
-          : 'ring-white/15',
-        className
+    <>
+      <div
+        role={previewable ? 'button' : undefined}
+        tabIndex={previewable ? 0 : undefined}
+        aria-label={previewable ? `Preview ${alt} image` : undefined}
+        title={previewable ? `Click to preview ${alt}` : undefined}
+        onClick={previewable ? openPreview : undefined}
+        onKeyDown={
+          previewable
+            ? (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  openPreview(e);
+                }
+              }
+            : undefined
+        }
+        className={cn(
+          'group/thumb relative overflow-hidden shrink-0 shadow-sm bg-slate-900 ring-1 ring-inset transition-all',
+          SIZE_CLASSES[size],
+          previewable && 'cursor-zoom-in hover:ring-sky-400/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
+          isWinner
+            ? 'ring-amber-400/80 shadow-amber-500/20'
+            : isSelected
+            ? 'ring-blue-400/80 shadow-blue-500/20'
+            : 'ring-white/15',
+          className
+        )}
+      >
+        <img
+          src={src}
+          alt={alt}
+          onError={onError}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover object-[50%_20%] contrast-[1.03] saturate-[1.06] transition-transform duration-200 group-hover/thumb:scale-105"
+        />
+        {previewable && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/45 opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-150"
+          >
+            <ZoomIn className="w-3.5 h-3.5 text-white drop-shadow" />
+          </span>
+        )}
+      </div>
+
+      {previewable && previewOpen && (
+        <ImagePreviewModal
+          isOpen={previewOpen}
+          src={src}
+          alt={alt}
+          onClose={() => setPreviewOpen(false)}
+        />
       )}
-    >
-      <img
-        src={src}
-        alt={alt}
-        onError={onError}
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        className="w-full h-full object-cover object-[50%_20%] contrast-[1.03] saturate-[1.06]"
-      />
-    </div>
+    </>
   );
 };
