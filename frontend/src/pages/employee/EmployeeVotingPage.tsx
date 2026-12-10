@@ -596,7 +596,7 @@ export const EmployeeVotingPage: React.FC = () => {
                                 />
                               ) : (
                                 <div
-                                  className={`w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-mono text-xs font-bold border ${
+                                  className={`w-12 h-12 sm:w-14 sm:h-14 rounded-md shrink-0 flex items-center justify-center font-mono text-xs font-bold border ${
                                     isWinner
                                       ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
                                       : isMyChoice

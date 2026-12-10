@@ -61,11 +61,12 @@ export const TrailerPreviewModal: React.FC<TrailerPreviewModalProps> = ({
               <img
                 src={posterSrc}
                 alt={movieName}
+                decoding="async"
                 referrerPolicy="no-referrer"
-                className="w-10 h-10 rounded-lg object-cover object-[50%_15%] border border-white/15 shrink-0"
+                className="w-12 h-12 rounded-md object-cover object-[50%_20%] contrast-[1.03] saturate-[1.06] ring-1 ring-inset ring-white/15 shrink-0"
               />
             ) : (
-              <div className="w-10 h-10 rounded-lg bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 shrink-0">
+              <div className="w-12 h-12 rounded-md bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 shrink-0">
                 <Film className="w-5 h-5" />
               </div>
             )}

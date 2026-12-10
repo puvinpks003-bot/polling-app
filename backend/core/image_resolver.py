@@ -143,7 +143,7 @@ def _is_relevant(query: str, candidate_title: str, theme: str, snippet: str = ''
 
 def _resize_amazon_poster(url: str) -> str:
     if 'm.media-amazon.com/images/' in url and '._V1_' in url:
-        return re.sub(r'\._V1_.*?\.(jpg|jpeg|png)$', r'._V1_SX360_.\1', url, flags=re.IGNORECASE)
+        return re.sub(r'\._V1_.*?\.(jpg|jpeg|png)$', r'._V1_SX600_.\1', url, flags=re.IGNORECASE)
     return url
 
 
@@ -314,7 +314,7 @@ def _query_wikipedia_thumbnail(option_text: str, theme: str, context_phrase: str
             'prop': 'pageimages|extracts',
             'piprop': 'thumbnail',
             'pilicense': 'any',
-            'pithumbsize': 420,
+            'pithumbsize': 640,
             'exintro': 1,
             'explaintext': 1,
             'exsentences': 3,
@@ -374,7 +374,7 @@ def _query_itunes_movie_poster(option_text: str) -> str | None:
                 if _is_relevant(clean_title, title, 'movie', desc):
                     art = item.get('artworkUrl100')
                     if art:
-                        return str(art).replace('100x100bb', '400x400bb')
+                        return str(art).replace('100x100bb', '600x600bb')
     return None
 
 
@@ -387,7 +387,7 @@ def _query_commons_images(search_term: str, limit: int = 8) -> list[tuple[str, s
         'gsrlimit': limit,
         'prop': 'imageinfo',
         'iiprop': 'url|mime',
-        'iiurlwidth': 480,
+        'iiurlwidth': 640,
         'format': 'json',
     })
     url = f"https://commons.wikimedia.org/w/api.php?{params}"

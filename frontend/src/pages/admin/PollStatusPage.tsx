@@ -1269,7 +1269,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                   </div>
                 </div>
 
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                   {editOptions.map((opt, i) => (
                     <div key={i} className="flex items-center gap-2">
                       <span className="w-5 text-right font-mono text-slate-500 text-xs">{i + 1}.</span>

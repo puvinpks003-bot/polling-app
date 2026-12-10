@@ -42,18 +42,18 @@ const PollCardOptionStrip: React.FC<{ poll: Poll; compact?: boolean }> = ({ poll
           <div
             key={opt.id}
             title={opt.text}
-            className="group/opt relative inline-flex flex-col items-center rounded-xl bg-slate-950/80 border border-blue-400/20 overflow-hidden shadow-sm hover:border-blue-400/50 transition-all"
+            className="group/opt relative inline-flex flex-col items-center rounded-md bg-slate-950/80 border border-blue-400/20 overflow-hidden shadow-sm hover:border-blue-400/50 transition-all"
           >
             {imgSrc ? (
-              <div className="relative w-16 h-11 overflow-hidden bg-slate-900">
+              <div className="relative w-12 h-12 sm:w-14 sm:h-14 overflow-hidden bg-slate-900">
                 <OptionThumbnail
                   src={imgSrc}
                   alt={opt.text}
                   size="md"
                   onError={() => markImageFailed(opt.id)}
-                  className="w-full h-full rounded-none border-0"
+                  className="w-full h-full rounded-none ring-0"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
                 <span className="absolute inset-x-1 bottom-0.5 text-[9px] font-semibold text-white truncate text-center drop-shadow">
                   {opt.text}
                 </span>
@@ -67,7 +67,7 @@ const PollCardOptionStrip: React.FC<{ poll: Poll; compact?: boolean }> = ({ poll
         );
       })}
       {remainingCount > 0 && (
-        <span className="inline-flex items-center justify-center h-11 px-2.5 rounded-xl text-[11px] font-semibold text-slate-200 bg-slate-900/90 border border-blue-400/20">
+        <span className="inline-flex items-center justify-center h-12 sm:h-14 px-2.5 rounded-md text-[11px] font-semibold text-slate-200 bg-slate-900/90 border border-blue-400/20">
           +{remainingCount} more
         </span>
       )}

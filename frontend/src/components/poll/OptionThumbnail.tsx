@@ -12,10 +12,10 @@ interface OptionThumbnailProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<OptionThumbnailProps['size']>, string> = {
-  xs: 'w-8 h-5 rounded',
-  sm: 'w-11 h-7 rounded-md',
-  md: 'w-14 h-9 sm:w-16 sm:h-10 rounded-lg',
-  lg: 'w-16 h-10 sm:w-20 sm:h-12 rounded-xl',
+  xs: 'w-9 h-9 rounded',
+  sm: 'w-12 h-12 rounded-md',
+  md: 'w-12 h-12 sm:w-14 sm:h-14 rounded-md',
+  lg: 'w-14 h-14 sm:w-16 sm:h-16 rounded-lg',
 };
 
 export const OptionThumbnail: React.FC<OptionThumbnailProps> = ({
@@ -32,13 +32,13 @@ export const OptionThumbnail: React.FC<OptionThumbnailProps> = ({
   return (
     <div
       className={cn(
-        'overflow-hidden shrink-0 border shadow-sm bg-slate-900',
+        'relative overflow-hidden shrink-0 shadow-sm bg-slate-900 ring-1 ring-inset',
         SIZE_CLASSES[size],
         isWinner
-          ? 'border-amber-400/70 shadow-amber-500/20'
+          ? 'ring-amber-400/80 shadow-amber-500/20'
           : isSelected
-          ? 'border-blue-400/70 shadow-blue-500/20'
-          : 'border-white/10',
+          ? 'ring-blue-400/80 shadow-blue-500/20'
+          : 'ring-white/15',
         className
       )}
     >
@@ -47,8 +47,9 @@ export const OptionThumbnail: React.FC<OptionThumbnailProps> = ({
         alt={alt}
         onError={onError}
         loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
-        className="w-full h-full object-cover object-[50%_15%]"
+        className="w-full h-full object-cover object-[50%_20%] contrast-[1.03] saturate-[1.06]"
       />
     </div>
   );

@@ -688,30 +688,30 @@ function pickArtPalette(optionText: string, theme: PollContentTheme, index: numb
 function renderMotifSvg(motif: ArtPalette['motif'], accent: string): string {
   switch (motif) {
     case 'check':
-      return `<circle cx="80" cy="45" r="20" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="2.5"/><path d="M70 45 l7 7 l14 -15" fill="none" stroke="${accent}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return `<circle cx="60" cy="54" r="22" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="2.6"/><path d="M49 54 l7.5 7.5 l15.5 -16.5" fill="none" stroke="${accent}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
     case 'cross':
-      return `<circle cx="80" cy="45" r="20" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="2.5"/><path d="M72 37 l16 16 M88 37 l-16 16" fill="none" stroke="${accent}" stroke-width="3.2" stroke-linecap="round"/>`;
+      return `<circle cx="60" cy="54" r="22" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="2.6"/><path d="M51 45 l18 18 M69 45 l-18 18" fill="none" stroke="${accent}" stroke-width="3.4" stroke-linecap="round"/>`;
     case 'plate':
-      return `<circle cx="80" cy="46" r="21" fill="${accent}" fill-opacity="0.16" stroke="${accent}" stroke-width="2.2"/><circle cx="80" cy="46" r="12" fill="none" stroke="${accent}" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M46 30 v32 M114 30 v18 c0 5 -4 8 -4 8 v6" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/>`;
+      return `<circle cx="60" cy="54" r="22" fill="${accent}" fill-opacity="0.16" stroke="${accent}" stroke-width="2.3"/><circle cx="60" cy="54" r="13" fill="none" stroke="${accent}" stroke-width="1.7" stroke-dasharray="3 3"/><path d="M26 38 v34 M94 38 v19 c0 5 -4 8 -4 8 v7" fill="none" stroke="${accent}" stroke-width="2.3" stroke-linecap="round"/>`;
     case 'cup':
-      return `<rect x="64" y="36" width="28" height="22" rx="6" fill="${accent}" fill-opacity="0.2" stroke="${accent}" stroke-width="2.2"/><path d="M92 40 h5 a4 4 0 0 1 0 9 h-5" fill="none" stroke="${accent}" stroke-width="2.2"/><path d="M72 28 q2 -4 0 -7 M82 28 q2 -4 0 -7" fill="none" stroke="${accent}" stroke-width="2" stroke-linecap="round"/>`;
+      return `<rect x="44" y="45" width="30" height="24" rx="6" fill="${accent}" fill-opacity="0.2" stroke="${accent}" stroke-width="2.3"/><path d="M74 50 h5 a4 4 0 0 1 0 9 h-5" fill="none" stroke="${accent}" stroke-width="2.3"/><path d="M53 36 q2 -4 0 -7 M63 36 q2 -4 0 -7" fill="none" stroke="${accent}" stroke-width="2.1" stroke-linecap="round"/>`;
     case 'mountain':
-      return `<circle cx="118" cy="24" r="9" fill="${accent}" fill-opacity="0.75"/><path d="M22 76 L58 34 L82 60 L102 42 L138 76 Z" fill="${accent}" fill-opacity="0.25" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>`;
+      return `<circle cx="90" cy="28" r="10" fill="${accent}" fill-opacity="0.75"/><path d="M12 88 L42 44 L64 70 L84 50 L108 88 Z" fill="${accent}" fill-opacity="0.25" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>`;
     case 'beach':
-      return `<circle cx="80" cy="36" r="13" fill="${accent}" fill-opacity="0.7"/><path d="M14 58 q22 -7 44 0 t44 0 t44 0" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/><path d="M14 68 q22 -6 44 0 t44 0 t44 0" fill="none" stroke="${accent}" stroke-opacity="0.6" stroke-width="2.2" stroke-linecap="round"/>`;
+      return `<circle cx="60" cy="40" r="14" fill="${accent}" fill-opacity="0.72"/><path d="M8 66 q18 -7 36 0 t36 0 t36 0" fill="none" stroke="${accent}" stroke-width="2.8" stroke-linecap="round"/><path d="M8 77 q18 -6 36 0 t36 0 t36 0" fill="none" stroke="${accent}" stroke-opacity="0.6" stroke-width="2.3" stroke-linecap="round"/>`;
     case 'trophy':
-      return `<path d="M64 26 h32 v16 a16 16 0 0 1 -32 0 z" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="2.2"/><path d="M64 31 h-7 a5 5 0 0 0 0 10 h7 M96 31 h7 a5 5 0 0 1 0 10 h-7 M80 58 v10 M69 68 h22" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/>`;
+      return `<path d="M43 32 h34 v17 a17 17 0 0 1 -34 0 z" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="2.3"/><path d="M43 38 h-7 a5 5 0 0 0 0 10 h7 M77 38 h7 a5 5 0 0 1 0 10 h-7 M60 66 v11 M48 77 h24" fill="none" stroke="${accent}" stroke-width="2.3" stroke-linecap="round"/>`;
     case 'laptop':
-      return `<rect x="54" y="28" width="52" height="32" rx="4" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="2.2"/><path d="M44 65 h72" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>`;
+      return `<rect x="33" y="34" width="54" height="34" rx="5" fill="${accent}" fill-opacity="0.18" stroke="${accent}" stroke-width="2.3"/><path d="M23 74 h74" stroke="${accent}" stroke-width="3.2" stroke-linecap="round"/>`;
     case 'clock':
-      return `<circle cx="80" cy="45" r="20" fill="${accent}" fill-opacity="0.16" stroke="${accent}" stroke-width="2.2"/><path d="M80 34 v12 l9 5" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return `<circle cx="60" cy="54" r="22" fill="${accent}" fill-opacity="0.16" stroke="${accent}" stroke-width="2.3"/><path d="M60 42 v13 l10 6" fill="none" stroke="${accent}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
     default:
-      return `<polygon points="80,22 86,38 103,38 90,48 95,64 80,54 65,64 70,48 57,38 74,38" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="2" stroke-linejoin="round"/>`;
+      return `<polygon points="60,28 67,46 86,46 71,58 76,76 60,65 44,76 49,58 34,46 53,46" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="2.2" stroke-linejoin="round"/>`;
   }
 }
 
 /**
- * Generates a deterministic, content-aware 16:9 SVG thumbnail Data URI for any option text.
+ * Generates a deterministic, content-aware 1:1 square SVG thumbnail Data URI for any option text.
  */
 export function createGeneratedOptionThumbnail(
   optionText: string,
@@ -727,24 +727,24 @@ export function createGeneratedOptionThumbnail(
     .join('')
     .slice(0, 2) || String(index + 1);
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
     <defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="${palette.bg1}"/>
         <stop offset="100%" stop-color="${palette.bg2}"/>
       </linearGradient>
       <radialGradient id="glow" cx="50%" cy="45%" r="55%">
-        <stop offset="0%" stop-color="${palette.glow}" stop-opacity="0.38"/>
+        <stop offset="0%" stop-color="${palette.glow}" stop-opacity="0.4"/>
         <stop offset="100%" stop-color="${palette.glow}" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <rect width="160" height="90" fill="url(#bg)"/>
-    <rect width="160" height="90" fill="url(#glow)"/>
-    <circle cx="24" cy="18" r="24" fill="${palette.accent}" fill-opacity="0.08"/>
-    <circle cx="142" cy="76" r="28" fill="${palette.accent}" fill-opacity="0.08"/>
+    <rect width="120" height="120" fill="url(#bg)"/>
+    <rect width="120" height="120" fill="url(#glow)"/>
+    <circle cx="20" cy="20" r="26" fill="${palette.accent}" fill-opacity="0.09"/>
+    <circle cx="104" cy="102" r="30" fill="${palette.accent}" fill-opacity="0.09"/>
     ${renderMotifSvg(palette.motif, palette.accent)}
-    <rect x="8" y="62" width="24" height="19" rx="5" fill="#020617" fill-opacity="0.65" stroke="${palette.accent}" stroke-opacity="0.45" stroke-width="1"/>
-    <text x="20" y="75" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10" font-weight="800" fill="#f8fafc">${escapeXml(label)}</text>
+    <rect x="8" y="90" width="24" height="22" rx="5" fill="#020617" fill-opacity="0.68" stroke="${palette.accent}" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="20" y="105" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="800" fill="#f8fafc">${escapeXml(label)}</text>
   </svg>`;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -849,7 +849,7 @@ export function splitAccentedTitle(title: string): { prefix: string | null; high
 // Live Original Image Lookup (Verified Relevance, Cached in sessionStorage)
 // ============================================================================
 
-const LIVE_IMG_CACHE_PREFIX = 'cp_live_img_v5:';
+const LIVE_IMG_CACHE_PREFIX = 'cp_live_img_v6:';
 
 function extractMovieTitleAndYear(optionText: string): { cleanTitle: string; year: string | null } {
   const cleanedPrefix = (optionText || '').trim().replace(/^[A-Z0-9.]{1,5}\s*[-–—]\s*/i, '').trim();
@@ -924,7 +924,7 @@ async function queryItunesMoviePoster(optionText: string): Promise<string | null
       if (isCandidateRelevant(cleanTitle, title, 'movie', item.longDescription || '')) {
         const art: string | undefined = item.artworkUrl100;
         if (art) {
-          return art.replace('100x100bb', '400x400bb');
+          return art.replace('100x100bb', '600x600bb');
         }
       }
     }
@@ -944,7 +944,7 @@ async function queryWikipediaThumbnail(optionText: string, theme: PollContentThe
       : cleanTitle;
   const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
     searchQuery
-  )}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pilicense=any&exintro=1&explaintext=1&exsentences=3&pithumbsize=420&format=json&origin=*`;
+  )}&gsrlimit=4&prop=pageimages|extracts&piprop=thumbnail&pilicense=any&exintro=1&explaintext=1&exsentences=3&pithumbsize=640&format=json&origin=*`;
 
   const res = await fetch(url);
   if (!res.ok) return null;

@@ -1374,7 +1374,7 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(
             res.data['images'].get('jailer'),
-            'https://m.media-amazon.com/images/M/MV5BTestPoster._V1_SX360_.jpg',
+            'https://m.media-amazon.com/images/M/MV5BTestPoster._V1_SX600_.jpg',
         )
 
         # Year-filtered movie poster lookup (e.g. Para sakthi - 1952 vs 2026)
@@ -1407,7 +1407,7 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(year_res.status_code, status.HTTP_200_OK)
         self.assertEqual(
             year_res.data['images'].get('Para sakthi - 1952'),
-            'https://m.media-amazon.com/images/M/Parasakthi1952._V1_SX360_.jpg',
+            'https://m.media-amazon.com/images/M/Parasakthi1952._V1_SX600_.jpg',
         )
 
     def test_resolve_theatre_online_images_endpoint(self):
