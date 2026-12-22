@@ -111,6 +111,69 @@ html.light .cosmic-sidebar {
   box-shadow: 0 20px 50px -18px rgba(15, 23, 42, 0.35);
 }
 
+/* Floating Cosmic Blue/Indigo/Purple Top Bar (matches floating side rail in both themes!) */
+.cosmic-topbar {
+  background: linear-gradient(90deg, rgba(8, 17, 43, 0.96) 0%, rgba(7, 13, 35, 0.96) 52%, rgba(15, 16, 48, 0.96) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.24);
+  box-shadow: 0 18px 42px -16px rgba(2, 6, 23, 0.7), 0 0 0 1px rgba(99, 102, 241, 0.08) inset;
+  backdrop-filter: blur(22px);
+}
+
+html.light .cosmic-topbar {
+  background: linear-gradient(90deg, #0b1636 0%, #09122d 55%, #161442 100%);
+  border: 1px solid rgba(96, 165, 250, 0.26);
+  box-shadow: 0 16px 36px -14px rgba(15, 23, 42, 0.36), 0 1px 0 0 rgba(255, 255, 255, 0.08) inset;
+}
+
+/* Keep floating cosmic topbar controls crisp & dark-glass in BOTH Light and Dark modes */
+html.light .cosmic-topbar .text-white {
+  color: #ffffff !important;
+}
+html.light .cosmic-topbar .text-slate-100 {
+  color: #f1f5f9 !important;
+}
+html.light .cosmic-topbar .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+html.light .cosmic-topbar .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+html.light .cosmic-topbar .text-slate-400 {
+  color: #94a3b8 !important;
+}
+html.light .cosmic-topbar .text-slate-500 {
+  color: #64748b !important;
+}
+html.light .cosmic-topbar .text-sky-300 {
+  color: #7dd3fc !important;
+}
+html.light .cosmic-topbar [class*="bg-slate-900"],
+html.light .cosmic-topbar [class*="bg-slate-950"] {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+}
+html.light .cosmic-topbar [class*="border-blue-400/"] {
+  border-color: rgba(147, 197, 253, 0.22) !important;
+}
+html.light .cosmic-topbar input {
+  color: #f8fafc !important;
+}
+html.light .cosmic-topbar input::placeholder {
+  color: #94a3b8 !important;
+}
+html.light .cosmic-topbar .theme-toggle-btn {
+  background-color: rgba(15, 23, 42, 0.55) !important;
+  border-color: rgba(147, 197, 253, 0.22) !important;
+  color: #e2e8f0 !important;
+  box-shadow: none !important;
+}
+html.light .cosmic-topbar .theme-toggle-btn svg {
+  color: #7dd3fc !important;
+}
+html.light .cosmic-topbar .theme-toggle-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(96, 165, 250, 0.45) !important;
+}
+
 /* =====================================================================
    STRICT ORIGINAL-PALETTE LIGHT MODE ADAPTATION
    Preserves the exact dev cosmic blue / indigo / purple / sky / emerald
@@ -273,7 +336,7 @@ html.light [class*="divide-slate-800"] > :not(:first-child) {
 
 /* Text polarity in Light Mode (skip dark sidebar, hero banners, solid/gradient buttons & dark photo overlays) */
 html.light main .text-white:not([class*="from-blue-"]):not([class*="from-indigo-"]):not([class*="from-purple-"]):not([class*="from-emerald-"]):not([class*="from-rose-"]):not([class*="from-amber-"]):not([class*="bg-blue-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="drop-shadow"]):not(.keep-white):not([class*="from-[#091538]"] *),
-html.light header .text-white:not([class*="from-blue-"]):not([class*="bg-blue-"]):not([class*="bg-gradient-to-r"]):not([class*="bg-gradient-to-tr"]),
+html.light header:not(.cosmic-topbar) .text-white:not([class*="from-blue-"]):not([class*="bg-blue-"]):not([class*="bg-gradient-to-r"]):not([class*="bg-gradient-to-tr"]),
 html.light [role="dialog"] .text-white:not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-emerald-"]):not([class*="from-blue-"]):not([class*="from-indigo-"]),
 html.light [role="status"] .text-white {
   color: #0f172a;
@@ -324,27 +387,27 @@ html.light a[class*="from-indigo-"] {
   color: #ffffff !important;
 }
 
-html.light .text-slate-100:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+html.light .text-slate-100:not(.cosmic-sidebar *):not(.cosmic-topbar *):not([class*="from-[#091538]"] *) {
   color: #0f172a !important;
 }
 
-html.light .text-slate-200:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *) {
+html.light .text-slate-200:not(.cosmic-sidebar *):not(.cosmic-topbar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *) {
   color: #1e293b !important;
 }
 
-html.light .text-slate-300:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *) {
+html.light .text-slate-300:not(.cosmic-sidebar *):not(.cosmic-topbar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *) {
   color: #334155 !important;
 }
 
-html.light [class*="text-slate-300/"]:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+html.light [class*="text-slate-300/"]:not(.cosmic-sidebar *):not(.cosmic-topbar *):not([class*="from-[#091538]"] *) {
   color: #334155 !important;
 }
 
-html.light .text-slate-400:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+html.light .text-slate-400:not(.cosmic-sidebar *):not(.cosmic-topbar *):not([class*="from-[#091538]"] *) {
   color: #475569 !important;
 }
 
-html.light .text-slate-500:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+html.light .text-slate-500:not(.cosmic-sidebar *):not(.cosmic-topbar *):not([class*="from-[#091538]"] *) {
   color: #64748b !important;
 }
 

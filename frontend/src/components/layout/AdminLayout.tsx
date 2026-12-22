@@ -391,68 +391,77 @@ export const AdminLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
-        {/* Top Bar on Desktop */}
-        <header className="hidden md:flex items-center justify-between h-16 px-6 lg:px-8 border-b border-blue-400/15 bg-[#060d24]/80 backdrop-blur-xl sticky top-0 z-30">
-          <div className="flex items-center gap-2 text-xs text-slate-400 px-3 py-1.5 rounded-full bg-slate-900/60 border border-blue-400/15">
-            <span className="font-semibold text-slate-300">SG ONE</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-sky-300 font-semibold">{currentSectionLabel}</span>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => navigate('/admin/polls/create')}
-              className="px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_6px_20px_rgba(37,99,235,0.4)] ring-1 ring-white/20 flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
-            >
-              <PlusCircle className="w-3.5 h-3.5" />
-              <span>Create Poll</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate('/admin/notifications')}
-              title="Notifications"
-              aria-label="Notifications"
-              className="relative p-2.5 rounded-full bg-slate-900/75 border border-blue-400/20 text-slate-300 hover:text-white hover:bg-white/[0.06] hover:border-blue-400/40 transition-all cursor-pointer"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-[10px] font-bold text-white flex items-center justify-center shadow-[0_0_10px_rgba(59,130,246,0.6)]">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-
-            <ThemeToggleButton variant="header" />
-
-            <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-full bg-slate-900/75 border border-blue-400/20">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/25">
-                {adminInitial}
-              </div>
-              <div className="text-left leading-tight pr-1">
-                <p className="text-xs font-semibold text-white">{adminName}</p>
-                <p className="text-[10px] text-slate-400 font-mono truncate max-w-[170px]">
-                  {adminEmail}
-                </p>
+        {/* Matching Floating Cosmic Pill Top Bar on Desktop */}
+        <div className="hidden md:block sticky top-3 z-30 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+          <header className="cosmic-topbar h-16 px-4 lg:px-5 rounded-[24px] flex items-center justify-between gap-3">
+            {/* Left Breadcrumb Pill */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-full bg-slate-950/55 border border-blue-400/20">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] shrink-0" />
+                <span className="font-bold tracking-tight text-white">SG ONE</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-sky-300 font-semibold truncate">{currentSectionLabel}</span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={logout}
-              title="Logout"
-              aria-label="Logout"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium text-slate-300 hover:text-rose-300 hover:bg-rose-500/15 border border-blue-400/20 bg-slate-900/75 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Logout</span>
-            </button>
-          </div>
-        </header>
+            {/* Right Actions Cluster */}
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('/admin/polls/create')}
+                className="px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_6px_20px_rgba(37,99,235,0.48)] ring-1 ring-white/25 flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Create Poll</span>
+              </button>
+
+              <span className="h-6 w-px bg-blue-400/20 mx-0.5" aria-hidden="true" />
+
+              <button
+                type="button"
+                onClick={() => navigate('/admin/notifications')}
+                title="Notifications"
+                aria-label="Notifications"
+                className="relative w-9 h-9 rounded-full bg-slate-950/55 border border-blue-400/20 text-slate-200 hover:text-white hover:bg-white/[0.1] hover:border-blue-400/45 flex items-center justify-center transition-all cursor-pointer"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-[10px] font-bold text-white flex items-center justify-center shadow-[0_0_10px_rgba(59,130,246,0.75)] ring-2 ring-[#09122d]">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              <ThemeToggleButton variant="header" />
+
+              <div className="flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-slate-950/55 border border-blue-400/20">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shadow-[0_0_12px_rgba(99,102,241,0.5)] ring-1 ring-white/25 shrink-0">
+                  {adminInitial}
+                </div>
+                <div className="text-left leading-tight">
+                  <p className="text-xs font-bold text-white whitespace-nowrap">{adminName}</p>
+                  <p className="text-[10px] text-slate-400 font-mono truncate max-w-[155px]">
+                    {adminEmail}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={logout}
+                title="Logout"
+                aria-label="Logout"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-slate-200 hover:text-rose-300 hover:bg-rose-500/18 border border-blue-400/20 hover:border-rose-400/40 bg-slate-950/55 transition-all cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden lg:inline">Logout</span>
+              </button>
+            </div>
+          </header>
+        </div>
 
         {/* Child Views */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-12">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-12">
           <Outlet />
         </main>
       </div>
