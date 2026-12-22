@@ -122,7 +122,11 @@ html.light [class*="bg-[#04091b]"],
 html.light [class*="bg-[#070C18]"],
 html.light [class*="bg-[#090b12]"],
 html.light [class*="bg-[#020617]"] {
-  background-color: #f4f7fc !important;
+  background-color: #f1f5fc !important;
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(56, 189, 248, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 90% 14%, rgba(99, 102, 241, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(168, 85, 247, 0.12) 0%, transparent 42%);
 }
 
 html.light [class*="bg-[#060d24]"],
@@ -426,6 +430,33 @@ html.light .login-light-surface [class*="bg-[#10293E]"] {
 
 html.light .login-light-surface [class*="border-[#24D0EC]/20"] {
   border-color: rgba(14, 165, 233, 0.28) !important;
+}
+
+html.light .login-card-elevated {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow:
+    0 24px 60px -16px rgba(14, 165, 233, 0.24),
+    0 12px 28px -12px rgba(79, 70, 229, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.85) inset !important;
+}
+
+html.light .login-light-surface .rounded-xl[class*="bg-[#09101E]"] {
+  background-color: #ffffff !important;
+  border-color: rgba(148, 163, 184, 0.38) !important;
+  box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.08);
+}
+
+html.light .login-light-surface .rounded-xl[class*="bg-[#09101E]"]:focus-within {
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 0 0 3px rgba(36, 208, 236, 0.2) !important;
+}
+
+/* Light mode richer card border/elevation across dashboards */
+html.light main .rounded-2xl[class*="bg-[#0a132e]"],
+html.light main .rounded-2xl[class*="from-[#0c1636]"] {
+  border-color: rgba(59, 130, 246, 0.2) !important;
+  box-shadow: 0 12px 32px -14px rgba(30, 58, 138, 0.16), 0 1px 0 0 rgba(255, 255, 255, 0.9) inset !important;
 }
 
 /* Light mode Tooltip / dark-rail pill stays crisp dark navy with white text */

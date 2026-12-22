@@ -157,6 +157,19 @@ export const LoginPage: React.FC = () => {
             </p>
           </div>
 
+          {/* Subtle Light-Mode Feature Chips (strictly blue/cyan/indigo palette, hidden in Dark Mode) */}
+          <div className="flex dark:hidden flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
+            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/80 text-cyan-800 border border-cyan-200/90 shadow-[0_6px_16px_-8px_rgba(14,165,233,0.28)] backdrop-blur-sm">
+              Instant Ballots
+            </span>
+            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/80 text-blue-800 border border-blue-200/90 shadow-[0_6px_16px_-8px_rgba(37,99,235,0.25)] backdrop-blur-sm">
+              Live Analytics
+            </span>
+            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/80 text-indigo-800 border border-indigo-200/90 shadow-[0_6px_16px_-8px_rgba(79,70,229,0.25)] backdrop-blur-sm">
+              Secure Access
+            </span>
+          </div>
+
           <p className="text-xs text-slate-500 pt-2">
             &copy; {CURRENT_YEAR} SG ONE System. Internal Enterprise Deployment.
           </p>
@@ -164,7 +177,9 @@ export const LoginPage: React.FC = () => {
 
         {/* Right Employee Portal Login Card */}
         <section className="lg:col-span-6 xl:col-span-5 flex justify-center lg:justify-end">
-          <div className="w-full max-w-[400px] rounded-2xl bg-[#0D1629]/95 border border-[#24D0EC]/20 shadow-[0_0_65px_rgba(36,208,236,0.14),0_24px_60px_rgba(0,0,0,0.65)] p-7 sm:p-8 backdrop-blur-xl">
+          <div className="login-card-elevated w-full max-w-[400px] rounded-2xl bg-[#0D1629]/95 border border-[#24D0EC]/20 shadow-[0_0_65px_rgba(36,208,236,0.14),0_24px_60px_rgba(0,0,0,0.65)] p-7 sm:p-8 backdrop-blur-xl relative overflow-hidden">
+            {/* Subtle top accent bar visible in Light Mode */}
+            <div className="block dark:hidden pointer-events-none absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#24D0EC] via-blue-500 to-indigo-500" />
             {/* Employee Portal Pill */}
             <div className="mb-4">
               <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#10293E] text-[#24D0EC] border border-[#1E4E68]">
