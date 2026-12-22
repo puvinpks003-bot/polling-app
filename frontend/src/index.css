@@ -304,11 +304,47 @@ html.light [class*="from-emerald-600"] {
   color: #ffffff !important;
 }
 
-/* Keep cosmic pill sidebar text bright in Light Mode */
+/* Keep cosmic pill sidebar text, icons & badges bright & crisp in Light Mode */
+html.light .cosmic-sidebar {
+  color: #e2e8f0;
+}
 html.light .cosmic-sidebar .text-white,
-html.light .cosmic-sidebar span,
-html.light .cosmic-sidebar p {
-  color: inherit;
+html.light .cosmic-sidebar a[aria-current="page"],
+html.light .cosmic-sidebar a[aria-current="page"] span,
+html.light .cosmic-sidebar a[aria-current="page"] svg {
+  color: #ffffff !important;
+}
+html.light .cosmic-sidebar .text-slate-100 {
+  color: #f1f5f9 !important;
+}
+html.light .cosmic-sidebar .text-slate-200 {
+  color: #e2e8f0 !important;
+}
+html.light .cosmic-sidebar .text-slate-300,
+html.light .cosmic-sidebar [class*="text-slate-300/"] {
+  color: #cbd5e1 !important;
+}
+html.light .cosmic-sidebar .text-slate-400 {
+  color: #94a3b8 !important;
+}
+html.light .cosmic-sidebar .text-sky-300 {
+  color: #7dd3fc !important;
+}
+html.light .cosmic-sidebar .text-emerald-300 {
+  color: #6ee7b7 !important;
+}
+html.light .cosmic-sidebar .text-rose-200 {
+  color: #fecdd3 !important;
+}
+html.light .cosmic-sidebar .hover\:text-white:hover,
+html.light .cosmic-sidebar .group:hover .group-hover\:text-white {
+  color: #ffffff !important;
+}
+html.light .cosmic-sidebar .hover\:text-rose-300:hover {
+  color: #fda4af !important;
+}
+html.light .cosmic-sidebar .group:hover .group-hover\:text-sky-300 {
+  color: #7dd3fc !important;
 }
 
 /* Keep poll-card image blend edge matching light white card */
