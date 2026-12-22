@@ -4,128 +4,49 @@
 
 @layer base {
   :root {
-    /* Botanical Mint & Warm Sand Light Mode (from Dashboard V22 video) */
-    --background: 150 18% 95%;
-    --foreground: 165 55% 9%;
+    --background: 222 47% 98%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 165 55% 9%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 165 55% 9%;
-    --primary: 160 66% 36%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 158 32% 91%;
-    --secondary-foreground: 164 52% 11%;
-    --muted: 150 16% 91%;
-    --muted-foreground: 162 15% 36%;
-    --accent: 156 88% 86%;
-    --accent-foreground: 165 58% 10%;
-    --destructive: 0 74% 52%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 160 22% 84%;
-    --input: 160 20% 82%;
-    --ring: 160 66% 36%;
-    --radius: 0.75rem;
-
-    /* Semantic Surface Tokens */
-    --canvas-bg: #eef4f1;
-    --canvas-glow-mint: rgba(164, 237, 208, 0.55);
-    --canvas-glow-warm: rgba(247, 219, 193, 0.48);
-    --canvas-glow-sky: rgba(203, 231, 243, 0.38);
-
-    --card-bg: rgba(255, 255, 255, 0.88);
-    --card-border: rgba(11, 36, 30, 0.08);
-    --card-shadow: 0 12px 32px -12px rgba(10, 38, 32, 0.09);
-
-    --sidebar-from: #0f3027;
-    --sidebar-mid: #0a251f;
-    --sidebar-to: #071915;
-    --sidebar-border: rgba(184, 254, 230, 0.14);
-    --sidebar-active-bg: #b8fee6;
-    --sidebar-active-fg: #07201a;
-    --sidebar-active-glow: 0 0 24px rgba(158, 245, 216, 0.5);
-
-    --hero-from: #0d2f27;
-    --hero-via: #133c31;
-    --hero-to: #0a241e;
-
-    --peach-bg: #f4be96;
-    --peach-hover: #f7cba9;
-    --peach-fg: #0c261f;
-
-    --mint-soft: #d7f8eb;
-    --mint-solid: #28a97d;
-    --peach-soft: #fbe0d2;
-    --sky-soft: #d3eaf6;
-    --ink-primary: #0b241e;
-    --ink-secondary: #49625a;
-    --ink-muted: #6c837b;
-    --scrollbar-thumb: rgba(14, 48, 39, 0.22);
-    --scrollbar-thumb-hover: rgba(14, 48, 39, 0.4);
+    --popover-foreground: 222 47% 11%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 215 28% 17%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 215 20% 95%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 221 83% 53%;
+    --radius: 0.5rem;
   }
 
   .dark {
-    /* Deep Forest Obsidian & Glowing Mint Night Mode (from Loading Splash) */
-    --background: 164 52% 4%;
-    --foreground: 156 42% 94%;
-    --card: 165 44% 8%;
-    --card-foreground: 156 42% 94%;
-    --popover: 165 44% 8%;
-    --popover-foreground: 156 42% 94%;
-    --primary: 156 76% 68%;
-    --primary-foreground: 164 60% 6%;
-    --secondary: 164 34% 14%;
-    --secondary-foreground: 156 42% 94%;
-    --muted: 164 30% 13%;
-    --muted-foreground: 158 18% 64%;
-    --accent: 158 55% 18%;
-    --accent-foreground: 156 90% 88%;
-    --destructive: 0 68% 48%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 160 32% 18%;
-    --input: 160 30% 18%;
-    --ring: 156 76% 68%;
-
-    /* Semantic Surface Tokens */
-    --canvas-bg: #05110e;
-    --canvas-glow-mint: rgba(20, 82, 63, 0.45);
-    --canvas-glow-warm: rgba(120, 79, 46, 0.14);
-    --canvas-glow-sky: rgba(16, 72, 82, 0.24);
-
-    --card-bg: rgba(11, 30, 25, 0.86);
-    --card-border: rgba(184, 254, 230, 0.12);
-    --card-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.65);
-
-    --sidebar-from: #0a241e;
-    --sidebar-mid: #071c17;
-    --sidebar-to: #04100d;
-    --sidebar-border: rgba(184, 254, 230, 0.15);
-    --sidebar-active-bg: #b8fee6;
-    --sidebar-active-fg: #061c16;
-    --sidebar-active-glow: 0 0 26px rgba(184, 254, 230, 0.48);
-
-    --hero-from: #0b2922;
-    --hero-via: #113a2f;
-    --hero-to: #071a15;
-
-    --peach-bg: #f4be96;
-    --peach-hover: #f8cca9;
-    --peach-fg: #081e18;
-
-    --mint-soft: rgba(158, 245, 216, 0.14);
-    --mint-solid: #6ee7b7;
-    --peach-soft: rgba(244, 190, 150, 0.16);
-    --sky-soft: rgba(125, 211, 252, 0.14);
-    --ink-primary: #ecf7f2;
-    --ink-secondary: #98b8ad;
-    --ink-muted: #6c8e82;
-    --scrollbar-thumb: rgba(158, 245, 216, 0.22);
-    --scrollbar-thumb-hover: rgba(158, 245, 216, 0.4);
+    --background: 224 71% 4%;
+    --foreground: 213 31% 91%;
+    --card: 224 71% 7%;
+    --card-foreground: 213 31% 91%;
+    --popover: 224 71% 7%;
+    --popover-foreground: 213 31% 91%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217 33% 18%;
+    --input: 217 33% 18%;
+    --ring: 224 76% 48%;
   }
-}
-
-html {
-  background-color: var(--canvas-bg);
-  color: var(--ink-primary);
 }
 
 body {
@@ -133,52 +54,25 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: var(--canvas-bg);
-  color: var(--ink-primary);
+  background-color: #0b1329;
+  color: #f8fafc;
   min-height: 100vh;
-  transition: background-color 0.28s ease, color 0.22s ease;
+  transition: background-color 0.25s ease, color 0.2s ease;
 }
 
-/* Signature Botanical Soft Ambient Canvas (Light + Night) */
-.theme-canvas {
-  background-color: var(--canvas-bg);
-  background-image:
-    radial-gradient(circle at 12% 8%, var(--canvas-glow-mint) 0%, transparent 42%),
-    radial-gradient(circle at 92% 90%, var(--canvas-glow-warm) 0%, transparent 44%),
-    radial-gradient(circle at 82% 14%, var(--canvas-glow-sky) 0%, transparent 38%);
-  background-attachment: fixed;
+html.light body {
+  background-color: #f4f7fc;
+  color: #0f172a;
 }
 
-/* Signature Floating Dark Forest Side Rail */
-.forest-sidebar {
-  background: linear-gradient(180deg, var(--sidebar-from) 0%, var(--sidebar-mid) 52%, var(--sidebar-to) 100%);
-  border: 1px solid var(--sidebar-border);
-  box-shadow: 0 24px 60px -18px rgba(4, 22, 18, 0.55);
-}
-
-.dark .forest-sidebar {
-  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(184, 254, 230, 0.06);
-}
-
-/* Signature Forest Hero Banner (pops in both Light & Night modes) */
-.forest-hero {
-  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-via) 55%, var(--hero-to) 100%);
-  border: 1px solid rgba(184, 254, 230, 0.16);
-  box-shadow: 0 20px 50px -18px rgba(7, 30, 24, 0.42);
-}
-
-/* Frosted Botanical Card Surface */
-.botanical-card {
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  box-shadow: var(--card-shadow);
-  backdrop-filter: blur(18px);
-}
-
-/* Theme-aware Scrollbars */
+/* Sleek Theme-Aware Scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-color: rgba(71, 85, 105, 0.55) transparent;
+}
+
+html.light * {
+  scrollbar-color: rgba(148, 163, 184, 0.65) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -191,12 +85,373 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
+  background-color: rgba(71, 85, 105, 0.55);
   border-radius: 9999px;
 }
 
+html.light *::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.65);
+}
+
 *::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
+  background-color: rgba(100, 116, 139, 0.8);
+}
+
+/* Floating Cosmic Blue/Indigo/Purple Side Rail (matches new pill design with original dev colors!) */
+.cosmic-sidebar {
+  background: linear-gradient(180deg, rgba(8, 17, 43, 0.96) 0%, rgba(7, 13, 35, 0.96) 52%, rgba(11, 13, 40, 0.96) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.22);
+  box-shadow: 0 24px 60px -18px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(99, 102, 241, 0.08);
+  backdrop-filter: blur(20px);
+}
+
+html.light .cosmic-sidebar {
+  background: linear-gradient(180deg, #0b1636 0%, #09122d 52%, #131138 100%);
+  border: 1px solid rgba(96, 165, 250, 0.25);
+  box-shadow: 0 20px 50px -18px rgba(15, 23, 42, 0.35);
+}
+
+/* =====================================================================
+   STRICT ORIGINAL-PALETTE LIGHT MODE ADAPTATION
+   Preserves the exact dev cosmic blue / indigo / purple / sky / emerald
+   accents while flipping dark navy surfaces to crisp light slate/white.
+   Dark Mode remains 100% identical to original dev commit (f0f0fae).
+   ===================================================================== */
+
+html.light [class*="bg-[#04091b]"],
+html.light [class*="bg-[#070C18]"],
+html.light [class*="bg-[#090b12]"],
+html.light [class*="bg-[#020617]"] {
+  background-color: #f4f7fc !important;
+}
+
+html.light [class*="bg-[#060d24]"],
+html.light [class*="bg-[#070e25]"] {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+}
+
+html.light [class*="bg-[#0a132e]"],
+html.light [class*="bg-[#0c1636]"],
+html.light [class*="bg-[#0D1629]"],
+html.light [class*="bg-[#09122b]"],
+html.light [class*="bg-[#09122d]"] {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  box-shadow: 0 10px 30px -14px rgba(30, 58, 138, 0.14);
+}
+
+html.light [class*="bg-[#081026]"],
+html.light [class*="bg-[#08112b]"],
+html.light [class*="bg-[#060b1d]"],
+html.light [class*="bg-[#070f24]"],
+html.light [class*="bg-[#09101E]"] {
+  background-color: #f1f5fb !important;
+}
+
+html.light [class*="bg-[#0e1a3a]"],
+html.light [class*="bg-[#0b1533]"],
+html.light [class*="bg-[#0d183b]"],
+html.light [class*="bg-[#10293E]"] {
+  background-color: #eef3fc !important;
+}
+
+html.light [class*="bg-slate-950"]:where(:not([class*="bg-slate-950/90"]):not(.keep-dark-surface):not(.keep-dark-surface *)) {
+  background-color: #f1f5fb !important;
+}
+
+html.light [class*="bg-slate-900"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *)) {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+html.light [class*="bg-slate-800"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *)) {
+  background-color: #e8eef8 !important;
+}
+
+/* Light card gradients (keep dark blue/indigo hero banners vibrant!) */
+html.light [class*="from-[#0c1636]"][class*="to-[#15113a]"],
+html.light [class*="from-[#0c1636]"][class*="to-[#17123b]"],
+html.light [class*="from-[#0b1536]"][class*="to-[#060b1d]"],
+html.light [class*="from-[#0d183b]"][class*="to-[#050a18]"],
+html.light [class*="from-[#0d183b]"][class*="to-[#070f24]"],
+html.light [class*="from-[#0b1533]"][class*="to-[#09122d]"],
+html.light [class*="from-[#0d183b]"][class*="to-[#09122d]"] {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f8faff 55%, #f3f2fc 100%) !important;
+}
+
+/* Keep cosmic blue/indigo/purple hero banners crisp dark with translucent dark pills & white text in BOTH modes */
+html.light [class*="from-[#091538]"][class*="to-[#1a1246]"],
+html.light [class*="from-[#091538]"][class*="to-[#1a1246]"] .text-white,
+html.light [class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="text-slate-"] {
+  color: #f8fafc !important;
+}
+
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="bg-slate-950"],
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] button[class*="bg-slate-950"],
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] a[class*="bg-slate-950"],
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] span[class*="bg-slate-950"] {
+  background-color: rgba(6, 13, 36, 0.62) !important;
+  border-color: rgba(96, 165, 250, 0.28) !important;
+  box-shadow: none !important;
+}
+
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="bg-slate-950"]:hover,
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] button[class*="bg-slate-950"]:hover,
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] a[class*="bg-slate-950"]:hover {
+  background-color: rgba(15, 23, 42, 0.82) !important;
+}
+
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="bg-slate-950"] .text-white,
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="bg-slate-950"] span,
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="bg-slate-950"] p {
+  color: #f8fafc !important;
+}
+
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="border-blue-400"],
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="border-purple-400"] {
+  border-color: rgba(147, 197, 253, 0.3) !important;
+}
+
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="text-sky-300"],
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="text-sky-400"] {
+  color: #7dd3fc !important;
+}
+
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="text-purple-300"],
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="text-purple-400"] {
+  color: #d8b4fe !important;
+}
+
+html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] [class*="text-slate-400"] {
+  color: #cbd5e1 !important;
+}
+
+/* Keep option photo overlay labels crisp white in Light Mode */
+html.light .drop-shadow,
+html.light [class*="drop-shadow"] {
+  color: #ffffff !important;
+}
+
+/* Keep active tab & view toggle white text crisp in Light Mode */
+html.light [class*="from-blue-600"],
+html.light [class*="from-indigo-600"],
+html.light [class*="from-emerald-600"] {
+  color: #ffffff !important;
+}
+
+/* Keep cosmic pill sidebar text bright in Light Mode */
+html.light .cosmic-sidebar .text-white,
+html.light .cosmic-sidebar span,
+html.light .cosmic-sidebar p {
+  color: inherit;
+}
+
+/* Keep poll-card image blend edge matching light white card */
+html.light [class*="from-[#0b1431]"] {
+  --tw-gradient-from: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Keep option thumbnail overlay dark gradient legible over photos */
+html.light .bg-gradient-to-t[class*="from-slate-950"] {
+  background-image: linear-gradient(to top, rgba(2, 6, 23, 0.88), rgba(2, 6, 23, 0.35), transparent) !important;
+  background-color: transparent !important;
+}
+
+/* Clean slate/blue borders in light mode */
+html.light [class*="border-blue-400/"]:not(.cosmic-sidebar):not(.cosmic-sidebar *):not([class*="from-[#091538]"] *),
+html.light [class*="border-slate-800"]:not(.cosmic-sidebar):not(.cosmic-sidebar *):not([class*="from-[#091538]"] *),
+html.light [class*="border-slate-700"]:not(.cosmic-sidebar):not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+  border-color: rgba(59, 130, 246, 0.18) !important;
+}
+
+html.light [class*="divide-blue-400/"] > :not(:first-child),
+html.light [class*="divide-slate-800"] > :not(:first-child) {
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+/* Text polarity in Light Mode (skip dark sidebar, hero banners, solid/gradient buttons & dark photo overlays) */
+html.light main .text-white:not([class*="from-blue-"]):not([class*="from-indigo-"]):not([class*="from-purple-"]):not([class*="from-emerald-"]):not([class*="from-rose-"]):not([class*="from-amber-"]):not([class*="bg-blue-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="drop-shadow"]):not(.keep-white):not([class*="from-[#091538]"] *),
+html.light header .text-white:not([class*="from-blue-"]):not([class*="bg-blue-"]):not([class*="bg-gradient-to-r"]):not([class*="bg-gradient-to-tr"]),
+html.light [role="dialog"] .text-white:not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-emerald-"]):not([class*="from-blue-"]):not([class*="from-indigo-"]),
+html.light [role="status"] .text-white {
+  color: #0f172a;
+}
+
+/* Login page left-column + card text polarity in Light Mode */
+html.light .login-light-surface h1,
+html.light .login-light-surface h2,
+html.light .login-light-surface h3 {
+  color: #0f172a;
+}
+
+html.light .login-light-surface .text-slate-300,
+html.light .login-light-surface [class*="text-slate-300"] {
+  color: #334155 !important;
+}
+
+html.light .login-light-surface .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .login-light-surface input {
+  color: #0f172a !important;
+}
+
+html.light .login-light-surface input::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Restore white text specifically inside hero banners and solid/gradient buttons */
+html.light [class*="from-[#091538]"][class*="to-[#1a1246]"] .text-white,
+html.light [class*="from-blue-600"] .text-white,
+html.light [class*="from-indigo-600"] .text-white,
+html.light [class*="from-emerald-600"] .text-white,
+html.light [class*="from-rose-600"] .text-white,
+html.light [class*="bg-gradient-to-tr"].text-white,
+html.light [class*="bg-gradient-to-r"].text-white,
+html.light button[class*="from-blue-"],
+html.light button[class*="from-indigo-"],
+html.light button[class*="from-emerald-"],
+html.light button[class*="from-rose-"],
+html.light button[class*="bg-blue-600"],
+html.light button[class*="bg-rose-600"],
+html.light button[class*="bg-amber-600"],
+html.light button[class*="bg-emerald-600"],
+html.light a[class*="from-blue-"],
+html.light a[class*="from-indigo-"] {
+  color: #ffffff !important;
+}
+
+html.light .text-slate-100:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-200:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *) {
+  color: #1e293b !important;
+}
+
+html.light .text-slate-300:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *) {
+  color: #334155 !important;
+}
+
+html.light [class*="text-slate-300/"]:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+  color: #475569 !important;
+}
+
+html.light .text-slate-500:not(.cosmic-sidebar *):not([class*="from-[#091538]"] *) {
+  color: #64748b !important;
+}
+
+/* Deepen accent text slightly in Light Mode for WCAG AA readability using same blue/indigo/purple/emerald/amber hues */
+html.light main .text-sky-300:not([class*="from-[#091538]"] *),
+html.light header .text-sky-300 {
+  color: #0369a1 !important;
+}
+
+html.light main .text-sky-400:not([class*="from-[#091538]"] *),
+html.light main .text-blue-300:not([class*="from-[#091538]"] *) {
+  color: #1d4ed8 !important;
+}
+
+html.light main .text-emerald-300:not([class*="from-[#091538]"] *),
+html.light main .text-emerald-400:not([class*="from-[#091538]"] *) {
+  color: #047857 !important;
+}
+
+html.light main .text-purple-300:not([class*="from-[#091538]"] *),
+html.light main .text-purple-400:not([class*="from-[#091538]"] *) {
+  color: #6d28d9 !important;
+}
+
+html.light main .text-indigo-300:not([class*="from-[#091538]"] *) {
+  color: #4338ca !important;
+}
+
+html.light main .text-amber-300:not([class*="from-[#091538]"] *),
+html.light main .text-amber-400:not([class*="from-[#091538]"] *) {
+  color: #b45309 !important;
+}
+
+html.light main .text-rose-300:not([class*="from-[#091538]"] *),
+html.light main .text-rose-400:not([class*="from-[#091538]"] *) {
+  color: #be123c !important;
+}
+
+/* Light mode inputs, selects & textareas */
+html.light input:not([type="checkbox"]):not([type="radio"]):not(.keep-dark-input),
+html.light select,
+html.light textarea {
+  color: #0f172a;
+  color-scheme: light;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #64748b;
+}
+
+html.light [class*="\[color-scheme\:dark\]"] {
+  color-scheme: light !important;
+}
+
+/* Light mode Modal backdrop */
+html.light .fixed[class*="bg-[#020617]/85"],
+html.light .fixed[class*="bg-slate-950/90"],
+html.light .fixed[class*="bg-slate-950/75"] {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+
+/* Light mode PollLoadingScreen track & bars (same indigo palette!) */
+html.light [role="status"] [class*="bg-[#1a1f31]"],
+html.light [role="status"] [class*="bg-[#1c2135]"] {
+  background-color: #e2e8f0 !important;
+}
+
+html.light [role="status"] [class*="bg-[#48506e]"] {
+  background-color: #94a3b8 !important;
+}
+
+html.light [role="status"] [class*="bg-[#090b12]"] {
+  background-color: #f4f7fc !important;
+}
+
+/* Keep login badge pill crisp in Light Mode using same cyan/blue palette */
+html.light .login-light-surface [class*="bg-[#10293E]"] {
+  background-color: rgba(36, 208, 236, 0.14) !important;
+  color: #0e7490 !important;
+  border-color: rgba(14, 116, 144, 0.28) !important;
+}
+
+html.light .login-light-surface [class*="border-[#24D0EC]/20"] {
+  border-color: rgba(14, 165, 233, 0.28) !important;
+}
+
+/* Light mode Tooltip / dark-rail pill stays crisp dark navy with white text */
+html.light .cosmic-sidebar [class*="bg-[#08112b]"] {
+  background-color: #08112b !important;
+  color: #f1f5f9 !important;
+}
+
+/* Keep Donut center hub matching white card in Light Mode */
+html.light [class*="bg-[#060b1d]/95"] {
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.1) !important;
+}
+
+/* Light mode active pie slice stroke */
+html.light .recharts-pie-sector path {
+  stroke: #ffffff !important;
+}
+
+/* Light mode Recharts axis ticks & tooltip legibility */
+html.light .recharts-cartesian-axis-tick-value tspan {
+  fill: #334155 !important;
+}
+
+html.light .recharts-cartesian-grid line {
+  stroke: rgba(59, 130, 246, 0.14) !important;
 }
 
 /* Animated Progress Bar Grow & Shimmer */
@@ -231,57 +486,104 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.38),
+    rgba(255, 255, 255, 0.35),
     transparent
   );
   animation: progressSheen 2.4s ease-in-out infinite;
 }
 
-/* Video-Inspired Kinetic Splash Logo Animations */
-@keyframes splashBarDraw {
+/* Futuristic 3D Login Animations */
+@keyframes float3d {
   0%, 100% {
-    transform: translateY(0px) scaleY(1);
-    opacity: 0.92;
+    transform: translateY(0px) rotateX(6deg) rotateY(-12deg);
   }
-  45% {
-    transform: translateY(-4px) scaleY(1.08);
-    opacity: 1;
+  50% {
+    transform: translateY(-10px) rotateX(10deg) rotateY(-6deg);
   }
 }
 
-@keyframes splashDotPulse {
-  0%, 100% {
-    transform: scale(0.92);
-    opacity: 0.85;
-    box-shadow: 0 0 12px rgba(184, 254, 230, 0.35);
+@keyframes orbitSpin {
+  from {
+    transform: rotateZ(0deg);
   }
-  50% {
-    transform: scale(1.22);
-    opacity: 1;
-    box-shadow: 0 0 26px rgba(184, 254, 230, 0.82);
+  to {
+    transform: rotateZ(360deg);
   }
 }
 
-@keyframes splashHaloBreath {
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotateZ(360deg);
+  }
+  to {
+    transform: rotateZ(0deg);
+  }
+}
+
+@keyframes particleTwinkle {
   0%, 100% {
-    transform: scale(0.95);
-    opacity: 0.55;
+    opacity: 0.25;
+    transform: scale(0.9);
   }
   50% {
-    transform: scale(1.08);
     opacity: 0.9;
+    transform: scale(1.25);
   }
 }
 
-@keyframes irisRevealOut {
-  0% {
-    clip-path: circle(150% at 6% 8%);
-    opacity: 1;
+.animate-float-3d {
+  animation: float3d 5.5s ease-in-out infinite;
+}
+
+.animate-orbit-slow {
+  animation: orbitSpin 14s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbitSpinReverse 18s linear infinite;
+}
+
+.animate-particle {
+  animation: particleTwinkle 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-3d,
+  .animate-orbit-slow,
+  .animate-orbit-reverse,
+  .animate-particle,
+  .animate-poll-bar-1,
+  .animate-poll-bar-2,
+  .animate-poll-bar-3,
+  .animate-poll-bar-4,
+  .animate-poll-progress {
+    animation: none;
   }
-  100% {
-    clip-path: circle(0% at 6% 8%);
-    opacity: 0.95;
-  }
+}
+
+/* Poll Loading Screen Animations */
+@keyframes pollBarPulse1 {
+  0% { width: 26%; }
+  50% { width: 78%; }
+  100% { width: 42%; }
+}
+
+@keyframes pollBarPulse2 {
+  0% { width: 12%; }
+  50% { width: 48%; }
+  100% { width: 22%; }
+}
+
+@keyframes pollBarPulse3 {
+  0% { width: 10%; }
+  50% { width: 36%; }
+  100% { width: 16%; }
+}
+
+@keyframes pollBarPulse4 {
+  0% { width: 12%; }
+  50% { width: 56%; }
+  100% { width: 26%; }
 }
 
 @keyframes pollProgressSweep {
@@ -297,54 +599,6 @@ body {
     transform: translateX(260%);
     width: 35%;
   }
-}
-
-@keyframes pollBarPulse1 {
-  0% { width: 26%; }
-  50% { width: 78%; }
-  100% { width: 42%; }
-}
-
-@keyframes pollBarPulse2 {
-  0% { width: 14%; }
-  50% { width: 52%; }
-  100% { width: 26%; }
-}
-
-@keyframes pollBarPulse3 {
-  0% { width: 10%; }
-  50% { width: 38%; }
-  100% { width: 18%; }
-}
-
-@keyframes pollBarPulse4 {
-  0% { width: 16%; }
-  50% { width: 60%; }
-  100% { width: 28%; }
-}
-
-.animate-splash-bar-1 {
-  animation: splashBarDraw 1.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
-}
-
-.animate-splash-bar-2 {
-  animation: splashBarDraw 1.8s cubic-bezier(0.37, 0, 0.63, 1) 0.16s infinite;
-}
-
-.animate-splash-bar-3 {
-  animation: splashBarDraw 1.8s cubic-bezier(0.37, 0, 0.63, 1) 0.32s infinite;
-}
-
-.animate-splash-dot {
-  animation: splashDotPulse 1.8s ease-in-out infinite;
-}
-
-.animate-splash-halo {
-  animation: splashHaloBreath 3.2s ease-in-out infinite;
-}
-
-.animate-iris-out {
-  animation: irisRevealOut 0.65s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
 .animate-poll-bar-1 {
@@ -365,48 +619,4 @@ body {
 
 .animate-poll-progress {
   animation: pollProgressSweep 1.6s ease-in-out infinite;
-}
-
-/* Futuristic 3D Login Animations (retained for compatibility) */
-@keyframes float3d {
-  0%, 100% {
-    transform: translateY(0px) rotateX(6deg) rotateY(-12deg);
-  }
-  50% {
-    transform: translateY(-10px) rotateX(10deg) rotateY(-6deg);
-  }
-}
-
-.animate-float-3d {
-  animation: float3d 5.5s ease-in-out infinite;
-}
-
-/* Light-mode safety polish for native datetime/select controls */
-html:not(.dark) input[type="datetime-local"],
-html:not(.dark) input[type="date"],
-html:not(.dark) select {
-  color-scheme: light;
-}
-
-html.dark input[type="datetime-local"],
-html.dark input[type="date"],
-html.dark select {
-  color-scheme: dark;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-float-3d,
-  .animate-splash-bar-1,
-  .animate-splash-bar-2,
-  .animate-splash-bar-3,
-  .animate-splash-dot,
-  .animate-splash-halo,
-  .animate-iris-out,
-  .animate-poll-bar-1,
-  .animate-poll-bar-2,
-  .animate-poll-bar-3,
-  .animate-poll-bar-4,
-  .animate-poll-progress {
-    animation: none;
-  }
 }

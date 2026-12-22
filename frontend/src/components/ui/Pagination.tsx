@@ -20,12 +20,13 @@ export const Pagination: React.FC<PaginationProps> = ({
   itemLabel = 'records',
 }) => {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-
+  
   if (totalItems <= 0) return null;
 
   const startItem = (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(totalItems, currentPage * pageSize);
 
+  // Generate page numbers with ellipsis for large page sets
   const getPageNumbers = () => {
     const pages: (number | string)[] = [];
     if (totalPages <= 7) {
@@ -47,37 +48,44 @@ export const Pagination: React.FC<PaginationProps> = ({
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-1 border-t border-[#0b241e]/10 dark:border-[#b8fee6]/12 text-xs text-[#546d64] dark:text-[#8eb0a5] select-none',
+        "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3.5 pb-1 border-t border-blue-400/15 text-xs text-slate-400 select-none",
         className
       )}
     >
+      {/* Left side: Range stats */}
       <div className="flex items-center gap-1.5 font-mono">
         <span>Showing</span>
-        <strong className="text-[#0b241e] dark:text-white font-semibold">{startItem}</strong>
+        <strong className="text-white font-semibold">{startItem}</strong>
         <span>to</span>
-        <strong className="text-[#0b241e] dark:text-white font-semibold">{endItem}</strong>
+        <strong className="text-white font-semibold">{endItem}</strong>
         <span>of</span>
-        <strong className="text-[#0b241e] dark:text-white font-semibold">{totalItems}</strong>
+        <strong className="text-white font-semibold">{totalItems}</strong>
         <span className="capitalize">{itemLabel}</span>
-        <span className="text-[10px] text-[#748d84] dark:text-[#6c8e82] ml-1 font-sans">({pageSize} / page)</span>
+        <span className="text-[10px] text-slate-500 ml-1 font-sans">({pageSize} / page)</span>
       </div>
 
+      {/* Right side: Page navigation */}
       <div className="flex flex-wrap items-center justify-center gap-1 self-center sm:self-auto">
+        {/* Previous Button */}
         <button
           type="button"
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage === 1}
-          className="p-1.5 rounded-xl border border-[#0b241e]/12 dark:border-[#b8fee6]/15 bg-white/80 dark:bg-[#0c241d] text-[#3a544b] dark:text-[#a8c7bc] hover:text-[#0b241e] dark:hover:text-white hover:bg-white dark:hover:bg-[#14352b] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className="p-1.5 rounded-xl border border-blue-400/20 bg-slate-900/75 text-slate-300 hover:text-white hover:bg-white/[0.06] hover:border-blue-400/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           title="Previous page"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
 
+        {/* Page Buttons */}
         <div className="flex items-center gap-1">
           {getPageNumbers().map((page, idx) => {
             if (page === '...') {
               return (
-                <span key={`ellipsis-${idx}`} className="px-2 py-1 text-[#789088] font-mono text-xs cursor-default">
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="px-2 py-1 text-slate-500 font-mono text-xs cursor-default"
+                >
                   …
                 </span>
               );
@@ -92,10 +100,10 @@ export const Pagination: React.FC<PaginationProps> = ({
                 type="button"
                 onClick={() => onPageChange(pageNum)}
                 className={cn(
-                  'min-w-7 h-7 px-2 rounded-xl text-xs font-mono font-medium transition-all cursor-pointer flex items-center justify-center',
+                  "min-w-7 h-7 px-2 rounded-xl text-xs font-mono font-medium transition-all cursor-pointer flex items-center justify-center",
                   isActive
-                    ? 'bg-[#0e3229] text-[#b8fee6] dark:bg-[#b8fee6] dark:text-[#07201a] font-bold shadow-sm'
-                    : 'bg-white/75 dark:bg-[#0b221c] border border-[#0b241e]/10 dark:border-[#b8fee6]/14 text-[#49625a] dark:text-[#8eb0a5] hover:text-[#0b241e] dark:hover:text-white'
+                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-[0_4px_14px_rgba(37,99,235,0.4)] ring-1 ring-white/20"
+                    : "bg-slate-900/70 border border-blue-400/20 text-slate-400 hover:text-white hover:bg-white/[0.06]"
                 )}
               >
                 {pageNum}
@@ -104,11 +112,12 @@ export const Pagination: React.FC<PaginationProps> = ({
           })}
         </div>
 
+        {/* Next Button */}
         <button
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
           disabled={currentPage === totalPages}
-          className="p-1.5 rounded-xl border border-[#0b241e]/12 dark:border-[#b8fee6]/15 bg-white/80 dark:bg-[#0c241d] text-[#3a544b] dark:text-[#a8c7bc] hover:text-[#0b241e] dark:hover:text-white hover:bg-white dark:hover:bg-[#14352b] disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className="p-1.5 rounded-xl border border-blue-400/20 bg-slate-900/75 text-slate-300 hover:text-white hover:bg-white/[0.06] hover:border-blue-400/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           title="Next page"
         >
           <ChevronRight className="w-4 h-4" />

@@ -125,9 +125,9 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
         </div>
       )}
 
-      <div className={isGrid ? 'p-4 rounded-2xl bg-[#eef5f2] dark:bg-[#071a15]/75 border border-[#0b241e]/10 dark:border-[#b8fee6]/14 space-y-4' : 'space-y-4'}>
+      <div className={isGrid ? 'p-4 rounded-xl bg-[#060d24]/70 border border-blue-400/15 space-y-4' : 'space-y-4'}>
         {isGrid && (
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#167355] dark:text-[#9ef5d8] pb-2 border-b border-[#0b241e]/10 dark:border-[#b8fee6]/14">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-purple-300 pb-2 border-b border-blue-400/15">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Administrator Identity &amp; Portal Access</span>
           </div>
@@ -146,12 +146,12 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
           <div className="w-full space-y-1.5">
             <label
               htmlFor="admin-mobile-input"
-              className="block text-xs font-bold uppercase tracking-wider text-[#3a544b] dark:text-[#9ec2b6] whitespace-nowrap"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap"
             >
               Mobile Number *
             </label>
-            <div className="flex items-center w-full bg-white/90 dark:bg-[#071a15]/85 border border-[#0b241e]/14 dark:border-[#b8fee6]/16 rounded-xl focus-within:border-[#28a97d] focus-within:ring-2 focus-within:ring-[#28a97d]/20 transition-all overflow-hidden">
-              <span className="px-3 py-2.5 bg-[#e6f0ec] dark:bg-[#0e2a22] border-r border-[#0b241e]/12 dark:border-[#b8fee6]/14 text-xs font-mono font-semibold text-[#0b241e] dark:text-[#b8fee6] select-none shrink-0">
+            <div className="flex items-center w-full bg-slate-950/75 border border-blue-400/20 rounded-xl focus-within:border-blue-400/60 focus-within:ring-2 focus-within:ring-blue-500/25 transition-all overflow-hidden">
+              <span className="px-3 py-2.5 bg-[#08112b] border-r border-blue-400/20 text-xs font-mono font-semibold text-slate-300 select-none shrink-0">
                 +91
               </span>
               <input
@@ -163,10 +163,10 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
                 onChange={handleMobileChange}
                 maxLength={10}
                 required
-                className="w-full px-3.5 py-2.5 bg-transparent text-sm font-mono text-[#0b241e] dark:text-[#ecf7f2] placeholder:text-[#789088] focus:outline-none"
+                className="w-full px-3.5 py-2.5 bg-transparent text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none"
               />
             </div>
-            <p className="text-xs text-[#5d766d] dark:text-[#7ea094]">10-digit mobile number for system identification.</p>
+            <p className="text-xs text-slate-400">10-digit mobile number for system identification.</p>
           </div>
         </div>
 
@@ -194,7 +194,7 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
           <div className="w-full space-y-1.5">
             <label
               htmlFor="admin-account-status"
-              className="block text-xs font-bold uppercase tracking-wider text-[#3a544b] dark:text-[#9ec2b6] whitespace-nowrap"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap"
             >
               Account Status
             </label>
@@ -203,7 +203,7 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
               value={isActive ? 'true' : 'false'}
               disabled={disableStatusField}
               onChange={(e) => setIsActive(e.target.value === 'true')}
-              className="w-full h-[42px] px-3.5 py-2.5 bg-white/90 dark:bg-[#071a15]/85 border border-[#0b241e]/14 dark:border-[#b8fee6]/16 rounded-xl text-sm text-[#0b241e] dark:text-[#ecf7f2] focus:outline-none focus:border-[#28a97d] focus:ring-2 focus:ring-[#28a97d]/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-[42px] px-3.5 py-2.5 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <option value="true">Active (Full Admin Access)</option>
               <option value="false">Inactive (Suspended)</option>
@@ -216,17 +216,26 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
       </div>
 
       {onCancel ? (
-        <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-[#0b241e]/10 dark:border-[#b8fee6]/12">
+        <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-slate-800/80">
           <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button type="submit" isLoading={isLoading} className="gap-2 px-5">
+          <Button
+            type="submit"
+            isLoading={isLoading}
+            className="gap-2 px-5 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:via-purple-500 hover:to-blue-500"
+          >
             <ShieldCheck className="w-4 h-4" />
             <span>{submitLabel}</span>
           </Button>
         </div>
       ) : (
-        <Button type="submit" variant="primary" className="w-full mt-2 py-2.5" size="lg" isLoading={isLoading}>
+        <Button
+          type="submit"
+          className="w-full mt-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-2.5 shadow-lg shadow-blue-500/20"
+          size="lg"
+          isLoading={isLoading}
+        >
           <ShieldCheck className="w-4 h-4 mr-1.5" />
           <span>{submitLabel}</span>
           {showTrailingArrow && <ArrowRight className="w-4 h-4 ml-1.5" />}

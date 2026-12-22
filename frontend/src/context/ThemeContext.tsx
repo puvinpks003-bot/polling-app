@@ -14,7 +14,7 @@ const STORAGE_KEY = 'sg_one_theme';
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 function getInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') {
@@ -23,7 +23,8 @@ function getInitialTheme(): ThemeMode {
   } catch {
     // ignore storage access errors
   }
-  return 'light';
+  // Default to original dev dark cosmic theme
+  return 'dark';
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

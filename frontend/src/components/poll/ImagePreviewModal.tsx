@@ -47,13 +47,13 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
       aria-label={`${alt} image preview`}
     >
       <div
-        className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-3xl border border-[#b8fee6]/20 bg-gradient-to-b from-[#0e2d24] via-[#091f1a] to-[#051410] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden"
+        className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-blue-500/30 bg-gradient-to-b from-[#0d183b] via-[#09122b] to-[#050a18] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 border-b border-[#b8fee6]/12 bg-[#061813]/70 shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 border-b border-slate-800/90 bg-slate-950/60 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#b8fee6]/14 border border-[#b8fee6]/25 flex items-center justify-center text-[#b8fee6] shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-sky-400 shrink-0">
               <ImageIcon className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -87,7 +87,7 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
         </div>
 
         {/* Image Stage */}
-        <div className="relative flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 sm:p-6 bg-[#04110e]">
+        <div className="relative flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 sm:p-6 bg-[#040814]">
           <img
             src={src}
             alt={alt}

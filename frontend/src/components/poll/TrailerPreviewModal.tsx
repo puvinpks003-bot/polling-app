@@ -52,11 +52,11 @@ export const TrailerPreviewModal: React.FC<TrailerPreviewModalProps> = ({
       aria-label={`${movieName} official trailer preview`}
     >
       <div
-        className="w-full max-w-3xl rounded-3xl border border-[#b8fee6]/20 bg-gradient-to-b from-[#0e2d24] via-[#091f1a] to-[#051410] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden"
+        className="w-full max-w-3xl rounded-2xl border border-blue-500/30 bg-gradient-to-b from-[#0d183b] via-[#09122b] to-[#050a18] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 border-b border-[#b8fee6]/12 bg-[#061813]/70">
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5 border-b border-slate-800/90 bg-slate-950/50">
           <div className="flex items-center gap-3 min-w-0">
             {posterSrc ? (
               <OptionThumbnail src={posterSrc} alt={movieName} size="sm" />
