@@ -91,13 +91,16 @@ export const DepartmentManagement: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0b241e] dark:text-white">
             Department{' '}
-            <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+            <span
+              className="italic font-semibold text-[#1c7c5c] dark:text-[#b8fee6]"
+              style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+            >
               Management
             </span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">Configure organizational departments and target audience segments</p>
+          <p className="text-xs sm:text-sm text-[#546d64] dark:text-[#8eb0a5] mt-0.5">Configure organizational departments and target audience segments</p>
         </div>
         <Button onClick={handleOpenAdd} className="gap-2 rounded-full px-4">
           <Plus className="w-4 h-4" />
@@ -107,26 +110,26 @@ export const DepartmentManagement: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {departments.map((dept) => (
-            <Card key={dept.id} className="flex flex-col justify-between bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20 hover:border-blue-400/45 transition-all">
+            <Card key={dept.id} className="flex flex-col justify-between hover:border-[#28a97d]/40 transition-all">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <Badge variant="blue">{dept.code}</Badge>
-                  <div className="flex items-center gap-1.5 text-xs text-slate-400">
-                    <Users className="w-3.5 h-3.5 text-blue-400" />
+                  <Badge variant="emerald">{dept.code}</Badge>
+                  <div className="flex items-center gap-1.5 text-xs text-[#546d64] dark:text-[#8eb0a5]">
+                    <Users className="w-3.5 h-3.5 text-[#197a5a] dark:text-[#9ef5d8]" />
                     <span>{dept.employee_count || 0} Employees</span>
                   </div>
                 </div>
-                <h3 className="text-lg font-bold text-white">{dept.name}</h3>
-                <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                <h3 className="text-lg font-bold text-[#0b241e] dark:text-white">{dept.name}</h3>
+                <p className="text-xs text-[#546d64] dark:text-[#8eb0a5] mt-1 line-clamp-2">
                   {dept.description || 'No description provided.'}
                 </p>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-end gap-2">
+              <div className="pt-4 mt-4 border-t border-[#0b241e]/10 dark:border-[#b8fee6]/12 flex items-center justify-end gap-2">
                 <Button size="sm" variant="ghost" onClick={() => handleOpenEdit(dept)}>
-                  <Edit className="w-3.5 h-3.5 text-slate-300" />
+                  <Edit className="w-3.5 h-3.5" />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setDeptToDelete(dept)} className="text-rose-400 hover:text-rose-300">
+                <Button size="sm" variant="ghost" onClick={() => setDeptToDelete(dept)} className="text-rose-500 hover:text-rose-600">
                   <Trash2 className="w-3.5 h-3.5" />
                 </Button>
               </div>
@@ -157,16 +160,16 @@ export const DepartmentManagement: React.FC = () => {
             required
           />
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">Description</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#3a544b] dark:text-[#9ec2b6]">Description</label>
             <textarea
               rows={3}
               placeholder="Brief description of department scope..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-950/70 border border-slate-800 rounded-lg text-sm text-slate-200 focus:outline-none focus:border-blue-500"
+              className="w-full px-3.5 py-2.5 bg-white/90 dark:bg-[#071a15]/85 border border-[#0b241e]/14 dark:border-[#b8fee6]/16 rounded-xl text-sm text-[#0b241e] dark:text-[#ecf7f2] focus:outline-none focus:border-[#28a97d]"
             />
           </div>
-          <div className="pt-3 flex justify-end gap-2 border-t border-slate-800">
+          <div className="pt-3 flex justify-end gap-2 border-t border-[#0b241e]/10 dark:border-[#b8fee6]/12">
             <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
               Cancel
             </Button>

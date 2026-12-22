@@ -525,14 +525,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         <div className="flex items-center gap-2.5 py-1 flex-wrap">
           <button
             onClick={() => navigate('/admin')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900/75 border border-blue-400/20 text-xs font-medium text-slate-300 hover:text-white hover:border-blue-400/45 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/85 dark:bg-[#0c241d]/85 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 text-xs font-medium text-[#39544b] dark:text-[#aecbc1] hover:text-white hover:border-[#0b241e]/12 dark:border-[#b8fee6]/16 transition-all cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-sky-400" />
+            <ArrowLeft className="w-3.5 h-3.5 text-[#197a5a] dark:text-[#9ef5d8]" />
             <span>Back to Dashboard</span>
           </button>
           <button
             onClick={() => handleStatusFilterChange('')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 text-xs font-semibold text-sky-300 hover:bg-blue-500/25 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#d8f7ea] dark:bg-[#9ef5d8]/14 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 text-xs font-semibold text-[#157253] dark:text-[#9ef5d8] hover:bg-blue-500/25 transition-all cursor-pointer"
           >
             <span>View All Employees</span>
           </button>
@@ -543,7 +543,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0b241e] dark:text-white">
               {activeTab === 'admins' ? (
                 <>
                   Admin{' '}
@@ -568,7 +568,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               ) : (
                 <>
                   Employee{' '}
-                  <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#167355] via-[#1f8a66] to-[#2ea47a] dark:from-[#b8fee6] dark:via-[#8be8c9] dark:to-[#f4be96] bg-clip-text text-transparent">
                     Management
                   </span>
                 </>
@@ -580,7 +580,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               </Badge>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{pageSubtitle}</p>
+          <p className="text-xs sm:text-sm text-[#567067] dark:text-[#8eb0a5] mt-0.5">{pageSubtitle}</p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
           <Button onClick={handleOpenAdd} className="gap-2 rounded-full px-4">
@@ -599,14 +599,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             onClick={() => { setImportResult(null); setImportFile(null); setIsImportModalOpen(true); }}
             className="gap-2 rounded-full px-4"
           >
-            <Upload className="w-4 h-4 text-sky-400" />
+            <Upload className="w-4 h-4 text-[#197a5a] dark:text-[#9ef5d8]" />
             <span>Bulk Excel Import</span>
           </Button>
           <a
             href={employeeApi.getExportUrl()}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center justify-center px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-blue-400/25 bg-slate-900/80 hover:bg-slate-800/90 hover:border-emerald-400/45 text-slate-100 gap-2 transition-all"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-[#0b241e]/12 dark:border-[#b8fee6]/16 bg-white/85 dark:bg-[#0c241d]/85 hover:bg-[#e5eeea] dark:bg-[#14332a]/85 hover:border-emerald-400/45 text-[#0b241e] dark:text-[#ecf7f2] gap-2 transition-all"
           >
             <Download className="w-4 h-4 text-emerald-400" />
             <span>Export Excel</span>
@@ -634,7 +634,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-slate-400 hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
+            className="text-[#567067] dark:text-[#8eb0a5] hover:text-white px-1.5 py-0.5 rounded cursor-pointer"
             aria-label="Dismiss notification"
           >
             ✕
@@ -643,19 +643,19 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       )}
 
       {/* Directory Tabs: Employees vs Administrators */}
-      <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-[#08112b]/90 border border-blue-400/20">
+      <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-[#eaf2ee] dark:bg-[#0b231d]/95 border border-[#0b241e]/12 dark:border-[#b8fee6]/16">
         <button
           type="button"
           onClick={() => handleTabSwitch('employees')}
           className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'employees'
-              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_14px_rgba(37,99,235,0.4)]'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+              ? 'bg-gradient-to-r from-[#0e3229] to-[#1a5948] dark:from-[#b8fee6] dark:to-[#6ee7b7] dark:text-[#07201a] text-white shadow-[0_4px_14px_rgba(37,99,235,0.4)]'
+              : 'text-[#39544b] dark:text-[#aecbc1] hover:text-white hover:bg-white/[0.05]'
           }`}
         >
           <Users className="w-3.5 h-3.5" />
           <span>Employees</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/50 text-[10px] font-mono">
+          <span className="px-1.5 py-0.2 rounded-full bg-[#eef5f2] dark:bg-[#071a15]/80 text-[10px] font-mono">
             {displayedEmployees.length}
           </span>
         </button>
@@ -665,22 +665,22 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'admins'
               ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 text-white shadow-[0_4px_14px_rgba(124,58,237,0.4)]'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+              : 'text-[#39544b] dark:text-[#aecbc1] hover:text-white hover:bg-white/[0.05]'
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Administrators</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/50 text-[10px] font-mono">
+          <span className="px-1.5 py-0.2 rounded-full bg-[#eef5f2] dark:bg-[#071a15]/80 text-[10px] font-mono">
             {displayedAdmins.length}
           </span>
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="p-4 bg-[#0a132e]/90 border-blue-400/20">
+      <Card className="p-4 bg-white/90 dark:bg-[#0b1e19]/88 border-[#0b241e]/12 dark:border-[#b8fee6]/16">
         <form onSubmit={handleSearch} className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
           <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#567067] dark:text-[#8eb0a5] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder={
@@ -690,20 +690,20 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
+              className="w-full h-10 pl-10 pr-4 bg-[#eef5f2] dark:bg-[#071a15]/80 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 rounded-xl text-sm text-[#0b241e] dark:text-[#ecf7f2] placeholder:text-[#6a837a] dark:text-[#6f9285] focus:outline-none focus:border-[#0b241e]/12 dark:border-[#b8fee6]/16 focus:ring-2 focus:ring-blue-500/25 transition-all"
             />
           </div>
           <select
             value={selectedStatus}
             onChange={(e) => handleStatusFilterChange(e.target.value as EmployeeStatusFilter)}
-            className="w-full md:w-44 h-10 px-3 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all cursor-pointer"
+            className="w-full md:w-44 h-10 px-3 bg-[#eef5f2] dark:bg-[#071a15]/80 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 rounded-xl text-sm text-[#0b241e] dark:text-[#ecf7f2] focus:outline-none focus:border-[#0b241e]/12 dark:border-[#b8fee6]/16 focus:ring-2 focus:ring-blue-500/25 transition-all cursor-pointer"
           >
             <option value="">All Statuses</option>
             <option value="true">Active Only</option>
             <option value="false">Inactive Only</option>
           </select>
           <Button type="submit" variant="secondary" size="md" className="gap-2 shrink-0">
-            <Filter className="w-3.5 h-3.5 text-sky-400" />
+            <Filter className="w-3.5 h-3.5 text-[#197a5a] dark:text-[#9ef5d8]" />
             <span>Filter</span>
           </Button>
         </form>
@@ -711,7 +711,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
 
       {/* Directory Table (Employees or Administrators) */}
       {activeTab === 'admins' ? (
-        <Card className="p-0 overflow-hidden bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
+        <Card className="p-0 overflow-hidden bg-white/90 dark:bg-[#0b1e19]/88 backdrop-blur-xl border-[#0b241e]/12 dark:border-[#b8fee6]/16">
           {loading ? (
             <div className="p-6 space-y-3">
               {[...Array(4)].map((_, i) => (
@@ -719,18 +719,18 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               ))}
             </div>
           ) : displayedAdmins.length === 0 ? (
-            <div className="p-12 text-center text-slate-400">
+            <div className="p-12 text-center text-[#567067] dark:text-[#8eb0a5]">
               <ShieldCheck className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-              <p className="text-base font-semibold text-slate-300">No administrators found</p>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-base font-semibold text-[#39544b] dark:text-[#aecbc1]">No administrators found</p>
+              <p className="text-xs text-[#6a837a] dark:text-[#6f9285] mt-1">
                 Click &quot;Add Admin&quot; to provision a new system administrator.
               </p>
             </div>
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm text-slate-300">
-                  <thead className="text-xs uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15">
+                <table className="w-full text-left text-sm text-[#39544b] dark:text-[#aecbc1]">
+                  <thead className="text-xs uppercase bg-[#eaf2ee] dark:bg-[#0b231d]/95 text-[#567067] dark:text-[#8eb0a5] border-b border-[#0b241e]/12 dark:border-[#b8fee6]/16">
                     <tr>
                       <th className="px-5 py-3.5">Admin ID / Username</th>
                       <th className="px-5 py-3.5">Full Name</th>
@@ -740,7 +740,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                       <th className="px-5 py-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-blue-400/10">
+                  <tbody className="divide-y divide-[#0b241e]/10 dark:divide-[#b8fee6]/12">
                     {displayedAdmins
                       .slice((adminPage - 1) * EMPLOYEE_PAGE_SIZE, adminPage * EMPLOYEE_PAGE_SIZE)
                       .map((adm) => {
@@ -755,14 +755,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                                 {adm.username}
                               </span>
                             </td>
-                            <td className="px-5 py-3.5 font-medium text-white">
+                            <td className="px-5 py-3.5 font-medium text-[#0b241e] dark:text-white">
                               <div className="flex items-center gap-3">
                                 <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 via-purple-500 to-sky-500 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0">
                                   {(adm.full_name || adm.username || 'A').trim().charAt(0).toUpperCase()}
                                 </div>
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-white group-hover:text-sky-300 transition-colors">
+                                    <span className="font-semibold text-[#0b241e] dark:text-white group-hover:text-[#157253] dark:text-[#9ef5d8] transition-colors">
                                       {adm.full_name || adm.username}
                                     </span>
                                     {isSelf && (
@@ -771,14 +771,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                                       </Badge>
                                     )}
                                   </div>
-                                  {displayEmail && <span className="block text-xs text-slate-400">{displayEmail}</span>}
+                                  {displayEmail && <span className="block text-xs text-[#567067] dark:text-[#8eb0a5]">{displayEmail}</span>}
                                 </div>
                               </div>
                             </td>
-                            <td className="px-5 py-3.5 text-xs text-slate-300">
+                            <td className="px-5 py-3.5 text-xs text-[#39544b] dark:text-[#aecbc1]">
                               {adm.designation || 'Management'}
                             </td>
-                            <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
+                            <td className="px-5 py-3.5 font-mono text-xs text-[#39544b] dark:text-[#aecbc1]">
                               {adm.mobile_number ? adm.mobile_number.replace(/^\+91/, '').replace(/^\+/, '') : '—'}
                             </td>
                             <td className="px-5 py-3.5">
@@ -807,7 +807,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                                   size="sm"
                                   variant="ghost"
                                   onClick={() => handleOpenEditAdmin(adm)}
-                                  className="text-blue-400 hover:text-blue-300"
+                                  className="text-[#197a5a] dark:text-[#9ef5d8] hover:text-[#157253] dark:text-[#9ef5d8]"
                                 >
                                   <Edit className="w-3.5 h-3.5" />
                                 </Button>
@@ -843,7 +843,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           )}
         </Card>
       ) : (
-      <Card className="p-0 overflow-hidden bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
+      <Card className="p-0 overflow-hidden bg-white/90 dark:bg-[#0b1e19]/88 backdrop-blur-xl border-[#0b241e]/12 dark:border-[#b8fee6]/16">
         {loading ? (
           <div className="p-6 space-y-3">
             {[...Array(5)].map((_, i) => (
@@ -851,16 +851,16 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             ))}
           </div>
         ) : displayedEmployees.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
+          <div className="p-12 text-center text-[#567067] dark:text-[#8eb0a5]">
             <Users className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-            <p className="text-base font-semibold text-slate-300">
+            <p className="text-base font-semibold text-[#39544b] dark:text-[#aecbc1]">
               {selectedStatus === 'true'
                 ? 'No active employees found'
                 : selectedStatus === 'false'
                 ? 'No inactive employees found'
                 : 'No employees found'}
             </p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-[#6a837a] dark:text-[#6f9285] mt-1">
               {selectedStatus === ''
                 ? 'Add your first employee to get started with polling.'
                 : 'No employee records match this status filter.'}
@@ -869,8 +869,8 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         ) : (
           <>
             <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="text-xs uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15">
+            <table className="w-full text-left text-sm text-[#39544b] dark:text-[#aecbc1]">
+              <thead className="text-xs uppercase bg-[#eaf2ee] dark:bg-[#0b231d]/95 text-[#567067] dark:text-[#8eb0a5] border-b border-[#0b241e]/12 dark:border-[#b8fee6]/16">
                 <tr>
                   <th className="px-5 py-3.5">Employee ID</th>
                   <th className="px-5 py-3.5">Full Name</th>
@@ -879,30 +879,30 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-blue-400/10">
+              <tbody className="divide-y divide-[#0b241e]/10 dark:divide-[#b8fee6]/12">
                 {displayedEmployees
                   .slice((employeePage - 1) * EMPLOYEE_PAGE_SIZE, employeePage * EMPLOYEE_PAGE_SIZE)
                   .map((emp) => (
                   <tr key={emp.id} className="hover:bg-blue-500/[0.06] transition-colors group">
                     <td className="px-5 py-3.5 font-mono text-xs font-semibold">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-400/25 text-sky-300">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-[#e6f7f0] dark:bg-[#9ef5d8]/10 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 text-[#157253] dark:text-[#9ef5d8]">
                         {emp.employee_id}
                       </span>
                     </td>
-                    <td className="px-5 py-3.5 font-medium text-white">
+                    <td className="px-5 py-3.5 font-medium text-[#0b241e] dark:text-white">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0">
                           {(emp.full_name || 'E').trim().charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <span className="font-semibold text-white group-hover:text-sky-300 transition-colors">
+                          <span className="font-semibold text-[#0b241e] dark:text-white group-hover:text-[#157253] dark:text-[#9ef5d8] transition-colors">
                             {emp.full_name}
                           </span>
-                          {emp.email && <span className="block text-xs text-slate-400">{emp.email}</span>}
+                          {emp.email && <span className="block text-xs text-[#567067] dark:text-[#8eb0a5]">{emp.email}</span>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-slate-300">
+                    <td className="px-5 py-3.5 font-mono text-xs text-[#39544b] dark:text-[#aecbc1]">
                       {(emp.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}
                     </td>
                     <td className="px-5 py-3.5">
@@ -929,7 +929,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                           size="sm"
                           variant="ghost"
                           onClick={() => handleOpenEdit(emp)}
-                          className="text-blue-400 hover:text-blue-300"
+                          className="text-[#197a5a] dark:text-[#9ef5d8] hover:text-[#157253] dark:text-[#9ef5d8]"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </Button>
@@ -980,8 +980,8 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           )}
 
           {/* Section 1: Identity & Contact */}
-          <div className="p-4 rounded-xl bg-[#060d24]/70 border border-blue-400/15 space-y-4">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-sky-400 pb-2 border-b border-blue-400/15">
+          <div className="p-4 rounded-xl bg-[#f1f6f3] dark:bg-[#061813]/80 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 space-y-4">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#197a5a] dark:text-[#9ef5d8] pb-2 border-b border-[#0b241e]/12 dark:border-[#b8fee6]/16">
               <Users className="w-3.5 h-3.5" />
               <span>Identity &amp; Contact Information</span>
             </div>
@@ -1009,12 +1009,12 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               <div className="w-full space-y-1.5">
                 <label
                   htmlFor="employee-mobile-input"
-                  className="block text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#39544b] dark:text-[#aecbc1] whitespace-nowrap"
                 >
                   Mobile Number *
                 </label>
-                <div className="flex items-center w-full bg-slate-950/75 border border-blue-400/20 rounded-xl focus-within:border-blue-400/60 focus-within:ring-2 focus-within:ring-blue-500/25 transition-all overflow-hidden">
-                  <span className="px-3 py-2.5 bg-[#08112b] border-r border-blue-400/20 text-xs font-mono font-semibold text-slate-300 select-none shrink-0">
+                <div className="flex items-center w-full bg-[#eef5f2] dark:bg-[#071a15]/80 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 rounded-xl focus-within:border-[#0b241e]/12 dark:border-[#b8fee6]/16 focus-within:ring-2 focus-within:ring-blue-500/25 transition-all overflow-hidden">
+                  <span className="px-3 py-2.5 bg-[#08112b] border-r border-[#0b241e]/12 dark:border-[#b8fee6]/16 text-xs font-mono font-semibold text-[#39544b] dark:text-[#aecbc1] select-none shrink-0">
                     +91
                   </span>
                   <input
@@ -1029,10 +1029,10 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                     }}
                     maxLength={10}
                     required
-                    className="w-full px-3.5 py-2.5 bg-transparent text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none"
+                    className="w-full px-3.5 py-2.5 bg-transparent text-sm font-mono text-[#0b241e] dark:text-[#ecf7f2] placeholder:text-[#6a837a] dark:text-[#6f9285] focus:outline-none"
                   />
                 </div>
-                <p className="text-xs text-slate-400">10 digits starting with 6, 7, 8, or 9</p>
+                <p className="text-xs text-[#567067] dark:text-[#8eb0a5]">10 digits starting with 6, 7, 8, or 9</p>
               </div>
 
               <Input
@@ -1047,8 +1047,8 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           </div>
 
           {/* Section 2: Onboarding & Account Access */}
-          <div className="p-4 rounded-xl bg-[#060d24]/70 border border-blue-400/15 space-y-4">
-            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400 pb-2 border-b border-blue-400/15">
+          <div className="p-4 rounded-xl bg-[#f1f6f3] dark:bg-[#061813]/80 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 space-y-4">
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-400 pb-2 border-b border-[#0b241e]/12 dark:border-[#b8fee6]/16">
               <Calendar className="w-3.5 h-3.5" />
               <span>Onboarding &amp; Account Access</span>
             </div>
@@ -1064,7 +1064,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               <div className="w-full space-y-1.5">
                 <label
                   htmlFor="employee-account-status"
-                  className="block text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#39544b] dark:text-[#aecbc1] whitespace-nowrap"
                 >
                   Account Status
                 </label>
@@ -1072,7 +1072,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                   id="employee-account-status"
                   value={formData.is_active ? 'true' : 'false'}
                   onChange={(e) => setFormData({ ...formData, is_active: e.target.value === 'true' })}
-                  className="w-full h-[42px] px-3.5 py-2.5 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
+                  className="w-full h-[42px] px-3.5 py-2.5 bg-[#eef5f2] dark:bg-[#071a15]/80 border border-[#0b241e]/12 dark:border-[#b8fee6]/16 rounded-xl text-sm text-[#0b241e] dark:text-[#ecf7f2] focus:outline-none focus:border-[#0b241e]/12 dark:border-[#b8fee6]/16 focus:ring-2 focus:ring-blue-500/25 transition-all"
                 >
                   <option value="true">Active (Can Login &amp; Vote)</option>
                   <option value="false">Inactive (Suspended)</option>
@@ -1081,7 +1081,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             </div>
           </div>
 
-          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-slate-800/80">
+          <div className="pt-4 flex items-center justify-end gap-2.5 border-t border-[#0b241e]/10 dark:border-[#b8fee6]/14">
             <Button
               type="button"
               variant="outline"
@@ -1107,14 +1107,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       >
         {selectedEmployee && (
           <div className="space-y-4 text-sm">
-            <div className="p-4 bg-[#060d24]/80 rounded-xl border border-blue-400/20 flex items-center justify-between gap-3">
+            <div className="p-4 bg-[#f1f6f3] dark:bg-[#061813]/80 rounded-xl border border-[#0b241e]/12 dark:border-[#b8fee6]/16 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-sm font-bold text-white shadow-sm ring-1 ring-white/20">
                   {(selectedEmployee.full_name || 'E').trim().charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white">{selectedEmployee.full_name}</h4>
-                  <p className="text-xs text-sky-400 font-mono mt-0.5">ID: {selectedEmployee.employee_id}</p>
+                  <h4 className="text-base font-bold text-[#0b241e] dark:text-white">{selectedEmployee.full_name}</h4>
+                  <p className="text-xs text-[#197a5a] dark:text-[#9ef5d8] font-mono mt-0.5">ID: {selectedEmployee.employee_id}</p>
                 </div>
               </div>
               <Badge variant={selectedEmployee.is_active ? 'emerald' : 'rose'}>
@@ -1123,32 +1123,32 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
-                <Phone className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-[#0b241e]/10 dark:border-[#b8fee6]/14 flex items-start gap-2.5">
+                <Phone className="w-4 h-4 text-[#197a5a] dark:text-[#9ef5d8] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-500 block mb-0.5">Mobile Number (Registered)</span>
-                  <span className="text-slate-200 font-mono font-semibold">
+                  <span className="text-[#6a837a] dark:text-[#6f9285] block mb-0.5">Mobile Number (Registered)</span>
+                  <span className="text-[#1c3830] dark:text-[#d5ebe3] font-mono font-semibold">
                     +91 {(selectedEmployee.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}
                   </span>
                 </div>
               </div>
-              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+              <div className="p-3.5 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-[#0b241e]/10 dark:border-[#b8fee6]/14 flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <span className="text-slate-500 block mb-0.5">Email Address</span>
-                  <span className="text-slate-200 break-all">{selectedEmployee.email || '—'}</span>
+                  <span className="text-[#6a837a] dark:text-[#6f9285] block mb-0.5">Email Address</span>
+                  <span className="text-[#1c3830] dark:text-[#d5ebe3] break-all">{selectedEmployee.email || '—'}</span>
                 </div>
               </div>
-              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 sm:col-span-2 flex items-start gap-2.5">
+              <div className="p-3.5 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-[#0b241e]/10 dark:border-[#b8fee6]/14 sm:col-span-2 flex items-start gap-2.5">
                 <Calendar className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-500 block mb-0.5">Joining Date</span>
-                  <span className="text-slate-200 font-mono">{formatIndiaDate(selectedEmployee.joining_date)}</span>
+                  <span className="text-[#6a837a] dark:text-[#6f9285] block mb-0.5">Joining Date</span>
+                  <span className="text-[#1c3830] dark:text-[#d5ebe3] font-mono">{formatIndiaDate(selectedEmployee.joining_date)}</span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-3 flex justify-end border-t border-slate-800/80">
+            <div className="pt-3 flex justify-end border-t border-[#0b241e]/10 dark:border-[#b8fee6]/14">
               <Button variant="outline" onClick={() => setIsViewModalOpen(false)}>
                 Close
               </Button>
@@ -1165,17 +1165,17 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         description="Upload an .xlsx file with employee records"
       >
         <form onSubmit={handleBulkImport} className="space-y-4">
-          <div className="p-4 bg-slate-950/80 rounded-xl border border-dashed border-slate-700 text-center">
-            <Upload className="w-8 h-8 mx-auto text-blue-400 mb-2" />
-            <p className="text-xs text-slate-300 font-medium">Choose Excel (.xlsx) file</p>
-            <p className="text-[11px] text-slate-500 mt-1">
+          <div className="p-4 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-dashed border-[#0b241e]/14 dark:border-[#b8fee6]/18 text-center">
+            <Upload className="w-8 h-8 mx-auto text-[#197a5a] dark:text-[#9ef5d8] mb-2" />
+            <p className="text-xs text-[#39544b] dark:text-[#aecbc1] font-medium">Choose Excel (.xlsx) file</p>
+            <p className="text-[11px] text-[#6a837a] dark:text-[#6f9285] mt-1">
               Columns: employee_id, full_name, mobile_number, email, department, designation
             </p>
             <input
               type="file"
               accept=".xlsx,.xls"
               onChange={(e) => setImportFile(e.target.files?.[0] || null)}
-              className="mt-3 text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
+              className="mt-3 text-xs text-[#567067] dark:text-[#8eb0a5] file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
             />
           </div>
 
@@ -1192,7 +1192,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             </div>
           )}
 
-          <div className="pt-2 flex justify-end gap-2 border-t border-slate-800">
+          <div className="pt-2 flex justify-end gap-2 border-t border-[#0b241e]/10 dark:border-[#b8fee6]/14">
             <Button type="button" variant="outline" onClick={() => setIsImportModalOpen(false)}>
               Close
             </Button>
@@ -1253,13 +1253,13 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       >
         {selectedAdmin && (
           <div className="space-y-4 text-sm">
-            <div className="p-4 bg-[#060d24]/80 rounded-xl border border-blue-400/20 flex items-center justify-between gap-3">
+            <div className="p-4 bg-[#f1f6f3] dark:bg-[#061813]/80 rounded-xl border border-[#0b241e]/12 dark:border-[#b8fee6]/16 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 via-purple-500 to-sky-500 flex items-center justify-center text-sm font-bold text-white shadow-sm ring-1 ring-white/20">
                   {(selectedAdmin.full_name || selectedAdmin.username || 'A').trim().charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white">{selectedAdmin.full_name || selectedAdmin.username}</h4>
+                  <h4 className="text-base font-bold text-[#0b241e] dark:text-white">{selectedAdmin.full_name || selectedAdmin.username}</h4>
                   <p className="text-xs text-purple-300 font-mono mt-0.5">Username: {selectedAdmin.username}</p>
                 </div>
               </div>
@@ -1269,47 +1269,47 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
-                <Phone className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+              <div className="p-3.5 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-[#0b241e]/10 dark:border-[#b8fee6]/14 flex items-start gap-2.5">
+                <Phone className="w-4 h-4 text-[#197a5a] dark:text-[#9ef5d8] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-500 block mb-0.5">Mobile Number</span>
-                  <span className="text-slate-200 font-mono font-semibold">
+                  <span className="text-[#6a837a] dark:text-[#6f9285] block mb-0.5">Mobile Number</span>
+                  <span className="text-[#1c3830] dark:text-[#d5ebe3] font-mono font-semibold">
                     {selectedAdmin.mobile_number
                       ? `+91 ${selectedAdmin.mobile_number.replace(/^\+91/, '').replace(/^\+/, '')}`
                       : '—'}
                   </span>
                 </div>
               </div>
-              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+              <div className="p-3.5 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-[#0b241e]/10 dark:border-[#b8fee6]/14 flex items-start gap-2.5">
                 <Briefcase className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-500 block mb-0.5">Designation</span>
-                  <span className="text-slate-200 font-semibold">{selectedAdmin.designation || 'Management'}</span>
+                  <span className="text-[#6a837a] dark:text-[#6f9285] block mb-0.5">Designation</span>
+                  <span className="text-[#1c3830] dark:text-[#d5ebe3] font-semibold">{selectedAdmin.designation || 'Management'}</span>
                 </div>
               </div>
-              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+              <div className="p-3.5 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-[#0b241e]/10 dark:border-[#b8fee6]/14 flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <span className="text-slate-500 block mb-0.5">Email Address</span>
-                  <span className="text-slate-200 break-all">
+                  <span className="text-[#6a837a] dark:text-[#6f9285] block mb-0.5">Email Address</span>
+                  <span className="text-[#1c3830] dark:text-[#d5ebe3] break-all">
                     {selectedAdmin.email && !selectedAdmin.email.endsWith('@companypulse.admin')
                       ? selectedAdmin.email
                       : '—'}
                   </span>
                 </div>
               </div>
-              <div className="p-3.5 bg-slate-950/50 rounded-xl border border-slate-800/80 flex items-start gap-2.5">
+              <div className="p-3.5 bg-[#eef5f2] dark:bg-[#071a15]/80 rounded-xl border border-[#0b241e]/10 dark:border-[#b8fee6]/14 flex items-start gap-2.5">
                 <Calendar className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-slate-500 block mb-0.5">Created Date</span>
-                  <span className="text-slate-200 font-mono">
+                  <span className="text-[#6a837a] dark:text-[#6f9285] block mb-0.5">Created Date</span>
+                  <span className="text-[#1c3830] dark:text-[#d5ebe3] font-mono">
                     {selectedAdmin.created_at ? formatIndiaDate(selectedAdmin.created_at) : '—'}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-3 flex justify-end border-t border-slate-800/80">
+            <div className="pt-3 flex justify-end border-t border-[#0b241e]/10 dark:border-[#b8fee6]/14">
               <Button variant="outline" onClick={() => setIsViewAdminModalOpen(false)}>
                 Close
               </Button>

@@ -113,8 +113,10 @@ export const CategoryCombobox: React.FC<CategoryComboboxProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`w-full px-3.5 py-2.5 bg-slate-950/70 border rounded-lg text-sm text-left flex items-center justify-between transition-colors cursor-pointer ${
-          isOpen ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-800 hover:border-slate-700'
+        className={`w-full px-3.5 py-2.5 bg-white/90 dark:bg-[#071a15]/85 border rounded-xl text-sm text-left flex items-center justify-between transition-colors cursor-pointer ${
+          isOpen
+            ? 'border-[#28a97d] ring-1 ring-[#28a97d] dark:border-[#9ef5d8] dark:ring-[#9ef5d8]'
+            : 'border-[#0b241e]/14 dark:border-[#b8fee6]/16 hover:border-[#28a97d]/45'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         <div className="flex items-center gap-2 truncate">
@@ -122,33 +124,33 @@ export const CategoryCombobox: React.FC<CategoryComboboxProps> = ({
             <>
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
-                style={{ backgroundColor: selectedCategory.color || '#3b82f6' }}
+                style={{ backgroundColor: selectedCategory.color || '#28a97d' }}
               />
-              <span className="text-slate-100 font-medium truncate">
+              <span className="text-[#0b241e] dark:text-[#ecf7f2] font-medium truncate">
                 {selectedCategory.name}
               </span>
             </>
           ) : (
-            <span className="text-slate-500 flex items-center gap-1.5">
+            <span className="text-[#789088] flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5" />
               <span>Select or search category...</span>
             </span>
           )}
         </div>
         <ChevronDown
-          className={`w-4 h-4 text-slate-400 shrink-0 ml-2 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-blue-400' : ''
+          className={`w-4 h-4 text-[#5c756c] dark:text-[#8eb0a5] shrink-0 ml-2 transition-transform duration-200 ${
+            isOpen ? 'rotate-180 text-[#28a97d] dark:text-[#9ef5d8]' : ''
           }`}
         />
       </button>
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute left-0 right-0 mt-1.5 z-50 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl shadow-black/60 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute left-0 right-0 mt-1.5 z-50 bg-white dark:bg-[#0c241d] border border-[#0b241e]/14 dark:border-[#b8fee6]/18 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Search Box Header */}
-          <div className="p-2 border-b border-slate-800/80 bg-slate-950/80">
+          <div className="p-2 border-b border-[#0b241e]/10 dark:border-[#b8fee6]/12 bg-[#f3f8f5] dark:bg-[#071a15]">
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-[#5c756c] absolute left-3 top-2.5" />
               <input
                 ref={inputRef}
                 type="text"
@@ -156,7 +158,7 @@ export const CategoryCombobox: React.FC<CategoryComboboxProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={handleKeyDown}
-                className="w-full pl-9 pr-8 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#0c241d] border border-[#0b241e]/12 dark:border-[#b8fee6]/16 rounded-lg text-xs text-[#0b241e] dark:text-[#ecf7f2] placeholder:text-[#789088] focus:outline-none focus:border-[#28a97d]"
               />
               {search && (
                 <button
@@ -219,8 +221,8 @@ export const CategoryCombobox: React.FC<CategoryComboboxProps> = ({
                     onClick={() => handleSelect(cat)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-blue-600/20 text-blue-300 font-semibold'
-                        : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                        ? 'bg-[#d8f7ea] text-[#0b241e] dark:bg-[#9ef5d8]/16 dark:text-[#b8fee6] font-semibold'
+                        : 'text-[#3a544b] dark:text-[#c7dfd7] hover:bg-[#eef4f1] dark:hover:bg-[#13332a]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 truncate">

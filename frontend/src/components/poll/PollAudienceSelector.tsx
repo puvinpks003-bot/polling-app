@@ -83,8 +83,8 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
     <div className="space-y-3">
       {/* Privacy Dropdown */}
       <div className="space-y-1.5">
-        <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
-          <Shield className="w-3.5 h-3.5 text-blue-400" />
+        <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#3a544b] dark:text-[#9ec2b6]">
+          <Shield className="w-3.5 h-3.5 text-[#197a5a] dark:text-[#9ef5d8]" />
           <span>Poll Audience Privacy (Who Can Receive &amp; Vote)</span>
         </label>
         <select
@@ -97,7 +97,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
               setSearchQuery('');
             }
           }}
-          className="w-full px-3.5 py-2.5 bg-slate-950/75 border border-blue-400/20 rounded-xl text-sm text-slate-100 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all cursor-pointer"
+          className="w-full px-3.5 py-2.5 bg-white/90 dark:bg-[#071a15]/85 border border-[#0b241e]/14 dark:border-[#b8fee6]/16 rounded-xl text-sm text-[#0b241e] dark:text-[#ecf7f2] focus:outline-none focus:border-[#28a97d] focus:ring-2 focus:ring-[#28a97d]/20 transition-all cursor-pointer"
         >
           <option value="all">All Employees (Send to everyone)</option>
           <option value="excluded_employees">Restricted Employees (My Employees Except...)</option>
@@ -124,8 +124,8 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
           )}
 
           {needsEmployeePicker && (
-            <span className="px-2 py-0.5 rounded-full bg-slate-800/90 border border-slate-700 text-slate-200 font-mono">
-              Recipients: <strong className="text-white">{eligibleRecipientCount}</strong> / {activeEmployees.length}
+            <span className="px-2 py-0.5 rounded-full bg-[#e6f0ec] dark:bg-[#13332a] border border-[#0b241e]/10 dark:border-[#b8fee6]/16 text-[#0b241e] dark:text-[#dceee7] font-mono">
+              Recipients: <strong>{eligibleRecipientCount}</strong> / {activeEmployees.length}
             </span>
           )}
         </div>
@@ -134,23 +134,23 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
       {/* Employee Picker Box (Shown for Restricted Employees & Only Share With) */}
       {needsEmployeePicker && (
         <div
-          className={`rounded-xl border p-3.5 space-y-3 ${
+          className={`rounded-2xl border p-3.5 space-y-3 ${
             isRestrictedMode
-              ? 'bg-rose-950/15 border-rose-500/25'
-              : 'bg-blue-950/15 border-blue-500/25'
+              ? 'bg-rose-50/70 border-rose-200 dark:bg-rose-950/15 dark:border-rose-500/25'
+              : 'bg-[#eef5f2] border-[#28a97d]/25 dark:bg-[#0b261f]/60 dark:border-[#9ef5d8]/22'
           }`}
         >
           {/* Picker Header + Actions */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="text-xs font-semibold text-white flex items-center gap-2">
+            <div className="text-xs font-bold text-[#0b241e] dark:text-white flex items-center gap-2">
               {isRestrictedMode ? (
                 <>
-                  <UserX className="w-4 h-4 text-rose-400" />
+                  <UserX className="w-4 h-4 text-rose-500" />
                   <span>Select Employees to Restrict ({selectedEmployeeIds.length} excluded)</span>
                 </>
               ) : (
                 <>
-                  <UserCheck className="w-4 h-4 text-blue-400" />
+                  <UserCheck className="w-4 h-4 text-[#197a5a] dark:text-[#9ef5d8]" />
                   <span>Select Employees to Share With ({selectedEmployeeIds.length} chosen)</span>
                 </>
               )}
@@ -161,7 +161,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                 type="button"
                 onClick={handleSelectAllFiltered}
                 disabled={filteredEmployees.length === 0}
-                className="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-slate-200 hover:bg-slate-800 disabled:opacity-40 cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0d2a22] border border-[#0b241e]/12 dark:border-[#b8fee6]/16 text-[#0b241e] dark:text-[#dceee7] hover:bg-[#e6f0ec] dark:hover:bg-[#143a2f] disabled:opacity-40 cursor-pointer transition-colors"
               >
                 Select All ({filteredEmployees.length})
               </button>
@@ -169,7 +169,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                 type="button"
                 onClick={handleClearSelection}
                 disabled={selectedEmployeeIds.length === 0}
-                className="px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-40 cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#0d2a22] border border-[#0b241e]/12 dark:border-[#b8fee6]/16 text-[#546d64] dark:text-[#8eb0a5] hover:text-[#0b241e] dark:hover:text-white disabled:opacity-40 cursor-pointer transition-colors"
               >
                 Clear
               </button>
@@ -178,13 +178,13 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
 
           {/* Search input */}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-[#5c756c] absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="Search employee by name, ID, mobile, or department..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-8 py-2 bg-slate-950/75 border border-blue-400/20 rounded-xl text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all"
+              className="w-full pl-9 pr-8 py-2 bg-white/95 dark:bg-[#071a15]/85 border border-[#0b241e]/14 dark:border-[#b8fee6]/16 rounded-xl text-xs text-[#0b241e] dark:text-[#ecf7f2] placeholder:text-[#789088] focus:outline-none focus:border-[#28a97d] focus:ring-2 focus:ring-[#28a97d]/20 transition-all"
             />
             {searchQuery && (
               <button
@@ -223,12 +223,12 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                     key={emp.id}
                     type="button"
                     onClick={() => handleToggleEmployee(emp.id)}
-                    className={`flex items-center justify-between gap-2.5 p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                    className={`flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                       isSelected
                         ? isRestrictedMode
-                          ? 'bg-rose-500/15 border-rose-500/50 text-white'
-                          : 'bg-blue-500/15 border-blue-500/50 text-white'
-                        : 'bg-slate-950/70 border-slate-800/90 text-slate-300 hover:border-slate-700 hover:bg-slate-900/70'
+                          ? 'bg-rose-100/80 border-rose-400/60 text-rose-950 dark:bg-rose-500/15 dark:border-rose-500/50 dark:text-white'
+                          : 'bg-[#d8f7ea] border-[#28a97d]/50 text-[#0b241e] dark:bg-[#9ef5d8]/15 dark:border-[#9ef5d8]/45 dark:text-white'
+                        : 'bg-white/85 border-[#0b241e]/10 text-[#2c473e] hover:border-[#28a97d]/35 dark:bg-[#071a15]/75 dark:border-[#b8fee6]/12 dark:text-[#c7dfd7] dark:hover:bg-[#0e2a22]'
                     }`}
                   >
                     <div className="min-w-0 flex items-center gap-2.5">
@@ -237,22 +237,22 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                           isSelected
                             ? isRestrictedMode
                               ? 'bg-rose-500 border-rose-400 text-white'
-                              : 'bg-blue-600 border-blue-400 text-white'
-                            : 'bg-slate-900 border-slate-700'
+                              : 'bg-[#0e3229] border-[#0e3229] text-[#b8fee6] dark:bg-[#b8fee6] dark:border-[#b8fee6] dark:text-[#07201a]'
+                            : 'bg-white dark:bg-[#0c241d] border-[#0b241e]/20 dark:border-[#b8fee6]/20'
                         }`}
                       >
                         {isSelected && <Check className="w-3 h-3" />}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-xs text-white truncate">
+                          <span className="font-semibold text-xs text-[#0b241e] dark:text-white truncate">
                             {emp.full_name}
                           </span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-blue-300 border border-slate-700/80">
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#e6f0ec] dark:bg-[#13332a] text-[#0e5a42] dark:text-[#9ef5d8] border border-[#0b241e]/10 dark:border-[#b8fee6]/16">
                             {emp.employee_id}
                           </span>
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono truncate">
+                        <div className="text-[10px] text-[#5c756c] dark:text-[#8eb0a5] font-mono truncate">
                           {cleanMobile || '—'}
                           {emp.department_name ? ` • ${emp.department_name}` : ''}
                         </div>

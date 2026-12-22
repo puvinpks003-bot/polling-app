@@ -1,6 +1,7 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 
 // Layouts
 import { AdminLayout } from './components/layout/AdminLayout';
@@ -16,7 +17,6 @@ const AdminSignupPage = lazy(() => import('./pages/auth/AdminSignupPage').then(m
 
 // Admin Pages
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then(m => ({ default: m.AdminDashboard })));
-const PollStatusPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.PollStatusPage })));
 const AllPollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.AllPollsPage })));
 const ActivePollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.ActivePollsPage })));
 const ScheduledPollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m => ({ default: m.ScheduledPollsPage })));
@@ -25,7 +25,6 @@ const ClosedPollsPage = lazy(() => import('./pages/admin/PollStatusPage').then(m
 const EmployeeManagement = lazy(() => import('./pages/admin/EmployeeManagement').then(m => ({ default: m.EmployeeManagement })));
 const ActiveEmployeesPage = lazy(() => import('./pages/admin/EmployeeManagement').then(m => ({ default: m.ActiveEmployeesPage })));
 const InactiveEmployeesPage = lazy(() => import('./pages/admin/EmployeeManagement').then(m => ({ default: m.InactiveEmployeesPage })));
-const DepartmentManagement = lazy(() => import('./pages/admin/DepartmentManagement').then(m => ({ default: m.DepartmentManagement })));
 const CreateEditPoll = lazy(() => import('./pages/admin/CreateEditPoll').then(m => ({ default: m.CreateEditPoll })));
 const PollResultsPage = lazy(() => import('./pages/admin/PollResultsPage').then(m => ({ default: m.PollResultsPage })));
 const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
@@ -38,6 +37,49 @@ const EmployeeDashboard = lazy(() => import('./pages/employee/EmployeeDashboard'
 const EmployeeVotingPage = lazy(() => import('./pages/employee/EmployeeVotingPage').then(m => ({ default: m.EmployeeVotingPage })));
 const EmployeeVotingHistory = lazy(() => import('./pages/employee/EmployeeVotingHistory').then(m => ({ default: m.EmployeeVotingHistory })));
 const EmployeeNotifications = lazy(() => import('./pages/employee/EmployeeNotifications').then(m => ({ default: m.EmployeeNotifications })));
+
+/**
+ * Video-inspired brief splash screen with a circular iris wipe reveal
+ * that unveils the themed workspace on initial load.
+ */
+const InitialIrisSplash: React.FC = () => {
+  const { isLoading } = useAuth();
+  const [phase, setPhase] = useState<'visible' | 'revealing' | 'done'>('visible');
+  const [minDelayDone, setMinDelayDone] = useState(false);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      setMinDelayDone(true);
+      return;
+    }
+    const t = window.setTimeout(() => setMinDelayDone(true), 650);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (!isLoading && minDelayDone && phase === 'visible') {
+      setPhase('revealing');
+      const doneTimer = window.setTimeout(() => setPhase('done'), 680);
+      return () => window.clearTimeout(doneTimer);
+    }
+  }, [isLoading, minDelayDone, phase]);
+
+  if (phase === 'done') return null;
+
+  return (
+    <div
+      aria-hidden={phase === 'revealing'}
+      className={`fixed inset-0 z-[120] pointer-events-none ${
+        phase === 'revealing' ? 'animate-iris-out' : 'pointer-events-auto'
+      }`}
+    >
+      <PollLoadingScreen subtitle="Team Polling Workspace" />
+    </div>
+  );
+};
 
 const ProtectedRoute: React.FC<{ allowedRole: 'admin' | 'employee'; children: React.ReactNode }> = ({
   allowedRole,
@@ -76,67 +118,69 @@ const RootRedirect: React.FC = () => {
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Suspense fallback={<PageLoadingFallback />}>
-          <Routes>
-            {/* Public Root & Login */}
-            <Route path="/" element={<RootRedirect />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/login/admin_user_signup" element={<AdminSignupPage />} />
-            <Route path="/login/admin" element={<Navigate to="/login/admin_user_signup" replace />} />
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <InitialIrisSplash />
+          <Suspense fallback={<PageLoadingFallback />}>
+            <Routes>
+              {/* Public Root & Login */}
+              <Route path="/" element={<RootRedirect />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/login/admin_user_signup" element={<AdminSignupPage />} />
+              <Route path="/login/admin" element={<Navigate to="/login/admin_user_signup" replace />} />
 
-            {/* Admin Routes */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute allowedRole="admin">
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<AdminDashboard />} />
-              <Route path="employees" element={<EmployeeManagement />} />
-              <Route path="employees/active" element={<ActiveEmployeesPage />} />
-              <Route path="employees/inactive" element={<InactiveEmployeesPage />} />
-              {/* <Route path="departments" element={<DepartmentManagement />} /> -- Retained for future use */}
-              <Route path="departments" element={<Navigate to="/admin" replace />} />
-              <Route path="polls" element={<AllPollsPage />} />
-              <Route path="polls/all" element={<AllPollsPage />} />
-              <Route path="polls/overview" element={<AllPollsPage />} />
-              <Route path="polls/active" element={<ActivePollsPage />} />
-              <Route path="polls/scheduled" element={<ScheduledPollsPage />} />
-              <Route path="polls/draft" element={<DraftPollsPage />} />
-              <Route path="polls/closed" element={<ClosedPollsPage />} />
-              <Route path="polls/create" element={<CreateEditPoll />} />
-              <Route path="results" element={<PollResultsPage />} />
-              <Route path="analytics" element={<AnalyticsPage />} />
-              <Route path="notifications" element={<NotificationsPage />} />
-              <Route path="reports" element={<ReportsPage />} />
-              <Route path="settings" element={<SettingsPage />} />
-            </Route>
+              {/* Admin Routes */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute allowedRole="admin">
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<AdminDashboard />} />
+                <Route path="employees" element={<EmployeeManagement />} />
+                <Route path="employees/active" element={<ActiveEmployeesPage />} />
+                <Route path="employees/inactive" element={<InactiveEmployeesPage />} />
+                <Route path="departments" element={<Navigate to="/admin" replace />} />
+                <Route path="polls" element={<AllPollsPage />} />
+                <Route path="polls/all" element={<AllPollsPage />} />
+                <Route path="polls/overview" element={<AllPollsPage />} />
+                <Route path="polls/active" element={<ActivePollsPage />} />
+                <Route path="polls/scheduled" element={<ScheduledPollsPage />} />
+                <Route path="polls/draft" element={<DraftPollsPage />} />
+                <Route path="polls/closed" element={<ClosedPollsPage />} />
+                <Route path="polls/create" element={<CreateEditPoll />} />
+                <Route path="results" element={<PollResultsPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+                <Route path="settings" element={<SettingsPage />} />
+              </Route>
 
-            {/* Employee Routes */}
-            <Route
-              path="/employee"
-              element={
-                <ProtectedRoute allowedRole="employee">
-                  <EmployeeLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<EmployeeDashboard />} />
-              <Route path="polls/:id" element={<EmployeeVotingPage />} />
-              <Route path="history" element={<EmployeeVotingHistory />} />
-              <Route path="notifications" element={<EmployeeNotifications />} />
-            </Route>
+              {/* Employee Routes */}
+              <Route
+                path="/employee"
+                element={
+                  <ProtectedRoute allowedRole="employee">
+                    <EmployeeLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<EmployeeDashboard />} />
+                <Route path="polls/:id" element={<EmployeeVotingPage />} />
+                <Route path="history" element={<EmployeeVotingHistory />} />
+                <Route path="notifications" element={<EmployeeNotifications />} />
+              </Route>
 
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-    </AuthProvider>
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

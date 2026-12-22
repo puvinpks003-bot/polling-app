@@ -1,50 +1,131 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
-    --background: 222 47% 98%;
-    --foreground: 222 47% 11%;
+    /* Botanical Mint & Warm Sand Light Mode (from Dashboard V22 video) */
+    --background: 150 18% 95%;
+    --foreground: 165 55% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 165 55% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 215 28% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 215 20% 95%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
-    --radius: 0.5rem;
+    --popover-foreground: 165 55% 9%;
+    --primary: 160 66% 36%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 158 32% 91%;
+    --secondary-foreground: 164 52% 11%;
+    --muted: 150 16% 91%;
+    --muted-foreground: 162 15% 36%;
+    --accent: 156 88% 86%;
+    --accent-foreground: 165 58% 10%;
+    --destructive: 0 74% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 160 22% 84%;
+    --input: 160 20% 82%;
+    --ring: 160 66% 36%;
+    --radius: 0.75rem;
+
+    /* Semantic Surface Tokens */
+    --canvas-bg: #eef4f1;
+    --canvas-glow-mint: rgba(164, 237, 208, 0.55);
+    --canvas-glow-warm: rgba(247, 219, 193, 0.48);
+    --canvas-glow-sky: rgba(203, 231, 243, 0.38);
+
+    --card-bg: rgba(255, 255, 255, 0.88);
+    --card-border: rgba(11, 36, 30, 0.08);
+    --card-shadow: 0 12px 32px -12px rgba(10, 38, 32, 0.09);
+
+    --sidebar-from: #0f3027;
+    --sidebar-mid: #0a251f;
+    --sidebar-to: #071915;
+    --sidebar-border: rgba(184, 254, 230, 0.14);
+    --sidebar-active-bg: #b8fee6;
+    --sidebar-active-fg: #07201a;
+    --sidebar-active-glow: 0 0 24px rgba(158, 245, 216, 0.5);
+
+    --hero-from: #0d2f27;
+    --hero-via: #133c31;
+    --hero-to: #0a241e;
+
+    --peach-bg: #f4be96;
+    --peach-hover: #f7cba9;
+    --peach-fg: #0c261f;
+
+    --mint-soft: #d7f8eb;
+    --mint-solid: #28a97d;
+    --peach-soft: #fbe0d2;
+    --sky-soft: #d3eaf6;
+    --ink-primary: #0b241e;
+    --ink-secondary: #49625a;
+    --ink-muted: #6c837b;
+    --scrollbar-thumb: rgba(14, 48, 39, 0.22);
+    --scrollbar-thumb-hover: rgba(14, 48, 39, 0.4);
   }
 
   .dark {
-    --background: 224 71% 4%;
-    --foreground: 213 31% 91%;
-    --card: 224 71% 7%;
-    --card-foreground: 213 31% 91%;
-    --popover: 224 71% 7%;
-    --popover-foreground: 213 31% 91%;
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 17%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 224 76% 48%;
+    /* Deep Forest Obsidian & Glowing Mint Night Mode (from Loading Splash) */
+    --background: 164 52% 4%;
+    --foreground: 156 42% 94%;
+    --card: 165 44% 8%;
+    --card-foreground: 156 42% 94%;
+    --popover: 165 44% 8%;
+    --popover-foreground: 156 42% 94%;
+    --primary: 156 76% 68%;
+    --primary-foreground: 164 60% 6%;
+    --secondary: 164 34% 14%;
+    --secondary-foreground: 156 42% 94%;
+    --muted: 164 30% 13%;
+    --muted-foreground: 158 18% 64%;
+    --accent: 158 55% 18%;
+    --accent-foreground: 156 90% 88%;
+    --destructive: 0 68% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 160 32% 18%;
+    --input: 160 30% 18%;
+    --ring: 156 76% 68%;
+
+    /* Semantic Surface Tokens */
+    --canvas-bg: #05110e;
+    --canvas-glow-mint: rgba(20, 82, 63, 0.45);
+    --canvas-glow-warm: rgba(120, 79, 46, 0.14);
+    --canvas-glow-sky: rgba(16, 72, 82, 0.24);
+
+    --card-bg: rgba(11, 30, 25, 0.86);
+    --card-border: rgba(184, 254, 230, 0.12);
+    --card-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.65);
+
+    --sidebar-from: #0a241e;
+    --sidebar-mid: #071c17;
+    --sidebar-to: #04100d;
+    --sidebar-border: rgba(184, 254, 230, 0.15);
+    --sidebar-active-bg: #b8fee6;
+    --sidebar-active-fg: #061c16;
+    --sidebar-active-glow: 0 0 26px rgba(184, 254, 230, 0.48);
+
+    --hero-from: #0b2922;
+    --hero-via: #113a2f;
+    --hero-to: #071a15;
+
+    --peach-bg: #f4be96;
+    --peach-hover: #f8cca9;
+    --peach-fg: #081e18;
+
+    --mint-soft: rgba(158, 245, 216, 0.14);
+    --mint-solid: #6ee7b7;
+    --peach-soft: rgba(244, 190, 150, 0.16);
+    --sky-soft: rgba(125, 211, 252, 0.14);
+    --ink-primary: #ecf7f2;
+    --ink-secondary: #98b8ad;
+    --ink-muted: #6c8e82;
+    --scrollbar-thumb: rgba(158, 245, 216, 0.22);
+    --scrollbar-thumb-hover: rgba(158, 245, 216, 0.4);
   }
+}
+
+html {
+  background-color: var(--canvas-bg);
+  color: var(--ink-primary);
 }
 
 body {
@@ -52,15 +133,52 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0b1329;
-  color: #f8fafc;
+  background-color: var(--canvas-bg);
+  color: var(--ink-primary);
   min-height: 100vh;
+  transition: background-color 0.28s ease, color 0.22s ease;
 }
 
-/* Sleek Dark Scrollbars */
+/* Signature Botanical Soft Ambient Canvas (Light + Night) */
+.theme-canvas {
+  background-color: var(--canvas-bg);
+  background-image:
+    radial-gradient(circle at 12% 8%, var(--canvas-glow-mint) 0%, transparent 42%),
+    radial-gradient(circle at 92% 90%, var(--canvas-glow-warm) 0%, transparent 44%),
+    radial-gradient(circle at 82% 14%, var(--canvas-glow-sky) 0%, transparent 38%);
+  background-attachment: fixed;
+}
+
+/* Signature Floating Dark Forest Side Rail */
+.forest-sidebar {
+  background: linear-gradient(180deg, var(--sidebar-from) 0%, var(--sidebar-mid) 52%, var(--sidebar-to) 100%);
+  border: 1px solid var(--sidebar-border);
+  box-shadow: 0 24px 60px -18px rgba(4, 22, 18, 0.55);
+}
+
+.dark .forest-sidebar {
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(184, 254, 230, 0.06);
+}
+
+/* Signature Forest Hero Banner (pops in both Light & Night modes) */
+.forest-hero {
+  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-via) 55%, var(--hero-to) 100%);
+  border: 1px solid rgba(184, 254, 230, 0.16);
+  box-shadow: 0 20px 50px -18px rgba(7, 30, 24, 0.42);
+}
+
+/* Frosted Botanical Card Surface */
+.botanical-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(18px);
+}
+
+/* Theme-aware Scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(71, 85, 105, 0.55) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -73,12 +191,12 @@ body {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(71, 85, 105, 0.55);
+  background-color: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(100, 116, 139, 0.8);
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 /* Animated Progress Bar Grow & Shimmer */
@@ -113,127 +231,56 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.35),
+    rgba(255, 255, 255, 0.38),
     transparent
   );
   animation: progressSheen 2.4s ease-in-out infinite;
 }
 
-/* Futuristic 3D Login Animations */
-@keyframes float3d {
+/* Video-Inspired Kinetic Splash Logo Animations */
+@keyframes splashBarDraw {
   0%, 100% {
-    transform: translateY(0px) rotateX(6deg) rotateY(-12deg);
+    transform: translateY(0px) scaleY(1);
+    opacity: 0.92;
+  }
+  45% {
+    transform: translateY(-4px) scaleY(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes splashDotPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.85;
+    box-shadow: 0 0 12px rgba(184, 254, 230, 0.35);
   }
   50% {
-    transform: translateY(-10px) rotateX(10deg) rotateY(-6deg);
+    transform: scale(1.22);
+    opacity: 1;
+    box-shadow: 0 0 26px rgba(184, 254, 230, 0.82);
   }
 }
 
-@keyframes orbitSpin {
-  from {
-    transform: rotateZ(0deg);
-  }
-  to {
-    transform: rotateZ(360deg);
-  }
-}
-
-@keyframes orbitSpinReverse {
-  from {
-    transform: rotateZ(360deg);
-  }
-  to {
-    transform: rotateZ(0deg);
-  }
-}
-
-@keyframes particleTwinkle {
+@keyframes splashHaloBreath {
   0%, 100% {
-    opacity: 0.25;
-    transform: scale(0.9);
+    transform: scale(0.95);
+    opacity: 0.55;
   }
   50% {
+    transform: scale(1.08);
     opacity: 0.9;
-    transform: scale(1.25);
   }
 }
 
-.animate-float-3d {
-  animation: float3d 5.5s ease-in-out infinite;
-}
-
-.animate-orbit-slow {
-  animation: orbitSpin 14s linear infinite;
-}
-
-.animate-orbit-reverse {
-  animation: orbitSpinReverse 18s linear infinite;
-}
-
-.animate-particle {
-  animation: particleTwinkle 4s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-float-3d,
-  .animate-orbit-slow,
-  .animate-orbit-reverse,
-  .animate-particle,
-  .animate-poll-bar-1,
-  .animate-poll-bar-2,
-  .animate-poll-bar-3,
-  .animate-poll-bar-4,
-  .animate-poll-progress {
-    animation: none;
-  }
-}
-
-/* Poll Loading Screen Animations */
-@keyframes pollBarPulse1 {
+@keyframes irisRevealOut {
   0% {
-    width: 26%;
-  }
-  50% {
-    width: 78%;
+    clip-path: circle(150% at 6% 8%);
+    opacity: 1;
   }
   100% {
-    width: 42%;
-  }
-}
-
-@keyframes pollBarPulse2 {
-  0% {
-    width: 12%;
-  }
-  50% {
-    width: 48%;
-  }
-  100% {
-    width: 22%;
-  }
-}
-
-@keyframes pollBarPulse3 {
-  0% {
-    width: 10%;
-  }
-  50% {
-    width: 36%;
-  }
-  100% {
-    width: 16%;
-  }
-}
-
-@keyframes pollBarPulse4 {
-  0% {
-    width: 12%;
-  }
-  50% {
-    width: 56%;
-  }
-  100% {
-    width: 26%;
+    clip-path: circle(0% at 6% 8%);
+    opacity: 0.95;
   }
 }
 
@@ -250,6 +297,54 @@ body {
     transform: translateX(260%);
     width: 35%;
   }
+}
+
+@keyframes pollBarPulse1 {
+  0% { width: 26%; }
+  50% { width: 78%; }
+  100% { width: 42%; }
+}
+
+@keyframes pollBarPulse2 {
+  0% { width: 14%; }
+  50% { width: 52%; }
+  100% { width: 26%; }
+}
+
+@keyframes pollBarPulse3 {
+  0% { width: 10%; }
+  50% { width: 38%; }
+  100% { width: 18%; }
+}
+
+@keyframes pollBarPulse4 {
+  0% { width: 16%; }
+  50% { width: 60%; }
+  100% { width: 28%; }
+}
+
+.animate-splash-bar-1 {
+  animation: splashBarDraw 1.8s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+.animate-splash-bar-2 {
+  animation: splashBarDraw 1.8s cubic-bezier(0.37, 0, 0.63, 1) 0.16s infinite;
+}
+
+.animate-splash-bar-3 {
+  animation: splashBarDraw 1.8s cubic-bezier(0.37, 0, 0.63, 1) 0.32s infinite;
+}
+
+.animate-splash-dot {
+  animation: splashDotPulse 1.8s ease-in-out infinite;
+}
+
+.animate-splash-halo {
+  animation: splashHaloBreath 3.2s ease-in-out infinite;
+}
+
+.animate-iris-out {
+  animation: irisRevealOut 0.65s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
 .animate-poll-bar-1 {
@@ -270,4 +365,48 @@ body {
 
 .animate-poll-progress {
   animation: pollProgressSweep 1.6s ease-in-out infinite;
+}
+
+/* Futuristic 3D Login Animations (retained for compatibility) */
+@keyframes float3d {
+  0%, 100% {
+    transform: translateY(0px) rotateX(6deg) rotateY(-12deg);
+  }
+  50% {
+    transform: translateY(-10px) rotateX(10deg) rotateY(-6deg);
+  }
+}
+
+.animate-float-3d {
+  animation: float3d 5.5s ease-in-out infinite;
+}
+
+/* Light-mode safety polish for native datetime/select controls */
+html:not(.dark) input[type="datetime-local"],
+html:not(.dark) input[type="date"],
+html:not(.dark) select {
+  color-scheme: light;
+}
+
+html.dark input[type="datetime-local"],
+html.dark input[type="date"],
+html.dark select {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-3d,
+  .animate-splash-bar-1,
+  .animate-splash-bar-2,
+  .animate-splash-bar-3,
+  .animate-splash-dot,
+  .animate-splash-halo,
+  .animate-iris-out,
+  .animate-poll-bar-1,
+  .animate-poll-bar-2,
+  .animate-poll-bar-3,
+  .animate-poll-bar-4,
+  .animate-poll-progress {
+    animation: none;
+  }
 }
