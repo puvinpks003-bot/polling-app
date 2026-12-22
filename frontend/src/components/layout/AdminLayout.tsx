@@ -148,10 +148,10 @@ export const AdminLayout: React.FC = () => {
       )}
 
       {/* New Floating Rounded Pill Side Rail (strictly original cosmic blue/indigo/purple colors) */}
-      <div className={`hidden md:block shrink-0 p-3 pr-0 transition-[width] duration-300 ease-out relative z-40 ${expanded ? 'w-[260px]' : 'w-[86px]'}`}>
+      <div className={`hidden md:block shrink-0 p-2.5 pr-0 transition-[width] duration-300 ease-out relative z-40 ${expanded ? 'w-[254px]' : 'w-[80px]'}`}>
         <aside
           aria-label="Admin Navigation Rail"
-          className="cosmic-sidebar sticky top-3 h-[calc(100vh-1.5rem)] rounded-[28px] flex flex-col justify-between py-4 px-2.5"
+          className="cosmic-sidebar sticky top-2.5 h-[calc(100vh-1.25rem)] rounded-[28px] flex flex-col justify-between py-4 px-2.5"
         >
           <div className="flex-1 flex flex-col min-h-0">
             {/* Brand + Expand/Collapse Toggle */}
@@ -392,7 +392,7 @@ export const AdminLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
         {/* Matching Floating Cosmic Pill Top Bar on Desktop */}
-        <div className="hidden md:block sticky top-3 z-30 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+        <div className="hidden md:block sticky top-2.5 z-30 w-full px-3 pt-2.5">
           <header className="cosmic-topbar h-16 px-4 lg:px-5 rounded-[24px] flex items-center justify-between gap-3">
             {/* Left Breadcrumb Pill */}
             <div className="flex items-center gap-2.5 min-w-0">
@@ -461,7 +461,7 @@ export const AdminLayout: React.FC = () => {
         </div>
 
         {/* Child Views */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-12">
+        <main className="flex-1 w-full px-3 py-4 pb-12">
           <Outlet />
         </main>
       </div>

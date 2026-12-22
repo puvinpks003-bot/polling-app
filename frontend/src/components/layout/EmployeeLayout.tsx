@@ -136,10 +136,10 @@ export const EmployeeLayout: React.FC = () => {
       )}
 
       {/* New Floating Rounded Pill Side Rail (strictly original cosmic blue/indigo/purple colors) */}
-      <div className={`hidden md:block shrink-0 p-3 pr-0 transition-[width] duration-300 ease-out relative z-40 ${expanded ? 'w-[252px]' : 'w-[86px]'}`}>
+      <div className={`hidden md:block shrink-0 p-2.5 pr-0 transition-[width] duration-300 ease-out relative z-40 ${expanded ? 'w-[248px]' : 'w-[80px]'}`}>
         <aside
           aria-label="Employee Navigation Rail"
-          className="cosmic-sidebar sticky top-3 h-[calc(100vh-1.5rem)] rounded-[28px] flex flex-col justify-between py-4 px-2.5"
+          className="cosmic-sidebar sticky top-2.5 h-[calc(100vh-1.25rem)] rounded-[28px] flex flex-col justify-between py-4 px-2.5"
         >
           <div className="flex-1 flex flex-col min-h-0">
             {/* Brand + Expand Toggle */}
@@ -379,7 +379,7 @@ export const EmployeeLayout: React.FC = () => {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
         {/* Matching Floating Cosmic Pill Top Bar */}
-        <div className="sticky top-3 z-30 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3">
+        <div className="sticky top-2.5 z-30 w-full px-3 pt-2.5">
           <header className="cosmic-topbar h-16 px-3.5 sm:px-5 rounded-[24px] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 flex-1 max-w-xl">
               <button
@@ -436,7 +436,7 @@ export const EmployeeLayout: React.FC = () => {
         </div>
 
         {/* Main Workspace */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-10">
+        <main className="flex-1 w-full px-3 py-4 pb-24 md:pb-10">
           <Outlet context={{ searchQuery, setSearchQuery } satisfies EmployeeOutletContext} />
         </main>
       </div>
