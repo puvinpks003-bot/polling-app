@@ -9,7 +9,7 @@ import { EmployeeLayout } from './components/layout/EmployeeLayout';
 import { PollLoadingScreen } from './components/ui/PollLoadingScreen';
 
 // Lightweight Route Loading Fallback
-const PageLoadingFallback: React.FC = () => <PollLoadingScreen />;
+const PageLoadingFallback: React.FC = () => <PollLoadingScreen fullScreen />;
 
 // Lazy Loaded Pages
 const LoginPage = lazy(() => import('./pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
@@ -47,7 +47,7 @@ const ProtectedRoute: React.FC<{ allowedRole: 'admin' | 'employee'; children: Re
   const { isAuthenticated, role, isLoading } = useAuth();
 
   if (isLoading) {
-    return <PollLoadingScreen subtitle="Verifying your session..." />;
+    return <PollLoadingScreen fullScreen subtitle="Verifying your session..." />;
   }
 
   if (!isAuthenticated) {
@@ -65,7 +65,7 @@ const RootRedirect: React.FC = () => {
   const { isAuthenticated, role, isLoading } = useAuth();
 
   if (isLoading) {
-    return <PollLoadingScreen />;
+    return <PollLoadingScreen fullScreen />;
   }
 
   if (!isAuthenticated) {

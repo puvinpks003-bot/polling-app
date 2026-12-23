@@ -1,31 +1,68 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { notificationApi } from '../../lib/api';
 import { ThemeToggleButton } from '../ui/ThemeToggleButton';
+import { SidebarClock } from './SidebarClock';
+import { PollLoadingScreen } from '../ui/PollLoadingScreen';
 import {
-  LayoutDashboard, Users, PlusCircle,
-  BarChart3, LineChart, Bell, FileSpreadsheet, Settings,
-  LogOut, Menu, X, ChevronRight, ShieldCheck,
-  PanelLeftClose, PanelLeftOpen, Vote
+  LayoutDashboard,
+  Users,
+  Vote,
+  BarChart3,
+  LineChart,
+  Bell,
+  FileSpreadsheet,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  ChevronDown,
+  Search,
+  Plus,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 
 const SIDEBAR_PREF_KEY = 'sg_one_admin_sidebar_expanded';
+
+interface NavSubItem {
+  label: string;
+  path: string;
+}
+
+interface NavGroupItem {
+  key: string;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  path?: string;
+  badge?: number;
+  children?: NavSubItem[];
+}
 
 export const AdminLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem(SIDEBAR_PREF_KEY) === 'true';
+      const saved = window.localStorage.getItem(SIDEBAR_PREF_KEY);
+      // Default to expanded so the walnut wood V32 console displays full tactile pills
+      return saved === null ? true : saved === 'true';
     } catch {
-      return false;
+      return true;
     }
   });
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
+    polls: true,
+    employees: false,
+  });
   const [unreadCount, setUnreadCount] = useState(0);
+  const [topSearch, setTopSearch] = useState('');
 
   useEffect(() => {
     try {
@@ -35,106 +72,408 @@ export const AdminLayout: React.FC = () => {
     }
   }, [expanded]);
 
+  // Auto-open parent accordion matching current route
   useEffect(() => {
-    notificationApi.list().then((items) => {
-      setUnreadCount(items.filter((n) => !n.is_read).length);
-    }).catch(() => {});
+    if (location.pathname.startsWith('/admin/polls')) {
+      setOpenMenus((prev) => ({ ...prev, polls: true }));
+    } else if (location.pathname.startsWith('/admin/employees')) {
+      setOpenMenus((prev) => ({ ...prev, employees: true }));
+    }
   }, [location.pathname]);
 
-  const navItems = [
-    { name: 'Dashboard', path: '/admin', icon: LayoutDashboard },
-    { name: 'Employee Management', path: '/admin/employees', icon: Users },
-    { name: 'Create Poll', path: '/admin/polls/create', icon: PlusCircle },
-    { name: 'Voting Results', path: '/admin/results', icon: BarChart3 },
-    { name: 'Analytics', path: '/admin/analytics', icon: LineChart },
-    { name: 'Notifications', path: '/admin/notifications', icon: Bell, badge: unreadCount },
-    { name: 'Reports', path: '/admin/reports', icon: FileSpreadsheet },
-    { name: 'Settings', path: '/admin/settings', icon: Settings },
+  useEffect(() => {
+    notificationApi
+      .list()
+      .then((items) => {
+        setUnreadCount(items.filter((n) => !n.is_read).length);
+      })
+      .catch(() => {});
+  }, [location.pathname]);
+
+  // '/' shortcut focuses search bar just like Dashboard V32
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleGlobalSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = topSearch.trim();
+    if (!q) {
+      navigate('/admin/polls/all');
+      return;
+    }
+    navigate(`/admin/polls/all?q=${encodeURIComponent(q)}`);
+  };
+
+  const navItems: NavGroupItem[] = [
+    { key: 'dashboard', label: 'Overview', path: '/admin', icon: LayoutDashboard },
+    {
+      key: 'polls',
+      label: 'Polls',
+      icon: Vote,
+      children: [
+        { label: 'All Polls', path: '/admin/polls/all' },
+        { label: 'Create Poll', path: '/admin/polls/create' },
+        { label: 'Active Polls', path: '/admin/polls/active' },
+        { label: 'Scheduled Polls', path: '/admin/polls/scheduled' },
+        { label: 'Draft Polls', path: '/admin/polls/draft' },
+        { label: 'Closed Polls', path: '/admin/polls/closed' },
+      ],
+    },
+    {
+      key: 'employees',
+      label: 'Employees',
+      icon: Users,
+      children: [
+        { label: 'All Employees', path: '/admin/employees' },
+        { label: 'Active Voters', path: '/admin/employees/active' },
+        { label: 'Inactive', path: '/admin/employees/inactive' },
+      ],
+    },
+    { key: 'results', label: 'Results', path: '/admin/results', icon: BarChart3 },
+    { key: 'analytics', label: 'Analytics', path: '/admin/analytics', icon: LineChart },
+    { key: 'reports', label: 'Reports', path: '/admin/reports', icon: FileSpreadsheet },
   ];
 
   const admin = user as any;
-  const adminName = admin?.full_name || admin?.username || 'Administrator';
-  const adminEmail = admin?.email || 'Admin';
+  const adminName = admin?.full_name || admin?.username || 'Admin';
+  const adminFirstName = adminName.trim().split(/\s+/)[0] || 'Admin';
   const adminInitial = adminName.trim().charAt(0).toUpperCase() || 'A';
 
-  const currentSectionLabel = (() => {
-    if (location.pathname === '/admin') return 'System Dashboard';
-    if (location.pathname.startsWith('/admin/employees')) return 'Employee Management';
-    if (location.pathname.startsWith('/admin/polls/create')) return 'Create Poll';
-    if (location.pathname.startsWith('/admin/polls')) return 'Poll Operations';
-    if (location.pathname.startsWith('/admin/results')) return 'Voting Results';
-    if (location.pathname.startsWith('/admin/analytics')) return 'Analytics';
-    if (location.pathname.startsWith('/admin/notifications')) return 'Notifications';
-    if (location.pathname.startsWith('/admin/reports')) return 'Reports & Exports';
-    if (location.pathname.startsWith('/admin/settings')) return 'System Settings';
-    return 'Enterprise Management';
-  })();
-
-  const isNavItemActive = (itemPath: string) => {
-    if (itemPath === '/admin') {
+  const isPathActive = (targetPath: string) => {
+    if (targetPath === '/admin') return location.pathname === '/admin';
+    if (targetPath === '/admin/polls/all') {
       return (
-        location.pathname === '/admin' ||
-        (location.pathname.startsWith('/admin/polls/') && !location.pathname.startsWith('/admin/polls/create'))
+        location.pathname === '/admin/polls' ||
+        location.pathname === '/admin/polls/all' ||
+        location.pathname === '/admin/polls/overview'
       );
     }
-    if (itemPath === '/admin/employees') {
-      return location.pathname.startsWith('/admin/employees');
+    return location.pathname === targetPath;
+  };
+
+  const isGroupActive = (item: NavGroupItem) => {
+    if (item.path) return isPathActive(item.path);
+    return Boolean(item.children?.some((c) => isPathActive(c.path)));
+  };
+
+  const toggleGroup = (item: NavGroupItem) => {
+    if (!expanded) {
+      setExpanded(true);
+      setOpenMenus((prev) => ({ ...prev, [item.key]: true }));
+      return;
     }
-    return location.pathname === itemPath;
+    setOpenMenus((prev) => ({ ...prev, [item.key]: !prev[item.key] }));
+  };
+
+  const renderSidebarBody = (isMobile = false) => {
+    const showFull = isMobile || expanded;
+
+    return (
+      <div className="flex flex-col h-full justify-between">
+        <div className="flex flex-col min-h-0 flex-1">
+          {/* Brand Plaque */}
+          <div className={`flex items-center gap-2 mb-2.5 ${showFull ? 'px-0.5' : 'flex-col'}`}>
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/admin');
+                if (isMobile) setMobileOpen(false);
+              }}
+              className={`v32-brand-plaque flex items-center rounded-2xl transition-transform hover:scale-[1.01] cursor-pointer min-w-0 ${
+                showFull ? 'flex-1 px-2.5 py-2 gap-2.5 text-left' : 'w-11 h-11 justify-center p-0'
+              }`}
+              title="SG ONE Polling Console"
+            >
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0">
+                <Vote className="w-4 h-4 keep-white" />
+              </div>
+              {showFull && (
+                <div className="min-w-0 leading-tight">
+                  <div className="text-[15px] font-black tracking-tight text-stone-900 truncate">
+                    SG ONE
+                  </div>
+                  <div className="text-[8.5px] font-bold tracking-[0.14em] text-stone-500 uppercase truncate">
+                    Polling Console
+                  </div>
+                </div>
+              )}
+            </button>
+
+            {isMobile ? (
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close side menu"
+                className="w-8 h-8 rounded-xl bg-black/30 border border-white/10 text-amber-100 hover:text-white flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                aria-label={expanded ? 'Collapse side menu' : 'Expand side menu'}
+                title={expanded ? 'Collapse menu' : 'Expand menu'}
+                className="w-7 h-7 rounded-lg bg-black/25 hover:bg-black/40 border border-white/10 text-amber-100/80 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                {expanded ? (
+                  <PanelLeftClose className="w-3.5 h-3.5" />
+                ) : (
+                  <PanelLeftOpen className="w-3.5 h-3.5" />
+                )}
+              </button>
+            )}
+          </div>
+
+          {/* Section Capsule Badge */}
+          {showFull && (
+            <div className="px-1 mb-2 flex items-center justify-between">
+              <span className="v32-section-badge px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-[0.16em] uppercase">
+                Console
+              </span>
+              <span className="text-[9px] font-bold tracking-[0.1em] uppercase text-amber-100/80">
+                Admin Hub
+              </span>
+            </div>
+          )}
+
+          {/* Recessed Nav Tray with 3D Tactile Pill Buttons */}
+          <nav
+            aria-label="Admin Navigation"
+            className={`v32-nav-tray rounded-2xl p-1.5 space-y-1 overflow-y-auto flex-1 min-h-0 ${
+              showFull ? '' : 'px-1'
+            }`}
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = isGroupActive(item);
+              const isAccordionOpen = Boolean(openMenus[item.key]) && showFull;
+
+              if (item.children) {
+                return (
+                  <div key={item.key} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(item)}
+                      title={!showFull ? item.label : undefined}
+                      className={`w-full flex items-center rounded-xl transition-all duration-150 cursor-pointer ${
+                        showFull ? 'px-2.5 py-1.5 justify-between gap-2' : 'w-10 h-10 mx-auto justify-center'
+                      } ${active ? 'v32-pill-btn-active' : 'v32-pill-btn'}`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            active ? 'text-amber-400' : 'opacity-80'
+                          }`}
+                        />
+                        {showFull && (
+                          <span className="text-[12.5px] font-semibold truncate">{item.label}</span>
+                        )}
+                      </span>
+                      {showFull && (
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 opacity-75 transition-transform duration-200 ${
+                            isAccordionOpen ? 'rotate-180 text-amber-400' : ''
+                          }`}
+                        />
+                      )}
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isAccordionOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          className="overflow-hidden"
+                        >
+                          <div className="v32-sub-tray rounded-xl py-1 px-1 space-y-0.5 ml-1">
+                            {item.children.map((sub) => {
+                              const subActive = isPathActive(sub.path);
+                              return (
+                                <NavLink
+                                  key={sub.path}
+                                  to={sub.path}
+                                  onClick={() => isMobile && setMobileOpen(false)}
+                                  className={`flex items-center justify-between gap-2 px-2 py-1 rounded-lg text-[10px] font-bold tracking-[0.06em] uppercase transition-colors ${
+                                    subActive
+                                      ? 'bg-orange-500/20 text-amber-300 border border-orange-400/30'
+                                      : 'text-amber-50/80 hover:text-white hover:bg-white/[0.08] border border-transparent'
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2 truncate">
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                        subActive
+                                          ? 'bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.9)]'
+                                          : 'bg-stone-500/60'
+                                      }`}
+                                    />
+                                    <span className="truncate">{sub.label}</span>
+                                  </span>
+                                </NavLink>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              }
+
+              return (
+                <NavLink
+                  key={item.key}
+                  to={item.path!}
+                  end={item.path === '/admin'}
+                  title={!showFull ? item.label : undefined}
+                  onClick={() => isMobile && setMobileOpen(false)}
+                  className={`w-full flex items-center rounded-xl transition-all duration-150 cursor-pointer ${
+                    showFull ? 'px-2.5 py-1.5 justify-between gap-2' : 'w-10 h-10 mx-auto justify-center'
+                  } ${active ? 'v32-pill-btn-active' : 'v32-pill-btn'}`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${active ? 'text-amber-400' : 'opacity-80'}`}
+                    />
+                    {showFull && (
+                      <span className="text-[12.5px] font-semibold truncate">{item.label}</span>
+                    )}
+                  </span>
+                  {showFull && active && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.9)] shrink-0" />
+                  )}
+                </NavLink>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Dock: Live Digital Clock + Utility Pills + Coral Log Out */}
+        <div className="pt-2 mt-2 space-y-1.5 shrink-0">
+          <SidebarClock compact={!showFull} />
+
+          <div className="v32-nav-tray rounded-2xl p-1.5 space-y-1">
+            <NavLink
+              to="/admin/notifications"
+              title={!showFull ? 'Notifications' : undefined}
+              onClick={() => isMobile && setMobileOpen(false)}
+              className={`relative w-full flex items-center rounded-xl transition-all duration-150 ${
+                showFull ? 'px-2.5 py-1.5 justify-between gap-2' : 'w-10 h-10 mx-auto justify-center'
+              } ${
+                isPathActive('/admin/notifications') ? 'v32-pill-btn-active' : 'v32-pill-btn'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <Bell
+                  className={`w-4 h-4 shrink-0 ${
+                    isPathActive('/admin/notifications') ? 'text-amber-400' : 'opacity-80'
+                  }`}
+                />
+                {showFull && (
+                  <span className="text-[12.5px] font-semibold truncate">Notifications</span>
+                )}
+              </span>
+              {unreadCount > 0 &&
+                (showFull ? (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-[0_0_8px_rgba(249,115,22,0.55)]">
+                    {unreadCount}
+                  </span>
+                ) : (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-[#2a1a10]" />
+                ))}
+            </NavLink>
+
+            <NavLink
+              to="/admin/settings"
+              title={!showFull ? 'Settings' : undefined}
+              onClick={() => isMobile && setMobileOpen(false)}
+              className={`w-full flex items-center rounded-xl transition-all duration-150 ${
+                showFull ? 'px-2.5 py-1.5 justify-between gap-2' : 'w-10 h-10 mx-auto justify-center'
+              } ${isPathActive('/admin/settings') ? 'v32-pill-btn-active' : 'v32-pill-btn'}`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <Settings
+                  className={`w-4 h-4 shrink-0 ${
+                    isPathActive('/admin/settings') ? 'text-amber-400' : 'opacity-80'
+                  }`}
+                />
+                {showFull && <span className="text-[12.5px] font-semibold truncate">Settings</span>}
+              </span>
+            </NavLink>
+          </div>
+
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Log Out"
+            title="Log Out"
+            className={`v32-logout-btn w-full flex items-center rounded-xl transition-all cursor-pointer active:scale-[0.98] ${
+              showFull ? 'px-3 py-2 gap-2.5 justify-center' : 'w-10 h-10 mx-auto justify-center p-0'
+            }`}
+          >
+            <LogOut className="w-4 h-4 shrink-0 keep-white" />
+            {showFull && (
+              <div className="text-left leading-tight">
+                <div className="text-[12.5px] font-bold keep-white">Log Out</div>
+                <div className="text-[8px] font-semibold tracking-[0.12em] uppercase text-white/75">
+                  Exit Admin Console
+                </div>
+              </div>
+            )}
+          </button>
+        </div>
+      </div>
+    );
   };
 
   return (
-    <div className="min-h-screen bg-[#04091b] text-slate-100 flex flex-col md:flex-row relative overflow-x-clip transition-colors duration-300">
-      {/* Ambient Cosmic Blue & Purple Spotlights (original dev colors) */}
-      <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-        <div className="absolute -top-40 -left-28 w-[34rem] h-[34rem] rounded-full bg-blue-600/15 blur-[130px]" />
-        <div className="absolute top-1/4 right-0 w-[30rem] h-[30rem] rounded-full bg-purple-600/15 blur-[140px]" />
-        <div className="absolute -bottom-32 left-1/3 w-[28rem] h-[28rem] rounded-full bg-indigo-600/12 blur-[130px]" />
-      </div>
-
-      {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[#060d24]/85 backdrop-blur-xl border-b border-blue-400/15">
-        <div className="flex items-center gap-2.5">
+    <div className="v32-shell min-h-screen text-zinc-100 flex flex-col md:flex-row relative overflow-x-clip transition-colors duration-300">
+      {/* Mobile Header */}
+      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-3.5 py-2.5 v32-topbar border-b border-white/[0.07]">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label={mobileOpen ? 'Close side menu' : 'Open side menu'}
-            title={mobileOpen ? 'Close menu' : 'Open menu'}
-            className="p-2 rounded-xl bg-slate-900/80 border border-blue-400/20 text-slate-200 hover:text-white cursor-pointer"
+            className="p-2 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-200 cursor-pointer"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-[0_6px_18px_rgba(79,70,229,0.45)] ring-1 ring-white/20">
-            <Vote className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-white shadow-[0_3px_10px_rgba(234,88,12,0.4)] shrink-0">
+            <Vote className="w-4 h-4 keep-white" />
           </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-sm font-black tracking-tight text-white">SG ONE</h1>
-              <span className="px-1.5 py-0.2 bg-blue-500/20 border border-blue-400/30 text-sky-300 text-[9px] font-bold rounded-md">
-                PRO
-              </span>
-            </div>
-            <p className="text-[10px] text-emerald-300 font-semibold">Admin Control Center</p>
+          <div className="min-w-0">
+            <h1 className="text-sm font-black tracking-tight text-white truncate">SG ONE</h1>
+            <p className="text-[9.5px] font-semibold text-amber-400 uppercase tracking-wider">
+              Admin Console
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <ThemeToggleButton variant="header" />
+          <ThemeToggleButton variant="segmented" />
           <button
             type="button"
             onClick={() => navigate('/admin/polls/create')}
             title="Create Poll"
-            className="p-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_14px_rgba(37,99,235,0.45)] ring-1 ring-white/20 cursor-pointer"
+            aria-label="Create Poll"
+            className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(234,88,12,0.4)] cursor-pointer"
           >
-            <PlusCircle className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={logout}
-            title="Logout"
-            aria-label="Logout"
-            className="p-2 rounded-full text-slate-300 hover:text-rose-300 hover:bg-rose-500/15 border border-blue-400/20 bg-slate-900/75 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
+            <Plus className="w-4 h-4 keep-white" />
           </button>
         </div>
       </header>
@@ -143,326 +482,122 @@ export const AdminLayout: React.FC = () => {
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/75 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-black/65 backdrop-blur-sm md:hidden"
         />
       )}
 
-      {/* New Floating Rounded Pill Side Rail (strictly original cosmic blue/indigo/purple colors) */}
-      <div className={`hidden md:block shrink-0 p-2.5 pr-0 transition-[width] duration-300 ease-out relative z-40 ${expanded ? 'w-[254px]' : 'w-[80px]'}`}>
+      {/* Desktop Floating Walnut Wood Sidebar */}
+      <div
+        className={`hidden md:block shrink-0 sticky top-0 self-start h-screen p-3 pr-0 transition-[width] duration-300 ease-out z-40 ${
+          expanded ? 'w-[244px]' : 'w-[84px]'
+        }`}
+      >
         <aside
           aria-label="Admin Navigation Rail"
-          className="cosmic-sidebar sticky top-2.5 h-[calc(100vh-1.25rem)] rounded-[28px] flex flex-col justify-between py-4 px-2.5"
+          className="v32-wood-sidebar h-full rounded-[24px] p-3 overflow-hidden"
         >
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Brand + Expand/Collapse Toggle */}
-            <div className={`flex items-center mb-5 ${expanded ? 'justify-between px-2' : 'flex-col gap-3'}`}>
-              <button
-                type="button"
-                onClick={() => navigate('/admin')}
-                className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
-                title="SG ONE Admin"
-              >
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-white shadow-[0_6px_20px_rgba(79,70,229,0.45)] ring-1 ring-white/20 shrink-0 group-hover:scale-105 transition-transform">
-                  <Vote className="w-5 h-5" />
-                </div>
-                {expanded && (
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-black text-base tracking-tight text-white">SG ONE</span>
-                      <span className="px-1.5 py-0.5 bg-blue-500/20 border border-blue-400/30 text-sky-300 text-[9px] font-bold rounded-md">
-                        PRO
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Admin Hub
-                    </span>
-                  </div>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setExpanded((prev) => !prev)}
-                aria-label={expanded ? 'Collapse side menu' : 'Expand side menu'}
-                title={expanded ? 'Collapse menu' : 'Expand menu'}
-                className="w-8 h-8 rounded-xl text-slate-400 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              >
-                {expanded ? (
-                  <PanelLeftClose className="w-4 h-4" />
-                ) : (
-                  <PanelLeftOpen className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-
-            {/* Navigation Items with Animated Active Pill + Notch + Floating Tooltips */}
-            <nav
-              className={`flex-1 space-y-1.5 px-0.5 ${expanded ? 'overflow-y-auto' : 'overflow-visible'}`}
-              aria-label="Admin Navigation"
-            >
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = isNavItemActive(item.path);
-                return (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    end
-                    className={`group relative flex items-center rounded-2xl transition-colors duration-200 cursor-pointer ${
-                      expanded ? 'px-3.5 py-2.5 gap-3 justify-between' : 'w-11 h-11 mx-auto justify-center'
-                    } ${
-                      active
-                        ? 'text-white font-semibold'
-                        : 'text-slate-300/85 hover:text-white hover:bg-white/[0.07]'
-                    }`}
-                  >
-                    {active && (
-                      <>
-                        <motion.span
-                          layoutId="admin-active-pill"
-                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className={`absolute inset-0 bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 shadow-[0_0_24px_rgba(59,130,246,0.55)] ring-1 ring-white/25 ${
-                            expanded ? 'rounded-2xl' : 'rounded-full'
-                          }`}
-                        />
-                        {!expanded && (
-                          <motion.span
-                            layoutId="admin-active-notch"
-                            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                            className="absolute -right-[17px] top-1/2 -translate-y-1/2 w-[5px] h-5 rounded-full bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.75)]"
-                          />
-                        )}
-                      </>
-                    )}
-
-                    <span className="relative z-10 flex items-center gap-3 min-w-0">
-                      <Icon
-                        className={`w-[18px] h-[18px] shrink-0 ${
-                          active ? 'text-white' : 'text-slate-400 group-hover:text-sky-300'
-                        }`}
-                      />
-                      {expanded && <span className="truncate text-[13px]">{item.name}</span>}
-                    </span>
-
-                    {item.badge && item.badge > 0 ? (
-                      expanded ? (
-                        <span
-                          className={`relative z-10 px-2 py-0.5 rounded-full text-[10px] font-bold leading-none ${
-                            active
-                              ? 'bg-white/25 text-white'
-                              : 'bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-[0_0_12px_rgba(59,130,246,0.55)]'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      ) : (
-                        <span className="absolute top-1.5 right-1.5 z-20 w-2 h-2 rounded-full bg-gradient-to-r from-sky-400 to-purple-500 ring-2 ring-[#070d23]" />
-                      )
-                    ) : null}
-
-                    {!expanded && (
-                      <span className="pointer-events-none opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 absolute left-[calc(100%+16px)] top-1/2 -translate-y-1/2 z-[70] whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#08112b] text-slate-100 border border-blue-400/25 shadow-[0_12px_28px_rgba(2,6,23,0.65)] text-xs font-semibold flex items-center gap-2">
-                        <span>{item.name}</span>
-                        {item.badge && item.badge > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-white text-[10px] font-bold leading-none">
-                            {item.badge}
-                          </span>
-                        ) : null}
-                      </span>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* Bottom Utility Cluster: Profile (expanded) + Light/Dark Toggle + Logout */}
-          <div className="pt-3 mt-3 border-t border-blue-400/15 space-y-1.5">
-            {expanded && (
-              <div className="mx-1 mb-2.5 px-3 py-2.5 rounded-2xl bg-white/[0.04] border border-blue-400/15 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-400 via-blue-500 to-purple-500 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-4 h-4 text-white" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[11px] font-bold text-white truncate">{adminName}</p>
-                  <p className="text-[10px] text-slate-400 truncate">Command Hub</p>
-                </div>
-              </div>
-            )}
-
-            <ThemeToggleButton variant="rail" expanded={expanded} />
-
-            <button
-              type="button"
-              onClick={logout}
-              aria-label="Logout"
-              title="Logout"
-              className={`group relative flex items-center rounded-2xl text-slate-300/85 hover:text-rose-300 hover:bg-rose-500/15 transition-colors cursor-pointer ${
-                expanded ? 'w-full px-3.5 py-2.5 gap-3 justify-start' : 'w-11 h-11 mx-auto justify-center'
-              }`}
-            >
-              <LogOut className="w-[18px] h-[18px] shrink-0" />
-              {expanded && <span className="text-[13px] font-medium">Logout</span>}
-              {!expanded && (
-                <span className="pointer-events-none opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 absolute left-[calc(100%+16px)] top-1/2 -translate-y-1/2 z-[70] whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#08112b] text-rose-200 border border-rose-400/25 shadow-[0_12px_28px_rgba(2,6,23,0.65)] text-xs font-semibold">
-                  Logout
-                </span>
-              )}
-            </button>
-          </div>
+          {renderSidebarBody(false)}
         </aside>
       </div>
 
-      {/* Mobile Floating Pill Drawer */}
+      {/* Mobile Walnut Wood Drawer */}
       <aside
-        className={`md:hidden fixed top-3 bottom-3 left-3 z-50 w-64 cosmic-sidebar rounded-[28px] flex flex-col justify-between py-5 px-3 transition-transform duration-200 ease-out ${
+        className={`md:hidden fixed top-3 bottom-3 left-3 z-50 w-[248px] v32-wood-sidebar rounded-[24px] p-3 transition-transform duration-200 ease-out ${
           mobileOpen ? 'translate-x-0' : '-translate-x-[120%]'
         }`}
       >
-        <div className="flex-1 flex flex-col min-h-0">
-          <div className="px-2 pb-5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-white ring-1 ring-white/20">
-                <Vote className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-black text-base text-white leading-tight">SG ONE</p>
-                <p className="text-[10px] font-semibold text-emerald-300">Admin Hub</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMobileOpen(false)}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
-              aria-label="Close side menu"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <nav className="flex-1 overflow-y-auto space-y-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = isNavItemActive(item.path);
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  end
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all ${
-                    active
-                      ? 'bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 text-white font-semibold shadow-[0_6px_20px_rgba(37,99,235,0.45)] ring-1 ring-white/20'
-                      : 'text-slate-300/85 hover:text-white hover:bg-white/[0.07]'
-                  }`}
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{item.name}</span>
-                  </span>
-                  {item.badge && item.badge > 0 ? (
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        active ? 'bg-white/25 text-white' : 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </NavLink>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="pt-3 mt-3 border-t border-blue-400/15 space-y-1.5">
-          <ThemeToggleButton variant="rail" expanded />
-          <button
-            type="button"
-            onClick={logout}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium text-slate-300 hover:text-rose-300 hover:bg-rose-500/15 transition-colors cursor-pointer"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Logout</span>
-          </button>
-        </div>
+        {renderSidebarBody(true)}
       </aside>
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
-        {/* Matching Floating Cosmic Pill Top Bar on Desktop */}
-        <div className="hidden md:block sticky top-2.5 z-30 w-full px-3 pt-2.5">
-          <header className="cosmic-topbar h-16 px-4 lg:px-5 rounded-[24px] flex items-center justify-between gap-3">
-            {/* Left Breadcrumb Pill */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex items-center gap-2 text-xs px-3.5 py-2 rounded-full bg-slate-950/55 border border-blue-400/20">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.85)] shrink-0" />
-                <span className="font-bold tracking-tight text-white">SG ONE</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="text-sky-300 font-semibold truncate">{currentSectionLabel}</span>
-              </div>
+        {/* Desktop Floating Top Bar (matches Dashboard V32 exact header) */}
+        <div className="hidden md:block sticky top-0 z-30 w-full px-3 pt-3 pb-2 v32-topbar-mask transition-colors duration-300">
+          <header className="v32-topbar h-[68px] px-5 rounded-[20px] flex items-center justify-between gap-4">
+            {/* Left Greeting */}
+            <div className="min-w-0 shrink-0">
+              <h2 className="text-[15px] font-bold tracking-tight text-white truncate leading-tight">
+                Hi, {adminFirstName}! Welcome back.
+              </h2>
+              <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+                Manage polls, analyze participation, and track votes with ease.
+              </p>
             </div>
 
-            {/* Right Actions Cluster */}
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => navigate('/admin/polls/create')}
-                className="px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-[0_6px_20px_rgba(37,99,235,0.48)] ring-1 ring-white/25 flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98]"
-              >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>Create Poll</span>
-              </button>
+            {/* Center Pill Search with '/' hint */}
+            <form
+              onSubmit={handleGlobalSearchSubmit}
+              className="relative flex-1 max-w-md mx-2"
+            >
+              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={topSearch}
+                onChange={(e) => setTopSearch(e.target.value)}
+                placeholder="Search polls..."
+                aria-label="Search polls"
+                className="v32-input w-full h-10 pl-10 pr-10 rounded-full bg-[#121316] border border-white/[0.08] text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55 focus:ring-2 focus:ring-orange-500/20 transition-all"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-zinc-500/15 border border-zinc-500/25 text-[10px] font-mono font-bold text-zinc-400">
+                /
+              </span>
+            </form>
 
-              <span className="h-6 w-px bg-blue-400/20 mx-0.5" aria-hidden="true" />
+            {/* Right Controls Cluster */}
+            <div className="flex items-center gap-2 shrink-0">
+              <ThemeToggleButton variant="segmented" />
 
               <button
                 type="button"
                 onClick={() => navigate('/admin/notifications')}
                 title="Notifications"
                 aria-label="Notifications"
-                className="relative w-9 h-9 rounded-full bg-slate-950/55 border border-blue-400/20 text-slate-200 hover:text-white hover:bg-white/[0.1] hover:border-blue-400/45 flex items-center justify-center transition-all cursor-pointer"
+                className="relative w-9 h-9 rounded-full bg-zinc-500/10 hover:bg-zinc-500/20 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 text-[10px] font-bold text-white flex items-center justify-center shadow-[0_0_10px_rgba(59,130,246,0.75)] ring-2 ring-[#09122d]">
-                    {unreadCount}
-                  </span>
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-[#1a1b1f]" />
                 )}
               </button>
 
-              <ThemeToggleButton variant="header" />
+              <button
+                type="button"
+                onClick={() => navigate('/admin/polls/create')}
+                title="Create Poll"
+                aria-label="Create Poll"
+                className="w-9 h-9 rounded-full bg-zinc-500/10 hover:bg-orange-500/20 border border-white/[0.08] hover:border-orange-500/40 text-zinc-300 hover:text-orange-400 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
 
-              <div className="flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-slate-950/55 border border-blue-400/20">
-                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shadow-[0_0_12px_rgba(99,102,241,0.5)] ring-1 ring-white/25 shrink-0">
-                  {adminInitial}
-                </div>
-                <div className="text-left leading-tight">
-                  <p className="text-xs font-bold text-white whitespace-nowrap">{adminName}</p>
-                  <p className="text-[10px] text-slate-400 font-mono truncate max-w-[155px]">
-                    {adminEmail}
-                  </p>
-                </div>
-              </div>
+              <div className="h-6 w-px bg-zinc-500/20 mx-0.5" aria-hidden="true" />
 
               <button
                 type="button"
-                onClick={logout}
-                title="Logout"
-                aria-label="Logout"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-slate-200 hover:text-rose-300 hover:bg-rose-500/18 border border-blue-400/20 hover:border-rose-400/40 bg-slate-950/55 transition-all cursor-pointer"
+                onClick={() => navigate('/admin/settings')}
+                className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full bg-zinc-500/10 border border-white/[0.08] hover:border-orange-500/35 transition-colors cursor-pointer"
+                title={admin?.email || adminName}
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden lg:inline">Logout</span>
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-black text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0 keep-white">
+                  {adminInitial}
+                </div>
+                <div className="text-left leading-tight">
+                  <p className="text-xs font-bold text-white whitespace-nowrap max-w-[115px] truncate">
+                    {adminFirstName}
+                  </p>
+                  <p className="text-[10px] text-zinc-400">Admin</p>
+                </div>
               </button>
             </div>
           </header>
         </div>
 
-        {/* Child Views */}
-        <main className="flex-1 w-full px-3 py-4 pb-12">
-          <Outlet />
+        {/* Page Outlet */}
+        <main className="flex-1 w-full px-3 pt-2 pb-10">
+          <Suspense fallback={<PollLoadingScreen />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

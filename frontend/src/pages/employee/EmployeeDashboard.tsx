@@ -1,97 +1,103 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { pollApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
-import { getPollCardCoverImage, getPollThemeMeta, MOVIE_HERO_IMAGE } from '../../lib/movieTheme';
+import {
+  getPollCardCoverImage,
+  getPollThemeMeta,
+  MOVIE_HERO_IMAGE,
+} from '../../lib/movieTheme';
 import { Poll } from '../../types';
-import { Card, Button, PollLoadingScreen } from '../../components/ui';
+import { Button, Card, PollLoadingScreen } from '../../components/ui';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import type { EmployeeOutletContext } from '../../components/layout/EmployeeLayout';
 import {
-  Vote, CheckCircle2, Clock, Calendar,
-  Lock, ArrowRight, BarChart3, LayoutGrid,
-  List, Sparkles, TrendingUp, Award, Play,
-  Film, Utensils, Compass, ShieldCheck
+  Vote,
+  CheckCircle2,
+  Calendar,
+  Lock,
+  ArrowRight,
+  BarChart3,
+  LayoutGrid,
+  List,
+  Sparkles,
+  History,
 } from 'lucide-react';
 
 type DashboardTab = 'active' | 'completed' | 'my_votes';
 type ViewMode = 'grid' | 'list';
 
-const PollCardOptionStrip: React.FC<{ poll: Poll; compact?: boolean }> = ({ poll, compact = false }) => {
+function formatCountdownBadge(endDatetime: string, nowMs: number): string {
+  if (!endDatetime) return 'OPEN NOW';
+  const diffMs = new Date(endDatetime).getTime() - nowMs;
+  if (diffMs <= 0) return 'CLOSING SOON';
+  const totalMins = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMins / (60 * 24));
+  const hours = Math.floor((totalMins % (60 * 24)) / 60);
+  const mins = totalMins % 60;
+  if (days > 0) return `ENDS IN ${days}D ${String(hours).padStart(2, '0')}H`;
+  return `ENDS IN ${String(hours).padStart(2, '0')}H ${String(mins).padStart(2, '0')}M`;
+}
+
+const FeaturedOptionThumbnails: React.FC<{ poll: Poll }> = ({ poll }) => {
   const { getOptionImage, markImageFailed } = usePollOptionImages(poll);
-  if (poll.voting_type === 'rating' || !poll.options || poll.options.length === 0) {
+
+  if (poll.voting_type === 'rating' || !poll.options?.length) {
     return (
-      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/60 border border-blue-400/15 text-[11px] text-slate-300 w-fit">
-        <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/12 border border-amber-500/25 text-xs font-semibold text-amber-500">
+        <Sparkles className="w-3.5 h-3.5" />
         <span>1–10 Rating Scale</span>
       </div>
     );
   }
 
-  const maxPreview = compact ? 3 : 4;
-  const previewOptions = poll.options.slice(0, maxPreview);
-  const remainingCount = poll.options.length - previewOptions.length;
+  const preview = poll.options.slice(0, 4);
+  const remaining = poll.options.length - preview.length;
 
   return (
-    <div className="flex items-center gap-2 pt-1 flex-wrap">
-      {previewOptions.map((opt) => {
-        const imgSrc = getOptionImage(opt.id);
-        return (
+    <div className="flex items-center gap-2 flex-wrap">
+      {preview.map((opt) => {
+        const src = getOptionImage(opt.id);
+        return src ? (
           <div
             key={opt.id}
             title={opt.text}
-            className="group/opt relative inline-flex flex-col items-center rounded-md bg-slate-950/80 border border-blue-400/20 overflow-hidden shadow-sm hover:border-blue-400/50 transition-all"
+            className="w-12 h-14 sm:w-[54px] sm:h-[62px] rounded-xl overflow-hidden border border-black/10 dark:border-white/15 shadow-sm shrink-0 bg-zinc-800/40"
           >
-            {imgSrc ? (
-              <div className="relative w-12 h-12 sm:w-14 sm:h-14 overflow-hidden bg-slate-900">
-                <OptionThumbnail
-                  src={imgSrc}
-                  alt={opt.text}
-                  size="md"
-                  onError={() => markImageFailed(opt.id)}
-                  className="w-full h-full rounded-none ring-0"
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
-                <span className="pointer-events-none absolute inset-x-1 bottom-0.5 text-[9px] font-semibold text-white truncate text-center drop-shadow">
-                  {opt.text}
-                </span>
-              </div>
-            ) : (
-              <span className="px-2.5 py-1.5 text-[11px] font-medium text-slate-200 max-w-[110px] truncate">
-                {opt.text}
-              </span>
-            )}
+            <OptionThumbnail
+              src={src}
+              alt={opt.text}
+              size="md"
+              onError={() => markImageFailed(opt.id)}
+              className="w-full h-full sm:w-full sm:h-full rounded-none ring-0"
+            />
           </div>
+        ) : (
+          <span
+            key={opt.id}
+            className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-zinc-500/12 border border-zinc-500/20 text-zinc-700 dark:text-zinc-200 max-w-[120px] truncate"
+          >
+            {opt.text}
+          </span>
         );
       })}
-      {remainingCount > 0 && (
-        <span className="inline-flex items-center justify-center h-12 sm:h-14 px-2.5 rounded-md text-[11px] font-semibold text-slate-200 bg-slate-900/90 border border-blue-400/20">
-          +{remainingCount} more
+      {remaining > 0 && (
+        <span className="h-14 px-2.5 rounded-xl bg-zinc-500/12 border border-zinc-500/20 text-[11px] font-bold text-zinc-600 dark:text-zinc-300 flex items-center">
+          +{remaining}
         </span>
       )}
     </div>
   );
 };
 
-function CategoryIcon({ categoryName }: { categoryName?: string | null }) {
-  const lower = (categoryName || '').toLowerCase();
-  if (lower.includes('movie') || lower.includes('cinema') || lower.includes('theater')) {
-    return <Film className="w-3 h-3 text-amber-400" />;
-  }
-  if (lower.includes('hotel') || lower.includes('food') || lower.includes('dining') || lower.includes('lunch')) {
-    return <Utensils className="w-3 h-3 text-sky-400" />;
-  }
-  if (lower.includes('outing') || lower.includes('trip')) {
-    return <Compass className="w-3 h-3 text-purple-400" />;
-  }
-  return <Sparkles className="w-3 h-3 text-emerald-400" />;
-}
-
 export const EmployeeDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isDark } = useTheme();
   const [searchParams, setSearchParams] = useSearchParams();
   const outletContext = useOutletContext<EmployeeOutletContext | undefined>();
   const employee = user as any;
@@ -99,6 +105,12 @@ export const EmployeeDashboard: React.FC = () => {
   const [polls, setPolls] = useState<Poll[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const tabParam = searchParams.get('tab');
   const activeTab: DashboardTab =
@@ -114,20 +126,20 @@ export const EmployeeDashboard: React.FC = () => {
 
   const searchQuery = outletContext?.searchQuery ?? searchParams.get('q') ?? '';
 
-  const loadPolls = async () => {
-    setLoading(true);
-    try {
-      const data = await pollApi.list();
-      setPolls(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadPolls();
+    let active = true;
+    pollApi
+      .list()
+      .then((data) => {
+        if (active) setPolls(data);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const activePolls = useMemo(
@@ -143,7 +155,8 @@ export const EmployeeDashboard: React.FC = () => {
     [polls]
   );
 
-  const participationRate = polls.length > 0 ? Math.round((myVotesPolls.length / polls.length) * 100) : 0;
+  const participationRate =
+    polls.length > 0 ? Math.round((myVotesPolls.length / polls.length) * 100) : 0;
 
   const displayedPolls = useMemo(() => {
     const base =
@@ -160,210 +173,275 @@ export const EmployeeDashboard: React.FC = () => {
       const inTitle = poll.title?.toLowerCase().includes(q);
       const inDesc = poll.description?.toLowerCase().includes(q);
       const inCategory = poll.category_name?.toLowerCase().includes(q);
-      const inOptions = (poll.options || []).some((o) => o.text?.toLowerCase().includes(q));
+      const inOptions = (poll.options || []).some((o) =>
+        o.text?.toLowerCase().includes(q)
+      );
       return Boolean(inTitle || inDesc || inCategory || inOptions);
     });
   }, [activeTab, activePolls, completedPolls, myVotesPolls, searchQuery]);
 
-  const firstName = (employee?.full_name || 'Team Member').trim().split(/\s+/)[0] || 'Team Member';
+  const firstName =
+    (employee?.full_name || 'Team Member').trim().split(/\s+/)[0] || 'Team Member';
+
+  const featuredPoll = activePolls[0] ?? null;
+  const featuredCover = featuredPoll
+    ? getPollCardCoverImage(featuredPoll, 0)
+    : MOVIE_HERO_IMAGE;
 
   if (loading) {
     return <PollLoadingScreen />;
   }
 
+  const tabs: { key: DashboardTab; label: string; count: number }[] = [
+    { key: 'active', label: 'Active', count: activePolls.length },
+    { key: 'completed', label: 'Completed', count: completedPolls.length },
+    { key: 'my_votes', label: 'My Votes', count: myVotesPolls.length },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Premium Welcome Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-blue-400/25 bg-gradient-to-r from-[#091538] via-[#0e1b48] to-[#1a1246] p-6 sm:p-7 shadow-[0_20px_50px_rgba(2,6,23,0.7)]">
-        {/* Right-side Thematic Artwork Blend */}
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-3/5 lg:w-1/2 overflow-hidden">
+    <div className="space-y-4">
+      {/* Option 2 — Seamless Featured Poll Spotlight Hero (NO hard seam line, adapts cleanly to Dark & Light Mode) */}
+      <motion.section
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className={`relative overflow-hidden rounded-2xl border p-5 sm:p-7 min-h-[205px] flex items-center transition-colors ${
+          isDark
+            ? 'bg-[#18191d] border-white/[0.08] shadow-[0_14px_36px_-16px_rgba(0,0,0,0.75)]'
+            : 'bg-white border-zinc-200/80 shadow-[0_12px_32px_-16px_rgba(15,23,42,0.14)]'
+        }`}
+      >
+        {/* Seamless right-side artwork using smooth CSS alpha mask (zero hard vertical seam!) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-[62%] sm:w-[58%] overflow-hidden"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 26%, rgba(0,0,0,0.88) 58%, black 100%)',
+            maskImage:
+              'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 26%, rgba(0,0,0,0.88) 58%, black 100%)',
+          }}
+        >
           <img
-            src={MOVIE_HERO_IMAGE}
+            src={featuredCover}
             alt=""
-            aria-hidden="true"
-            className="w-full h-full object-cover object-center opacity-40 sm:opacity-55 scale-105"
+            className={`w-full h-full object-cover object-center scale-105 ${
+              isDark ? 'opacity-80' : 'opacity-85'
+            }`}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#091538] via-[#0d1943]/85 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#091538]/80 via-transparent to-[#091538]/40" />
+          <div
+            className={`absolute inset-0 ${
+              isDark
+                ? 'bg-gradient-to-t from-[#18191d]/75 via-transparent to-[#18191d]/30'
+                : 'bg-gradient-to-t from-white/55 via-transparent to-white/20'
+            }`}
+          />
         </div>
 
-        {/* Subtle Purple/Blue Glow */}
-        <div className="pointer-events-none absolute -top-24 right-24 w-64 h-64 rounded-full bg-purple-500/20 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/60 border border-blue-400/20 backdrop-blur-md">
-              <span className="text-[11px] font-bold text-sky-300 uppercase tracking-wider">
-                {employee?.department || 'Engineering'}
-              </span>
-              <span className="text-slate-500">•</span>
-              <span className="text-[11px] font-mono text-slate-300">
-                ID: {employee?.employee_id || 'VOTER'}
-              </span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-white">
-              Welcome,{' '}
-              <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
-                {firstName}!
-              </span>
-            </h1>
-
-            <p className="text-xs sm:text-sm text-slate-200/85 leading-relaxed max-w-xl">
-              Your voice shapes our workplace. Participate in open surveys, team outings, and company decisions below.
-            </p>
-
-            {/* Quick Action Filter Pills inside Hero */}
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => setFilterTab('active')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'active'
-                    ? 'bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 text-white shadow-[0_6px_22px_rgba(37,99,235,0.5)] ring-1 ring-white/25'
-                    : 'bg-slate-950/60 hover:bg-slate-900/80 text-slate-200 border border-blue-400/25'
-                }`}
-              >
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Open for Voting ({activePolls.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFilterTab('completed')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'completed'
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-[0_6px_22px_rgba(124,58,237,0.45)] ring-1 ring-white/25'
-                    : 'bg-slate-950/60 hover:bg-slate-900/80 text-slate-200 border border-blue-400/25'
-                }`}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Completed Polls ({completedPolls.length})</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right Highlight Counter Card */}
-          <div className="flex items-center gap-3 self-start lg:self-center">
-            <div className="min-w-[136px] px-5 py-4 rounded-2xl bg-slate-950/75 border border-blue-400/25 backdrop-blur-xl text-center shadow-[0_12px_30px_rgba(2,6,23,0.65)]">
-              <div className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-sky-300 mb-1">
-                <Vote className="w-3.5 h-3.5" />
-                <span>Pending Polls</span>
+        {/* Left Content Stack */}
+        <div className="relative z-10 max-w-xl space-y-3.5">
+          {featuredPoll ? (
+            <>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/14 border border-amber-500/25 text-[10.5px] font-bold tracking-[0.08em] uppercase text-amber-600 dark:text-amber-400">
+                <span>Featured Poll</span>
+                <span className="opacity-50">·</span>
+                <span>{formatCountdownBadge(featuredPoll.end_datetime, nowMs)}</span>
               </div>
-              <p className="text-3xl font-black text-white leading-none">{activePolls.length}</p>
-              <p className="text-[10px] text-slate-400 mt-1.5">Ready for action</p>
-            </div>
-          </div>
+
+              <h1
+                className={`text-2xl sm:text-[28px] font-black tracking-tight leading-tight ${
+                  isDark ? 'text-white' : 'text-zinc-900'
+                }`}
+              >
+                {featuredPoll.title}
+              </h1>
+
+              <FeaturedOptionThumbnails poll={featuredPoll} />
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Button
+                  size="sm"
+                  onClick={() => navigate(`/employee/polls/${featuredPoll.id}`)}
+                  className="h-9 px-4 rounded-xl text-xs font-bold gap-1.5 keep-white"
+                >
+                  <span>Vote Now</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+
+                <button
+                  type="button"
+                  onClick={() => setFilterTab('completed')}
+                  className={`h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    isDark
+                      ? 'bg-[#121316]/85 hover:bg-white/[0.08] border-white/[0.1] text-zinc-200'
+                      : 'bg-white/90 hover:bg-zinc-50 border-zinc-200 text-zinc-700 shadow-xs'
+                  }`}
+                >
+                  Completed ({completedPolls.length})
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/14 border border-amber-500/25 text-[10.5px] font-bold tracking-[0.08em] uppercase text-amber-600 dark:text-amber-400">
+                <span>{employee?.department || 'Voter Portal'}</span>
+                <span className="opacity-50">·</span>
+                <span>All Caught Up</span>
+              </div>
+
+              <h1
+                className={`text-2xl sm:text-[28px] font-black tracking-tight leading-tight ${
+                  isDark ? 'text-white' : 'text-zinc-900'
+                }`}
+              >
+                Welcome back, {firstName}!
+              </h1>
+
+              <p
+                className={`text-xs sm:text-sm max-w-md leading-relaxed ${
+                  isDark ? 'text-zinc-300' : 'text-zinc-600'
+                }`}
+              >
+                You&apos;ve answered every open survey right now. New polls assigned to you will appear right here.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Button
+                  size="sm"
+                  onClick={() => setFilterTab('completed')}
+                  className="h-9 px-4 rounded-xl text-xs font-bold gap-1.5 keep-white"
+                >
+                  <span>Completed Polls ({completedPolls.length})</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/employee/history')}
+                  className={`h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    isDark
+                      ? 'bg-[#121316]/85 hover:bg-white/[0.08] border-white/[0.1] text-zinc-200'
+                      : 'bg-white/90 hover:bg-zinc-50 border-zinc-200 text-zinc-700 shadow-xs'
+                  }`}
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>Voting History</span>
+                </button>
+              </div>
+            </>
+          )}
         </div>
-      </div>
+      </motion.section>
 
-      {/* Dashboard Statistics & Participation Overview */}
+      {/* Compact 4-Card Metric Strip (exact Option 2 rhythm) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <Card className="p-4 bg-[#0a132e]/85 border-blue-400/15 hover:border-blue-400/35 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Open Polls</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-400/25 flex items-center justify-center text-blue-400">
-              <Clock className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-white mt-2">{activePolls.length}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Awaiting your ballot</p>
+        <Card className="p-4 sm:p-5 hover:border-orange-500/30 transition-colors">
+          <p className="text-xs font-medium text-zinc-400">Open Polls</p>
+          <p
+            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+              isDark ? 'text-white' : 'text-zinc-900'
+            }`}
+          >
+            {activePolls.length}
+          </p>
         </Card>
 
-        <Card className="p-4 bg-[#0a132e]/85 border-blue-400/15 hover:border-purple-400/35 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">My Votes Cast</span>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-400">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-white mt-2">{myVotesPolls.length}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Submitted decisions</p>
+        <Card className="p-4 sm:p-5 hover:border-emerald-500/30 transition-colors">
+          <p className="text-xs font-medium text-zinc-400">Votes Cast</p>
+          <p
+            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+              isDark ? 'text-white' : 'text-zinc-900'
+            }`}
+          >
+            {myVotesPolls.length}
+          </p>
         </Card>
 
-        <Card className="p-4 bg-[#0a132e]/85 border-blue-400/15 hover:border-indigo-400/35 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Completed</span>
-            <div className="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-400">
-              <Award className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-2xl font-black text-white mt-2">{completedPolls.length}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Voted or concluded</p>
+        <Card className="p-4 sm:p-5 hover:border-amber-500/30 transition-colors">
+          <p className="text-xs font-medium text-zinc-400">Completed</p>
+          <p
+            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+              isDark ? 'text-white' : 'text-zinc-900'
+            }`}
+          >
+            {completedPolls.length}
+          </p>
         </Card>
 
-        <Card className="p-4 bg-[#0a132e]/85 border-blue-400/15 hover:border-sky-400/35 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">Participation</span>
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-sky-400">
-              <TrendingUp className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="flex items-baseline justify-between mt-2">
-            <p className="text-2xl font-black text-white">{participationRate}%</p>
-            <span className="text-[11px] font-mono text-slate-400">
-              {myVotesPolls.length}/{polls.length}
-            </span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-800/90 mt-2 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 transition-all duration-500"
-              style={{ width: `${participationRate}%` }}
+        <Card className="p-4 sm:p-5 hover:border-orange-500/30 transition-colors">
+          <p className="text-xs font-medium text-zinc-400">Participation</p>
+          <p
+            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+              isDark ? 'text-white' : 'text-zinc-900'
+            }`}
+          >
+            {participationRate}%
+          </p>
+          <div className="w-full h-1.5 rounded-full bg-zinc-500/20 mt-3 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${participationRate}%` }}
+              transition={{ duration: 0.65, ease: 'easeOut' }}
+              className="h-full rounded-full bg-gradient-to-r from-[#f59e0b] via-[#fb923c] to-[#ea580c]"
             />
           </div>
         </Card>
       </div>
 
-      {/* Filter Tabs (Active, Completed, My Votes) + Grid/List View Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 p-1.5 bg-[#0a132e]/90 border border-blue-400/20 rounded-xl overflow-x-auto">
-          <button
-            type="button"
-            onClick={() => setFilterTab('active')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'active'
-                ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5" />
-            <span>Active ({activePolls.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab('completed')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'completed'
-                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-purple-500/25'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Completed ({completedPolls.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilterTab('my_votes')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'my_votes'
-                ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md shadow-emerald-500/25'
-                : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>My Votes ({myVotesPolls.length})</span>
-          </button>
+      {/* Minimal Underline Filter Tabs + View Switcher (exact Option 2 bar) */}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 border-b pb-0.5 ${
+          isDark ? 'border-white/[0.08]' : 'border-zinc-200'
+        }`}
+      >
+        <div className="flex items-center gap-6 overflow-x-auto">
+          {tabs.map((tab) => {
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setFilterTab(tab.key)}
+                className={`relative pb-3 text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? isDark
+                      ? 'text-white font-bold'
+                      : 'text-zinc-900 font-bold'
+                    : isDark
+                    ? 'text-zinc-400 hover:text-zinc-200'
+                    : 'text-zinc-500 hover:text-zinc-800'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tab.count > 0 && (
+                  <span
+                    className={`ml-1.5 text-[11px] font-mono ${
+                      active ? 'text-orange-500' : 'opacity-65'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+                {active && (
+                  <motion.span
+                    layoutId="emp-dashboard-tab-underline"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute bottom-[-1px] inset-x-0 h-[2.5px] rounded-full bg-gradient-to-r from-[#f59e0b] to-[#ea580c]"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
 
-        {/* View Toggle & Search Indicator */}
-        <div className="flex items-center justify-between sm:justify-end gap-3">
+        <div className="flex items-center gap-3 pb-2">
           {searchQuery.trim() && (
-            <div className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 border border-blue-400/20 px-3 py-1.5 rounded-lg">
+            <div className="flex items-center gap-2 text-xs text-zinc-400">
               <span>
-                Showing <strong className="text-white">{displayedPolls.length}</strong> match
-                {displayedPolls.length === 1 ? '' : 'es'}
+                <strong className={isDark ? 'text-white' : 'text-zinc-900'}>
+                  {displayedPolls.length}
+                </strong>{' '}
+                match{displayedPolls.length === 1 ? '' : 'es'}
               </span>
               {outletContext?.setSearchQuery && (
                 <button
@@ -374,7 +452,7 @@ export const EmployeeDashboard: React.FC = () => {
                     next.delete('q');
                     setSearchParams(next, { replace: true });
                   }}
-                  className="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer"
+                  className="text-orange-500 hover:text-orange-400 font-semibold cursor-pointer"
                 >
                   Clear
                 </button>
@@ -383,9 +461,13 @@ export const EmployeeDashboard: React.FC = () => {
           )}
 
           <div
-            className="inline-flex items-center gap-1 p-1 bg-[#0a132e]/90 border border-blue-400/20 rounded-xl"
             role="group"
             aria-label="Poll view layout"
+            className={`inline-flex items-center p-0.5 rounded-lg border ${
+              isDark
+                ? 'bg-[#18191d] border-white/[0.08]'
+                : 'bg-white border-zinc-200'
+            }`}
           >
             <button
               type="button"
@@ -393,13 +475,13 @@ export const EmployeeDashboard: React.FC = () => {
               title="Grid view"
               aria-label="Grid view"
               aria-pressed={viewMode === 'grid'}
-              className={`p-2 rounded-lg transition-all cursor-pointer ${
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 viewMode === 'grid'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-orange-500/18 text-orange-500'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
@@ -407,65 +489,73 @@ export const EmployeeDashboard: React.FC = () => {
               title="List view"
               aria-label="List view"
               aria-pressed={viewMode === 'list'}
-              className={`p-2 rounded-lg transition-all cursor-pointer ${
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 viewMode === 'list'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-orange-500/18 text-orange-500'
+                  : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              <List className="w-4 h-4" />
+              <List className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Poll Cards Section */}
+      {/* Poll Cards Grid / List (exact Option 2 inset square cover thumbnails) */}
       {displayedPolls.length === 0 ? (
-        <Card className="p-12 text-center bg-[#0a132e]/85 border-blue-400/20 rounded-2xl">
-          <Vote className="w-12 h-12 mx-auto text-blue-400/60 mb-3" />
-          <p className="text-base font-bold text-white">
+        <Card className="p-10 text-center rounded-2xl">
+          <div className="w-11 h-11 rounded-xl bg-amber-500/12 border border-amber-500/25 flex items-center justify-center mx-auto mb-3">
+            <Vote className="w-5 h-5 text-amber-500" />
+          </div>
+          <p
+            className={`text-sm font-bold ${isDark ? 'text-white' : 'text-zinc-900'}`}
+          >
             {searchQuery.trim()
               ? 'No matching polls found'
               : activeTab === 'active'
-              ? 'No pending polls!'
+              ? 'No pending polls right now'
               : activeTab === 'my_votes'
               ? 'No votes submitted yet'
               : 'No completed polls yet'}
           </p>
-          <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+          <p className="text-xs text-zinc-400 mt-1 max-w-md mx-auto">
             {searchQuery.trim()
-              ? 'Try another keyword or clear your search query to see all polls in this tab.'
+              ? 'Try another keyword or clear your search to see all polls.'
               : activeTab === 'active'
-              ? 'You have answered all available surveys. Check back later for new company polls.'
+              ? 'You have responded to all open polls. Check back later for new surveys.'
               : 'Polls you participate in will appear here.'}
           </p>
         </Card>
       ) : (
-        <div className={viewMode === 'grid' ? 'grid grid-cols-1 xl:grid-cols-2 gap-5' : 'flex flex-col gap-4'}>
+        <div
+          className={
+            viewMode === 'grid'
+              ? 'grid grid-cols-1 xl:grid-cols-2 gap-4'
+              : 'flex flex-col gap-3.5'
+          }
+        >
           {displayedPolls.map((poll, index) => {
             const hasVoted = Boolean(poll.has_voted);
             const isClosed = poll.status === 'closed';
             const coverImage = getPollCardCoverImage(poll, index);
             const themeMeta = getPollThemeMeta(poll);
-            const categoryLabel = poll.category_name || themeMeta.badgeLabel || 'Company Poll';
-            const usePurpleCta = index % 2 === 1;
+            const categoryLabel =
+              poll.category_name || themeMeta.badgeLabel || 'Company Poll';
 
             return (
-              <div
+              <motion.div
                 key={poll.id}
+                whileHover={{ y: -2 }}
+                transition={{ duration: 0.2 }}
                 onClick={() => navigate(`/employee/polls/${poll.id}`)}
-                className={`group relative overflow-hidden rounded-2xl border border-blue-400/20 bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 hover:border-blue-400/50 shadow-[0_12px_32px_rgba(2,6,23,0.6)] hover:shadow-[0_18px_42px_rgba(37,99,235,0.22)] transition-all duration-300 cursor-pointer flex ${
-                  viewMode === 'grid'
-                    ? 'flex-col sm:flex-row items-stretch'
-                    : 'flex-col md:flex-row items-stretch'
-                }`}
+                className="v32-card group rounded-2xl border hover:border-orange-500/45 p-3 flex items-stretch gap-3.5 sm:gap-4 cursor-pointer transition-colors"
               >
-                {/* Large Left Visual Thumbnail */}
+                {/* Inset Rounded Square Cover Thumbnail */}
                 <div
-                  className={`relative shrink-0 overflow-hidden bg-slate-900 ${
+                  className={`relative shrink-0 overflow-hidden rounded-xl bg-zinc-800/40 ${
                     viewMode === 'grid'
-                      ? 'w-full sm:w-44 md:w-48 h-44 sm:h-auto'
-                      : 'w-full md:w-52 h-40 md:h-auto'
+                      ? 'w-24 sm:w-28 md:w-32 aspect-square'
+                      : 'w-24 sm:w-32 h-24 sm:h-28'
                   }`}
                 >
                   <img
@@ -474,68 +564,62 @@ export const EmployeeDashboard: React.FC = () => {
                     loading="lazy"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   />
-                  {/* Smooth gradient edge blending into card content */}
-                  <div className="hidden sm:block absolute inset-y-0 right-0 w-14 bg-gradient-to-l from-[#0b1431] to-transparent" />
-                  <div className="sm:hidden absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#0b1431] to-transparent" />
                 </div>
 
                 {/* Card Body */}
-                <div className="flex-1 min-w-0 p-4 sm:p-5 flex flex-col justify-between gap-3.5">
-                  <div className="space-y-2.5">
-                    {/* Top Badges Row */}
+                <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-100 bg-slate-950/75 border border-blue-400/25">
-                          <CategoryIcon categoryName={categoryLabel} />
-                          <span>{categoryLabel}</span>
+                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-500/14 text-amber-600 dark:text-amber-400 border border-amber-500/25 truncate max-w-[160px]">
+                          {categoryLabel}
                         </span>
                         {poll.anonymous_voting && (
-                          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold text-purple-300 bg-purple-500/15 border border-purple-400/25">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-500/12 text-zinc-400 border border-zinc-500/20">
                             <Lock className="w-2.5 h-2.5" />
-                            Anonymous
+                            Anon
                           </span>
                         )}
                       </div>
 
                       {hasVoted ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
                           <CheckCircle2 className="w-3 h-3" />
                           Voted
                         </span>
                       ) : isClosed ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold text-slate-300 bg-slate-800/80 border border-slate-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-zinc-500/15 text-zinc-400 border border-zinc-500/20 shrink-0">
                           Closed
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-300 bg-emerald-500/10 border border-emerald-400/25">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shrink-0">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                           Active
                         </span>
                       )}
                     </div>
 
-                    {/* Title & Description */}
-                    <div>
-                      <h3 className="text-base sm:text-lg font-extrabold text-white group-hover:text-sky-300 transition-colors leading-snug">
-                        {poll.title}
-                      </h3>
-                      {poll.description && (
-                        <p className="text-xs text-slate-300/80 line-clamp-2 mt-1 whitespace-pre-wrap break-words">
-                          {poll.description}
-                        </p>
-                      )}
-                    </div>
+                    <h3
+                      className={`text-[15px] sm:text-base font-extrabold leading-snug line-clamp-1 group-hover:text-orange-500 transition-colors ${
+                        isDark ? 'text-white' : 'text-zinc-900'
+                      }`}
+                    >
+                      {poll.title}
+                    </h3>
 
-                    {/* Larger Option Thumbnails */}
-                    <PollCardOptionStrip poll={poll} compact={viewMode === 'grid'} />
+                    {poll.description && (
+                      <p className="text-[11.5px] text-zinc-400 line-clamp-1">
+                        {poll.description}
+                      </p>
+                    )}
                   </div>
 
-                  {/* Card Footer */}
-                  <div className="pt-3 border-t border-blue-400/15 flex items-center justify-between gap-3 flex-wrap">
-                    <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span>Ends: {formatIndiaDateTime(poll.end_datetime, true)}</span>
-                    </div>
+                  {/* Footer */}
+                  <div className="flex items-center justify-between gap-2 pt-2 flex-wrap">
+                    <span className="text-[10.5px] text-zinc-400 inline-flex items-center gap-1 truncate">
+                      <Calendar className="w-3 h-3 shrink-0" />
+                      {formatIndiaDateTime(poll.end_datetime, true)}
+                    </span>
 
                     {hasVoted || isClosed ? (
                       <Button
@@ -545,10 +629,10 @@ export const EmployeeDashboard: React.FC = () => {
                           e.stopPropagation();
                           navigate(`/employee/polls/${poll.id}`);
                         }}
-                        className="rounded-xl bg-slate-900/90 hover:bg-slate-800 border-blue-400/25 gap-1.5"
+                        className="h-8 px-3 rounded-lg text-[11px] gap-1.5 shrink-0"
                       >
-                        <BarChart3 className="w-3.5 h-3.5 text-sky-400" />
-                        <span>View Details</span>
+                        <BarChart3 className="w-3 h-3 text-orange-500" />
+                        <span>Details</span>
                       </Button>
                     ) : (
                       <Button
@@ -557,19 +641,14 @@ export const EmployeeDashboard: React.FC = () => {
                           e.stopPropagation();
                           navigate(`/employee/polls/${poll.id}`);
                         }}
-                        className={`rounded-xl gap-1.5 font-bold text-white border-0 shadow-md transition-transform group-hover:translate-x-0.5 ${
-                          usePurpleCta
-                            ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-purple-500/30'
-                            : 'bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-blue-500/30'
-                        }`}
+                        className="h-8 px-3.5 rounded-lg text-[11px] font-bold keep-white shrink-0"
                       >
-                        <span>Vote Now</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        Vote Now
                       </Button>
                     )}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>

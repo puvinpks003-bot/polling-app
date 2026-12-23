@@ -1,17 +1,29 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { Button, ThemeToggleButton } from '../../components/ui';
-import { MinimalPortalBackdrop } from '../../components/auth/FuturisticLoginVisuals';
+import { SidebarClock } from '../../components/layout/SidebarClock';
+import { useTheme } from '../../context/ThemeContext';
 import {
-  Vote, User, Smartphone, ArrowRight,
-  CheckCircle2, AlertCircle, RefreshCw, KeyRound
+  Vote,
+  User,
+  Smartphone,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  KeyRound,
+  BarChart3,
+  ShieldCheck,
+  Zap,
 } from 'lucide-react';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const { isDark } = useTheme();
   const { loginEmployee, verifyEmployeeOtp } = useAuth();
 
   const [loading, setLoading] = useState(false);
@@ -130,84 +142,154 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const features = [
+    { icon: Zap, label: 'Instant Ballots', sub: 'Fast single, multi & rating polls' },
+    { icon: BarChart3, label: 'Live Analytics', sub: 'Real-time turnout & visual results' },
+    { icon: ShieldCheck, label: 'Authorized Access', sub: 'Automatic admin & voter routing' },
+  ];
+
   return (
-    <div className="login-light-surface min-h-screen flex items-center justify-center relative overflow-x-clip bg-[#070C18] text-white px-5 sm:px-8 py-10">
-      {/* Top-Right Theme Toggle */}
-      <div className="fixed top-5 right-5 z-20">
-        <ThemeToggleButton variant="floating" />
+    <div className="v32-shell min-h-screen flex items-center justify-center relative overflow-hidden px-4 sm:px-6 py-10 transition-colors duration-300">
+      {/* Subtle warm ambient studio glow */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+        <div
+          className={`absolute -top-32 left-1/4 w-[32rem] h-[32rem] rounded-full blur-[140px] ${
+            isDark ? 'bg-orange-500/[0.07]' : 'bg-orange-400/[0.12]'
+          }`}
+        />
+        <div
+          className={`absolute -bottom-32 right-1/4 w-[28rem] h-[28rem] rounded-full blur-[140px] ${
+            isDark ? 'bg-amber-600/[0.06]' : 'bg-amber-400/[0.10]'
+          }`}
+        />
       </div>
 
-      {/* Midnight Dot-Grid Backdrop */}
-      <MinimalPortalBackdrop />
+      {/* Top-Right Theme Toggle */}
+      <div className="fixed top-4 right-4 sm:top-5 sm:right-5 z-20">
+        <ThemeToggleButton variant="segmented" />
+      </div>
 
-      {/* Split-Screen Content Container */}
-      <main className="relative z-10 w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        {/* Left Branding Column */}
-        <section className="lg:col-span-6 xl:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left space-y-5">
-          <div className="w-12 h-12 rounded-xl bg-[#24D0EC] flex items-center justify-center shadow-[0_8px_24px_rgba(36,208,236,0.28)]">
-            <Vote className="w-6 h-6 text-[#07101F] stroke-[2.2]" />
+      {/* Unified V32 Split Console Card */}
+      <motion.main
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
+        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-[28px] p-3 gap-3 border shadow-2xl ${
+          isDark
+            ? 'bg-[#141519] border-white/[0.07] shadow-black/70'
+            : 'bg-[#dfe2e7]/80 border-black/[0.07] shadow-slate-900/10'
+        }`}
+      >
+        {/* Left Panel: Signature Walnut Wood Console Showcase */}
+        <section className="lg:col-span-5 v32-wood-sidebar rounded-[22px] p-5 sm:p-6 flex flex-col justify-between gap-6">
+          <div className="space-y-5">
+            {/* Brand Plaque */}
+            <div className="v32-brand-plaque inline-flex items-center gap-3 px-3.5 py-2.5 rounded-2xl w-full">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-white shadow-[0_4px_12px_rgba(234,88,12,0.45)] shrink-0">
+                <Vote className="w-5 h-5 keep-white" />
+              </div>
+              <div className="leading-tight">
+                <h1 className="text-[19px] font-black tracking-tight text-stone-900">SG ONE</h1>
+                <p className="text-[9.5px] font-bold tracking-[0.14em] uppercase text-stone-500">
+                  Polling Console
+                </p>
+              </div>
+            </div>
+
+            {/* Section Capsule & Tagline */}
+            <div className="space-y-2.5 px-0.5">
+              <span className="v32-section-badge inline-flex px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-[0.16em] uppercase">
+                Enterprise Portal
+              </span>
+              <h2 className="text-xl sm:text-[22px] font-extrabold tracking-tight text-amber-50 leading-snug">
+                Smart polling for faster team decisions.
+              </h2>
+              <p className="text-xs text-amber-100/75 leading-relaxed">
+                Launch polls, collect verified responses, and monitor live turnout from one unified console.
+              </p>
+            </div>
+
+            {/* Tactile Feature Pills in Recessed Walnut Tray */}
+            <div className="v32-nav-tray rounded-2xl p-2 space-y-1.5">
+              {features.map((f) => {
+                const Icon = f.icon;
+                return (
+                  <div
+                    key={f.label}
+                    className="v32-pill-btn rounded-xl px-3 py-2 flex items-center gap-3"
+                  >
+                    <div className="w-7 h-7 rounded-lg bg-orange-500/18 border border-orange-400/25 flex items-center justify-center text-amber-400 shrink-0">
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0 leading-tight">
+                      <p className="text-[12px] font-bold truncate">{f.label}</p>
+                      <p className="text-[10px] opacity-75 truncate">{f.sub}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
+          {/* Bottom Live Digital Clock */}
           <div className="space-y-2.5">
-            <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white leading-none">
-              SG ONE
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300/90 max-w-md">
-              Enterprise Employee Polling &amp; Voting Management
+            <SidebarClock />
+            <p className="text-[10px] text-amber-100/60 text-center">
+              &copy; {CURRENT_YEAR} SG ONE System · Internal Deployment
             </p>
           </div>
-
-          {/* Subtle Light-Mode Feature Chips (strictly blue/cyan/indigo palette, hidden in Dark Mode) */}
-          <div className="flex dark:hidden flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
-            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/80 text-cyan-800 border border-cyan-200/90 shadow-[0_6px_16px_-8px_rgba(14,165,233,0.28)] backdrop-blur-sm">
-              Instant Ballots
-            </span>
-            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/80 text-blue-800 border border-blue-200/90 shadow-[0_6px_16px_-8px_rgba(37,99,235,0.25)] backdrop-blur-sm">
-              Live Analytics
-            </span>
-            <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-white/80 text-indigo-800 border border-indigo-200/90 shadow-[0_6px_16px_-8px_rgba(79,70,229,0.25)] backdrop-blur-sm">
-              Secure Access
-            </span>
-          </div>
-
-          <p className="text-xs text-slate-500 pt-2">
-            &copy; {CURRENT_YEAR} SG ONE System. Internal Enterprise Deployment.
-          </p>
         </section>
 
-        {/* Right Employee Portal Login Card */}
-        <section className="lg:col-span-6 xl:col-span-5 flex justify-center lg:justify-end">
-          <div className="login-card-elevated w-full max-w-[400px] rounded-2xl bg-[#0D1629]/95 border border-[#24D0EC]/20 shadow-[0_0_65px_rgba(36,208,236,0.14),0_24px_60px_rgba(0,0,0,0.65)] p-7 sm:p-8 backdrop-blur-xl relative overflow-hidden">
-            {/* Subtle top accent bar visible in Light Mode */}
-            <div className="block dark:hidden pointer-events-none absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#24D0EC] via-blue-500 to-indigo-500" />
-            {/* Employee Portal Pill */}
+        {/* Right Panel: Clean Matte Sign-In Card */}
+        <section
+          className={`lg:col-span-7 rounded-[22px] p-6 sm:p-9 flex flex-col justify-center relative overflow-hidden border ${
+            isDark
+              ? 'bg-[#18191d] border-white/[0.06]'
+              : 'bg-white border-black/[0.06] shadow-sm'
+          }`}
+        >
+          {/* Subtle top warm accent line */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#f59e0b] via-[#fb923c] to-[#ea580c]"
+          />
+
+          <div className="w-full max-w-[380px] mx-auto">
+            {/* Portal Pill */}
             <div className="mb-4">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold bg-[#10293E] text-[#24D0EC] border border-[#1E4E68]">
-                Employee Portal
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/12 text-amber-500 border border-amber-500/25">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Unified Sign-In
               </span>
             </div>
 
             {/* Card Header */}
             <div className="mb-6">
-              <h2 className="text-2xl font-extrabold text-white tracking-tight">
-                Portal Identification
+              <h2
+                className={`text-2xl sm:text-[26px] font-black tracking-tight ${
+                  isDark ? 'text-white' : 'text-zinc-900'
+                }`}
+              >
+                {otpStep ? 'Verify Your Code' : 'Portal Identification'}
               </h2>
-              <p className="text-xs text-slate-400 mt-1">
-                Enter your registered details to access the portal
+              <p className={`text-xs mt-1.5 ${isDark ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                {otpStep
+                  ? `Enter the 6-digit OTP sent to +91${employeeMobile}`
+                  : 'Enter your registered details to access your admin or voter dashboard.'}
               </p>
             </div>
 
             {/* Feedback Messages */}
             {error && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-300 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-500 dark:text-rose-300 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
                 <span>{error}</span>
               </div>
             )}
 
             {successMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300 flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+              <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-600 dark:text-emerald-300 flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" />
                 <span>{successMsg}</span>
               </div>
             )}
@@ -218,20 +300,32 @@ export const LoginPage: React.FC = () => {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="portal-employee-name"
-                    className="block text-[11px] font-bold uppercase tracking-wider text-slate-300"
+                    className={`block text-[11px] font-bold uppercase tracking-wider ${
+                      isDark ? 'text-zinc-300' : 'text-zinc-700'
+                    }`}
                   >
                     Full Name or Employee ID
                   </label>
-                  <div className="h-12 rounded-xl bg-[#09101E] border border-slate-700/60 px-3.5 flex items-center gap-3 focus-within:border-[#24D0EC] focus-within:ring-1 focus-within:ring-[#24D0EC]/35 transition-all">
-                    <User className="w-4 h-4 text-[#24D0EC] shrink-0" />
+                  <div
+                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
+                      isDark
+                        ? 'bg-[#121316] border-white/[0.1]'
+                        : 'bg-[#f4f5f7] border-zinc-200'
+                    }`}
+                  >
+                    <User className="w-4 h-4 text-orange-500 shrink-0" />
                     <input
                       id="portal-employee-name"
                       type="text"
-                      placeholder="e.g. Selvakumar or SGCS001"
+                      placeholder="e.g. Selvakumar or admin"
                       value={employeeName}
                       onChange={(e) => setEmployeeName(e.target.value)}
                       required
-                      className="w-full bg-transparent text-sm text-white placeholder:text-slate-400/80 focus:outline-none"
+                      className={`w-full bg-transparent text-sm focus:outline-none ${
+                        isDark
+                          ? 'text-white placeholder:text-zinc-500'
+                          : 'text-zinc-900 placeholder:text-zinc-400'
+                      }`}
                     />
                   </div>
                 </div>
@@ -239,22 +333,43 @@ export const LoginPage: React.FC = () => {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="portal-employee-mobile"
-                    className="block text-[11px] font-bold uppercase tracking-wider text-slate-300"
+                    className={`block text-[11px] font-bold uppercase tracking-wider ${
+                      isDark ? 'text-zinc-300' : 'text-zinc-700'
+                    }`}
                   >
                     Registered Mobile Number
                   </label>
-                  <div className="h-12 rounded-xl bg-[#09101E] border border-slate-700/60 px-3.5 flex items-center gap-3 focus-within:border-[#24D0EC] focus-within:ring-1 focus-within:ring-[#24D0EC]/35 transition-all">
-                    <Smartphone className="w-4 h-4 text-[#24D0EC] shrink-0" />
+                  <div
+                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
+                      isDark
+                        ? 'bg-[#121316] border-white/[0.1]'
+                        : 'bg-[#f4f5f7] border-zinc-200'
+                    }`}
+                  >
+                    <Smartphone className="w-4 h-4 text-orange-500 shrink-0" />
+                    <span
+                      className={`text-xs font-mono font-bold pr-2 border-r ${
+                        isDark
+                          ? 'text-zinc-400 border-white/10'
+                          : 'text-zinc-500 border-zinc-300'
+                      }`}
+                    >
+                      +91
+                    </span>
                     <input
                       id="portal-employee-mobile"
                       type="tel"
                       inputMode="numeric"
-                      placeholder="e.g. 9876543210 (10 digits)"
+                      placeholder="9876543210 (10 digits)"
                       value={employeeMobile}
                       onChange={handleEmployeeMobileChange}
                       maxLength={10}
                       required
-                      className="w-full bg-transparent text-sm text-white placeholder:text-slate-400/80 focus:outline-none"
+                      className={`w-full bg-transparent text-sm focus:outline-none ${
+                        isDark
+                          ? 'text-white placeholder:text-zinc-500'
+                          : 'text-zinc-900 placeholder:text-zinc-400'
+                      }`}
                     />
                   </div>
                 </div>
@@ -263,36 +378,45 @@ export const LoginPage: React.FC = () => {
                   type="submit"
                   size="lg"
                   isLoading={loading}
-                  className="w-full h-12 rounded-xl border-0 bg-[#24D0EC] hover:bg-[#3BD9F2] active:bg-[#17B8D3] text-[#071222] text-sm font-bold shadow-[0_8px_28px_rgba(36,208,236,0.28)] mt-2 transition-all"
+                  className="w-full h-12 rounded-xl text-sm font-bold mt-2 keep-white"
                 >
                   <span>Sign In to Portal</span>
                   {!loading && <ArrowRight className="w-4 h-4" />}
                 </Button>
 
-                <p className="text-[11px] text-slate-400 text-center leading-relaxed pt-1">
+                <p
+                  className={`text-[11px] text-center leading-relaxed pt-1 ${
+                    isDark ? 'text-zinc-500' : 'text-zinc-500'
+                  }`}
+                >
                   Access is automatically routed based on your authorized credentials.
                 </p>
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <div className="mb-2">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#10293E] border border-[#1E4E68] text-[11px] font-semibold text-[#24D0EC] mb-2">
-                    <KeyRound className="w-3.5 h-3.5" />
-                    <span>Two-Step Verification</span>
-                  </div>
-                  <h3 className="text-base font-bold text-white">Enter Verification Code</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Code dispatched to{' '}
-                    <span className="text-[#24D0EC] font-medium">{employeeMobile}</span>
-                  </p>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/12 border border-amber-500/25 text-[11px] font-semibold text-amber-500">
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Two-Step Verification</span>
                 </div>
 
                 {devOtp && (
-                  <div className="p-3 bg-[#09101E] border border-[#24D0EC]/30 rounded-xl text-center">
-                    <span className="text-[10px] uppercase tracking-wider text-[#24D0EC] font-bold block mb-1">
+                  <div
+                    className={`p-3 rounded-xl text-center border ${
+                      isDark
+                        ? 'bg-[#121316] border-amber-500/30'
+                        : 'bg-amber-50 border-amber-200'
+                    }`}
+                  >
+                    <span className="text-[10px] uppercase tracking-wider text-amber-500 font-bold block mb-1">
                       Development Testing OTP
                     </span>
-                    <span className="text-xl font-mono tracking-widest font-bold text-white bg-[#070C18] px-3 py-1 rounded border border-slate-700/60 inline-block">
+                    <span
+                      className={`text-xl font-mono tracking-widest font-bold px-3 py-1 rounded border inline-block ${
+                        isDark
+                          ? 'text-white bg-[#18191d] border-white/10'
+                          : 'text-zinc-900 bg-white border-amber-200'
+                      }`}
+                    >
                       {devOtp}
                     </span>
                   </div>
@@ -301,7 +425,9 @@ export const LoginPage: React.FC = () => {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="portal-otp-code"
-                    className="block text-[11px] font-bold uppercase tracking-wider text-slate-300"
+                    className={`block text-[11px] font-bold uppercase tracking-wider ${
+                      isDark ? 'text-zinc-300' : 'text-zinc-700'
+                    }`}
                   >
                     6-Digit OTP
                   </label>
@@ -314,7 +440,11 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setOtpValue(e.target.value)}
                     maxLength={6}
                     required
-                    className="w-full h-12 px-3.5 rounded-xl bg-[#09101E] border border-slate-700/60 text-center tracking-[0.4em] text-lg font-mono font-bold text-white placeholder:text-slate-600 focus:outline-none focus:border-[#24D0EC]"
+                    className={`w-full h-12 px-3.5 rounded-xl border text-center tracking-[0.4em] text-lg font-mono font-bold focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 ${
+                      isDark
+                        ? 'bg-[#121316] border-white/[0.1] text-white placeholder:text-zinc-600'
+                        : 'bg-[#f4f5f7] border-zinc-200 text-zinc-900 placeholder:text-zinc-400'
+                    }`}
                   />
                 </div>
 
@@ -322,7 +452,7 @@ export const LoginPage: React.FC = () => {
                   type="submit"
                   size="lg"
                   isLoading={loading}
-                  className="w-full h-12 rounded-xl border-0 bg-[#24D0EC] hover:bg-[#3BD9F2] text-[#071222] text-sm font-bold shadow-[0_8px_28px_rgba(36,208,236,0.28)]"
+                  className="w-full h-12 rounded-xl text-sm font-bold keep-white"
                 >
                   Verify Code &amp; Login
                 </Button>
@@ -331,7 +461,9 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setOtpStep(false)}
-                    className="text-slate-400 hover:text-white cursor-pointer"
+                    className={`cursor-pointer font-medium ${
+                      isDark ? 'text-zinc-400 hover:text-white' : 'text-zinc-500 hover:text-zinc-900'
+                    }`}
                   >
                     Change Details
                   </button>
@@ -339,17 +471,17 @@ export const LoginPage: React.FC = () => {
                     type="button"
                     disabled={resendCooldown > 0 || loading}
                     onClick={handlePortalLogin}
-                    className="text-[#24D0EC] hover:text-cyan-300 disabled:text-slate-600 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                    className="text-orange-500 hover:text-orange-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer font-semibold"
                   >
                     <RefreshCw className="w-3 h-3" />
-                    {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend Code'}
+                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend Code'}
                   </button>
                 </div>
               </form>
             )}
           </div>
         </section>
-      </main>
+      </motion.main>
     </div>
   );
 };

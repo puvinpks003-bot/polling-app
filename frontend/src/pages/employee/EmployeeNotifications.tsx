@@ -47,17 +47,17 @@ export const EmployeeNotifications: React.FC = () => {
         </div>
         {notifications.some(n => !n.is_read) && (
           <Button variant="secondary" size="sm" onClick={handleMarkAllRead} className="gap-1.5">
-            <CheckCheck className="w-4 h-4 text-blue-400" />
+            <CheckCheck className="w-4 h-4 text-orange-400" />
             <span>Mark All Read</span>
           </Button>
         )}
       </div>
 
       {notifications.length === 0 ? (
-        <Card className="p-12 text-center text-slate-400">
-          <Bell className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-          <p className="text-base font-semibold text-slate-300">No notifications</p>
-          <p className="text-xs text-slate-500 mt-1">You will be alerted when new polls are assigned to you.</p>
+        <Card className="p-12 text-center text-zinc-400">
+          <Bell className="w-12 h-12 mx-auto text-amber-400/50 mb-3" />
+          <p className="text-base font-semibold text-white">No notifications</p>
+          <p className="text-xs text-zinc-400 mt-1">You will be alerted when new polls are assigned to you.</p>
         </Card>
       ) : (
         <div className="space-y-3">
@@ -65,7 +65,7 @@ export const EmployeeNotifications: React.FC = () => {
             <Card
               key={notif.id}
               className={`p-4 transition-colors ${
-                notif.is_read ? 'bg-slate-900/40 opacity-70' : 'bg-slate-900 border-blue-500/30'
+                notif.is_read ? 'opacity-70' : 'border-orange-500/35'
               }`}
             >
               <div className="flex items-start justify-between gap-4">
@@ -73,11 +73,11 @@ export const EmployeeNotifications: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <h4 className="text-sm font-bold text-white">{notif.title}</h4>
                     {!notif.is_read && (
-                      <span className="w-2 h-2 rounded-full bg-blue-500" />
+                      <span className="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.8)]" />
                     )}
                   </div>
-                  <p className="text-xs text-slate-300">{notif.message}</p>
-                  <p className="text-[11px] text-slate-500 flex items-center gap-1 pt-1">
+                  <p className="text-xs text-zinc-300">{notif.message}</p>
+                  <p className="text-[11px] text-zinc-500 flex items-center gap-1 pt-1">
                     <Clock className="w-3 h-3" />
                     {formatIndiaDateTime(notif.created_at, true)}
                   </p>

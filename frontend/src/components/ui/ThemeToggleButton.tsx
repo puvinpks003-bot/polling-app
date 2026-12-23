@@ -9,7 +9,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 interface ThemeToggleButtonProps {
-  variant?: 'rail' | 'header' | 'floating';
+  variant?: 'rail' | 'header' | 'floating' | 'segmented';
   expanded?: boolean;
   className?: string;
 }
@@ -19,8 +19,55 @@ export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
   expanded = false,
   className,
 }) => {
-  const { isDark, toggleTheme } = useTheme();
+  const { isDark, setTheme, toggleTheme } = useTheme();
   const label = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+
+  if (variant === 'segmented') {
+    return (
+      <div
+        role="group"
+        aria-label="Color theme"
+        className={cn(
+          'theme-toggle-segmented inline-flex items-center p-0.5 rounded-full border transition-colors',
+          isDark
+            ? 'bg-[#121316] border-white/[0.09]'
+            : 'bg-[#f1f3f6] border-black/[0.08]',
+          className
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => setTheme('light')}
+          aria-label="Light mode"
+          aria-pressed={!isDark}
+          title="Light mode"
+          className={cn(
+            'w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer',
+            !isDark
+              ? 'bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white shadow-[0_2px_10px_rgba(249,115,22,0.45)]'
+              : 'text-zinc-200/80 hover:text-amber-300'
+          )}
+        >
+          <Sun className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setTheme('dark')}
+          aria-label="Dark mode"
+          aria-pressed={isDark}
+          title="Dark mode"
+          className={cn(
+            'w-7 h-7 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer',
+            isDark
+              ? 'bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white shadow-[0_2px_10px_rgba(249,115,22,0.45)]'
+              : 'text-zinc-600 hover:text-zinc-900'
+          )}
+        >
+          <Moon className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    );
+  }
 
   if (variant === 'rail') {
     return (
@@ -30,25 +77,20 @@ export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
         aria-label={label}
         title={label}
         className={cn(
-          'group relative flex items-center rounded-2xl text-slate-300/85 hover:text-white hover:bg-white/[0.08] transition-all duration-200 cursor-pointer',
-          expanded ? 'w-full px-3.5 py-2.5 gap-3 justify-start' : 'w-11 h-11 mx-auto justify-center',
+          'v32-pill-btn group relative flex items-center rounded-xl transition-all duration-200 cursor-pointer',
+          expanded ? 'w-full px-3 py-2 gap-2.5 justify-start' : 'w-10 h-10 mx-auto justify-center',
           className
         )}
       >
         <span className="relative flex items-center justify-center shrink-0">
           {isDark ? (
-            <Sun className="w-[18px] h-[18px] text-amber-300 transition-transform duration-300 group-hover:rotate-45" />
+            <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 group-hover:rotate-45" />
           ) : (
-            <Moon className="w-[18px] h-[18px] text-sky-300 transition-transform duration-300 group-hover:-rotate-12" />
+            <Moon className="w-4 h-4 text-amber-600 transition-transform duration-300 group-hover:-rotate-12" />
           )}
         </span>
         {expanded && (
-          <span className="text-[13px] font-medium truncate">
-            {isDark ? 'Light Mode' : 'Dark Mode'}
-          </span>
-        )}
-        {!expanded && (
-          <span className="pointer-events-none opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 absolute left-[calc(100%+16px)] top-1/2 -translate-y-1/2 z-[70] whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#08112b] text-slate-100 border border-blue-400/25 shadow-[0_12px_28px_rgba(2,6,23,0.65)] text-xs font-semibold">
+          <span className="text-[12px] font-semibold truncate">
             {isDark ? 'Light Mode' : 'Dark Mode'}
           </span>
         )}
@@ -65,16 +107,16 @@ export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
       className={cn(
         'theme-toggle-btn inline-flex items-center justify-center gap-2 rounded-full border transition-all duration-200 cursor-pointer active:scale-95',
         isDark
-          ? 'bg-slate-900/75 hover:bg-white/[0.08] border-blue-400/20 hover:border-blue-400/40 text-slate-200'
-          : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-blue-300 text-slate-700 shadow-sm',
+          ? 'bg-[#1f2024] hover:bg-[#282a30] border-white/[0.08] hover:border-amber-500/35 text-zinc-200'
+          : 'bg-white hover:bg-zinc-50 border-black/[0.09] hover:border-orange-300 text-zinc-700 shadow-sm',
         variant === 'floating' ? 'px-3.5 py-2 text-xs font-semibold backdrop-blur-xl' : 'w-9 h-9',
         className
       )}
     >
       {isDark ? (
-        <Sun className="w-4 h-4 text-amber-300 shrink-0" />
+        <Sun className="w-4 h-4 text-amber-400 shrink-0" />
       ) : (
-        <Moon className="w-4 h-4 text-indigo-600 shrink-0" />
+        <Moon className="w-4 h-4 text-orange-600 shrink-0" />
       )}
       {variant === 'floating' && <span>{isDark ? 'Light' : 'Dark'}</span>}
     </button>
