@@ -13,6 +13,7 @@ import {
 import { Poll } from '../../types';
 import { Button, Card, PollLoadingScreen } from '../../components/ui';
 import { OptionThumbnail } from '../../components/poll/OptionThumbnail';
+import { PollHeroCollage } from '../../components/poll/PollHeroCollage';
 import { usePollOptionImages } from '../../hooks/usePollOptionImages';
 import type { EmployeeOutletContext } from '../../components/layout/EmployeeLayout';
 import {
@@ -91,6 +92,28 @@ const FeaturedOptionThumbnails: React.FC<{ poll: Poll }> = ({ poll }) => {
         </span>
       )}
     </div>
+  );
+};
+
+const PollCardCoverThumb: React.FC<{ poll: Poll; fallbackImage: string; badgeLabel?: string | null; theme?: string }> = ({
+  poll,
+  fallbackImage,
+  badgeLabel,
+  theme,
+}) => {
+  const { getOptionImage, markImageFailed } = usePollOptionImages(poll);
+  return (
+    <PollHeroCollage
+      poll={poll}
+      getOptionImage={getOptionImage}
+      markImageFailed={markImageFailed}
+      fallbackImage={fallbackImage}
+      fallbackAlt={poll.title}
+      badgeLabel={badgeLabel}
+      theme={theme}
+      hideLabels
+      className="group-hover:scale-105 transition-transform duration-500"
+    />
   );
 };
 
@@ -184,9 +207,11 @@ export const EmployeeDashboard: React.FC = () => {
     (employee?.full_name || 'Team Member').trim().split(/\s+/)[0] || 'Team Member';
 
   const featuredPoll = activePolls[0] ?? null;
-  const featuredCover = featuredPoll
-    ? getPollCardCoverImage(featuredPoll, 0)
+  const heroVisualPoll = featuredPoll ?? polls[0] ?? null;
+  const featuredCover = heroVisualPoll
+    ? getPollCardCoverImage(heroVisualPoll, 0)
     : MOVIE_HERO_IMAGE;
+  const heroThemeMeta = heroVisualPoll ? getPollThemeMeta(heroVisualPoll) : null;
 
   if (loading) {
     return <PollLoadingScreen />;
@@ -222,13 +247,22 @@ export const EmployeeDashboard: React.FC = () => {
               'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 26%, rgba(0,0,0,0.88) 58%, black 100%)',
           }}
         >
-          <img
-            src={featuredCover}
-            alt=""
-            className={`w-full h-full object-cover object-center scale-105 ${
-              isDark ? 'opacity-80' : 'opacity-85'
-            }`}
-          />
+          {heroVisualPoll ? (
+            <PollCardCoverThumb
+              poll={heroVisualPoll}
+              fallbackImage={featuredCover}
+              badgeLabel={heroThemeMeta?.badgeLabel}
+              theme={heroThemeMeta?.theme}
+            />
+          ) : (
+            <img
+              src={featuredCover}
+              alt=""
+              className={`w-full h-full object-cover object-center scale-105 ${
+                isDark ? 'opacity-80' : 'opacity-85'
+              }`}
+            />
+          )}
           <div
             className={`absolute inset-0 ${
               isDark
@@ -394,7 +428,7 @@ export const EmployeeDashboard: React.FC = () => {
           isDark ? 'border-white/[0.08]' : 'border-zinc-200'
         }`}
       >
-        <div className="flex items-center gap-6 overflow-x-auto">
+        <div className="flex items-center gap-6 overflow-x-auto overflow-y-hidden">
           {tabs.map((tab) => {
             const active = activeTab === tab.key;
             return (
@@ -550,7 +584,7 @@ export const EmployeeDashboard: React.FC = () => {
                 onClick={() => navigate(`/employee/polls/${poll.id}`)}
                 className="v32-card group rounded-2xl border hover:border-orange-500/45 p-3 flex items-stretch gap-3.5 sm:gap-4 cursor-pointer transition-colors"
               >
-                {/* Inset Rounded Square Cover Thumbnail */}
+                {/* Inset Rounded Square Cover Thumbnail (uses this poll's real option images!) */}
                 <div
                   className={`relative shrink-0 overflow-hidden rounded-xl bg-zinc-800/40 ${
                     viewMode === 'grid'
@@ -558,11 +592,11 @@ export const EmployeeDashboard: React.FC = () => {
                       : 'w-24 sm:w-32 h-24 sm:h-28'
                   }`}
                 >
-                  <img
-                    src={coverImage}
-                    alt={poll.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  <PollCardCoverThumb
+                    poll={poll}
+                    fallbackImage={coverImage}
+                    badgeLabel={categoryLabel}
+                    theme={themeMeta.theme}
                   />
                 </div>
 

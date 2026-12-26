@@ -102,7 +102,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                 className={cn(
                   "min-w-7 h-7 px-2 rounded-xl text-xs font-mono font-medium transition-all cursor-pointer flex items-center justify-center",
                   isActive
-                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-[0_4px_14px_rgba(37,99,235,0.4)] ring-1 ring-white/20"
+                    ? "bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white font-bold shadow-[0_4px_14px_rgba(234,88,12,0.38)] keep-white"
                     : "bg-slate-900/70 border border-blue-400/20 text-slate-400 hover:text-white hover:bg-white/[0.06]"
                 )}
               >

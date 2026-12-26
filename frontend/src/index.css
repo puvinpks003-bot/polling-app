@@ -210,12 +210,22 @@ html.light .v32-pill-btn {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
     0 3px 6px rgba(32, 16, 6, 0.28);
-  color: #292524;
+  color: #292524 !important;
+}
+
+html.light .v32-pill-btn span,
+html.light .v32-pill-btn svg {
+  color: #292524 !important;
 }
 
 html.light .v32-pill-btn:hover {
   background: linear-gradient(180deg, #ffffff 0%, #eae4db 100%);
-  color: #0c0a09;
+  color: #0c0a09 !important;
+}
+
+html.light .v32-pill-btn:hover span,
+html.light .v32-pill-btn:hover svg {
+  color: #0c0a09 !important;
 }
 
 /* Active tactile pill (pressed dark carbon with subtle amber glow) */
@@ -230,13 +240,24 @@ html.light .v32-pill-btn:hover {
   color: #ffffff;
 }
 
-html.light .v32-pill-btn-active {
+html.light .v32-pill-btn-active,
+html.light .v32-pill-btn-active:hover {
   background: linear-gradient(180deg, #2b2420 0%, #181412 100%);
   border: 1px solid rgba(251, 146, 60, 0.6);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.5),
     0 3px 8px rgba(32, 16, 6, 0.4);
-  color: #ffffff;
+  color: #ffffff !important;
+}
+
+html.light .v32-pill-btn-active span,
+html.light .v32-pill-btn-active:hover span {
+  color: #ffffff !important;
+}
+
+html.light .v32-pill-btn-active svg,
+html.light .v32-pill-btn-active:hover svg {
+  color: #fbbf24 !important;
 }
 
 /* Accordion sub-menu dark inset tray */
@@ -409,8 +430,11 @@ html.dark [class*="bg-[#081026]"],
 html.dark [class*="bg-[#08112b]"],
 html.dark [class*="bg-[#060b1d]"],
 html.dark [class*="bg-[#070f24]"],
-html.dark [class*="bg-[#09101E]"] {
-  background-color: #131417 !important;
+html.dark [class*="bg-[#09101E]"],
+html.dark [class*="bg-[#060d24]"],
+html.dark [class*="bg-slate-950"]:not([class*="bg-slate-950/90"]),
+html.dark [class*="bg-slate-900"]:not(.keep-dark-surface) {
+  background-color: #121316 !important;
 }
 
 html.dark [class*="from-[#0c1636]"][class*="to-[#15113a]"],
@@ -434,6 +458,30 @@ html.dark [class*="border-blue-400/"]:not(.v32-keep-border) {
 
 html.dark [class*="divide-blue-400/"] > :not(:first-child) {
   border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Protect dark hero/spotlight cards from Light Mode text/surface flips */
+html.light .keep-dark-surface .text-white,
+html.light .keep-dark-surface h1,
+html.light .keep-dark-surface h2,
+html.light .keep-dark-surface h3 {
+  color: #ffffff !important;
+}
+
+html.light .keep-dark-surface .text-amber-300 {
+  color: #fcd34d !important;
+}
+
+html.light .keep-dark-surface .text-amber-400 {
+  color: #fbbf24 !important;
+}
+
+html.light .keep-dark-surface .text-orange-300 {
+  color: #fdba74 !important;
+}
+
+html.light .keep-dark-surface .text-emerald-400 {
+  color: #34d399 !important;
 }
 
 /* Light Mode remap of legacy deep-navy & V32 dark outer surfaces to crisp V32 porcelain */
@@ -474,7 +522,7 @@ html.light [class*="bg-[#10293E]"] {
   background-color: #f1f3f6 !important;
 }
 
-html.light [class*="bg-slate-950"]:where(:not([class*="bg-slate-950/90"]):not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *)) {
+html.light [class*="bg-slate-950"]:where(:not([class*="bg-slate-950/90"]):not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *):not(button[class*="from-"] *)) {
   background-color: #f4f5f7 !important;
 }
 
@@ -532,10 +580,22 @@ html.light [class*="divide-slate-800"] > :not(:first-child) {
 }
 
 /* Text Polarity in Light Mode */
-html.light main h1,
-html.light main h2,
-html.light main h3 {
+html.light main h1:not(.keep-white),
+html.light main h2:not(.keep-white),
+html.light main h3:not(.keep-white) {
   color: #111827;
+}
+
+/* Always keep text bright on the walnut wood sidebar/panel in Light Mode */
+html.light .v32-wood-sidebar h1:not(.text-stone-900),
+html.light .v32-wood-sidebar h2,
+html.light .v32-wood-sidebar h3 {
+  color: #fffbeb !important;
+}
+
+html.light .v32-brand-plaque h1,
+html.light .v32-brand-plaque h2 {
+  color: #1c1917 !important;
 }
 
 html.light main .text-white:not([class*="from-orange-"]):not([class*="from-[#fb923c]"]):not([class*="from-blue-"]):not([class*="from-indigo-"]):not([class*="from-purple-"]):not([class*="from-emerald-"]):not([class*="from-rose-"]):not([class*="from-amber-"]):not([class*="from-[#dc5a47]"]):not([class*="bg-orange-"]):not([class*="bg-blue-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]):not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="drop-shadow"]):not(.keep-white):not([class*="from-[#091538]"] *),
@@ -555,18 +615,18 @@ html.light .v32-topbar .text-zinc-400 {
   color: #6b7280;
 }
 
-html.light .text-slate-100:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
-html.light .text-zinc-100:not(.v32-wood-sidebar *):not(.keep-white) {
+html.light .text-slate-100:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
+html.light .text-zinc-100:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
   color: #111827 !important;
 }
 
-html.light .text-slate-200:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *),
-html.light .text-zinc-200:not(.v32-wood-sidebar *):not(.keep-white) {
+html.light .text-slate-200:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
+html.light .text-zinc-200:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
   color: #1f2937 !important;
 }
 
-html.light .text-slate-300:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not([class*="from-blue-600"] *),
-html.light .text-zinc-300:not(.v32-wood-sidebar *):not(.keep-white) {
+html.light .text-slate-300:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
+html.light .text-zinc-300:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
   color: #374151 !important;
 }
 
@@ -596,24 +656,47 @@ html.light main .text-emerald-400:not([class*="from-[#091538]"] *) {
   color: #047857 !important;
 }
 
-html.light main .text-sky-300:not([class*="from-[#091538]"] *),
-html.light main .text-sky-400:not([class*="from-[#091538]"] *) {
+html.light main .text-amber-200:not(.keep-dark-surface *),
+html.light main .text-sky-200:not(.keep-dark-surface *),
+html.light main .text-sky-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
+html.light main .text-sky-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #0369a1 !important;
 }
 
-html.light main .text-blue-300:not([class*="from-[#091538]"] *),
-html.light main .text-blue-400:not([class*="from-[#091538]"] *) {
+html.light main .text-amber-200:not(.keep-dark-surface *) {
+  color: #b45309 !important;
+}
+
+html.light main .text-blue-200:not(.keep-dark-surface *),
+html.light main .text-blue-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
+html.light main .text-blue-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #1d4ed8 !important;
 }
 
-html.light main .text-purple-300:not([class*="from-[#091538]"] *),
-html.light main .text-purple-400:not([class*="from-[#091538]"] *) {
+html.light main .text-purple-200:not(.keep-dark-surface *),
+html.light main .text-purple-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
+html.light main .text-purple-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #6d28d9 !important;
 }
 
-html.light main .text-rose-300:not([class*="from-[#091538]"] *),
-html.light main .text-rose-400:not([class*="from-[#091538]"] *) {
+html.light main .text-rose-200:not(.keep-dark-surface *),
+html.light main .text-rose-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
+html.light main .text-rose-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #be123c !important;
+}
+
+html.light main .text-emerald-200:not(.keep-dark-surface *) {
+  color: #047857 !important;
+}
+
+html.light .keep-dark-surface .text-amber-100\/80,
+html.light .keep-dark-surface .text-amber-100\/65,
+html.light .keep-dark-surface .text-amber-100\/60 {
+  color: rgba(254, 243, 199, 0.85) !important;
+}
+
+html.light .recharts-pie-sector path {
+  stroke: #ffffff !important;
 }
 
 /* Restore crisp white text on solid/gradient buttons & photo overlays */
@@ -695,14 +778,20 @@ html.light [role="status"] [class*="bg-[#090b12]"] {
   background-color: #e8eaee !important;
 }
 
+/* Keep hover/text color readable inside colored/gradient buttons & sidebar pills in Light Mode */
+html.light button[class*="from-"] .text-white,
+html.light button[class*="from-"] span {
+  color: inherit;
+}
+
 /* Explicit subtle hover & button polish in Light Mode */
-html.light main button.text-zinc-300,
-html.light main button.text-slate-300 {
+html.light main button.text-zinc-300:not(.v32-pill-btn):not(.v32-pill-btn-active),
+html.light main button.text-slate-300:not(.v32-pill-btn):not(.v32-pill-btn-active) {
   color: #374151 !important;
 }
 
-html.light main button.text-zinc-300:hover,
-html.light main button.text-slate-300:hover {
+html.light main button.text-zinc-300:not(.v32-pill-btn):not(.v32-pill-btn-active):hover,
+html.light main button.text-slate-300:not(.v32-pill-btn):not(.v32-pill-btn-active):hover {
   color: #111827 !important;
 }
 
@@ -810,6 +899,34 @@ html.light .v32-subtle-surface {
   animation: particleTwinkle 4s ease-in-out infinite;
 }
 
+@keyframes v32WallDriftLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes v32WallDriftRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.v32-wall-drift-left {
+  animation: v32WallDriftLeft 85s linear infinite;
+  will-change: transform;
+}
+
+.v32-wall-drift-right {
+  animation: v32WallDriftRight 85s linear infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-3d,
   .animate-orbit-slow,
@@ -819,7 +936,11 @@ html.light .v32-subtle-surface {
   .animate-poll-bar-2,
   .animate-poll-bar-3,
   .animate-poll-bar-4,
-  .animate-poll-progress {
+  .animate-poll-progress,
+  .v32-wall-drift-left,
+  .v32-wall-drift-right,
+  .v32-loader-tick,
+  .v32-shimmer {
     animation: none;
   }
 }

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useTheme } from '../../context/ThemeContext';
 import { pollApi, analyticsApi } from '../../lib/api';
 import { formatIndiaDateTime } from '../../lib/date';
 import { Poll, PollResults } from '../../types';
@@ -19,13 +20,13 @@ import {
 
 // Extraordinary Designer Color Tokens & Gradients
 const GRADIENTS = [
-  { id: 'grad-blue', start: '#38bdf8', end: '#2563eb', text: 'text-sky-400', border: 'border-sky-500/30' },
+  { id: 'grad-orange', start: '#fb923c', end: '#ea580c', text: 'text-orange-400', border: 'border-orange-500/30' },
   { id: 'grad-emerald', start: '#34d399', end: '#059669', text: 'text-emerald-400', border: 'border-emerald-500/30' },
-  { id: 'grad-purple', start: '#c084fc', end: '#7c3aed', text: 'text-purple-400', border: 'border-purple-500/30' },
   { id: 'grad-amber', start: '#fbbf24', end: '#d97706', text: 'text-amber-400', border: 'border-amber-500/30' },
   { id: 'grad-rose', start: '#fb7185', end: '#e11d48', text: 'text-rose-400', border: 'border-rose-500/30' },
-  { id: 'grad-cyan', start: '#22d3ee', end: '#0891b2', text: 'text-cyan-400', border: 'border-cyan-500/30' },
-  { id: 'grad-indigo', start: '#818cf8', end: '#4f46e5', text: 'text-indigo-400', border: 'border-indigo-500/30' },
+  { id: 'grad-stone', start: '#a8a29e', end: '#57534e', text: 'text-stone-400', border: 'border-stone-500/30' },
+  { id: 'grad-gold', start: '#f59e0b', end: '#b45309', text: 'text-amber-400', border: 'border-amber-500/30' },
+  { id: 'grad-teal', start: '#2dd4bf', end: '#0d9488', text: 'text-teal-400', border: 'border-teal-500/30' },
 ];
 
 const CustomChartTooltip = ({ active, payload }: any) => {
@@ -33,18 +34,18 @@ const CustomChartTooltip = ({ active, payload }: any) => {
     const data = payload[0].payload;
     const color = payload[0].color || payload[0].fill;
     return (
-      <div className="bg-[#08112b]/95 backdrop-blur-xl border border-blue-400/30 shadow-[0_14px_34px_rgba(2,6,23,0.85)] rounded-xl p-3 min-w-[175px] text-xs pointer-events-none z-50">
-        <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-blue-400/15">
-          <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: color || '#38bdf8' }} />
-          <span className="font-bold text-white text-xs truncate max-w-[155px]">{data.text}</span>
+      <div className="bg-[#121316]/95 backdrop-blur-xl border border-white/15 shadow-2xl rounded-xl p-3 min-w-[175px] text-xs pointer-events-none z-50">
+        <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-white/10">
+          <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: color || '#fb923c' }} />
+          <span className="font-bold text-white keep-white text-xs truncate max-w-[155px]">{data.text}</span>
         </div>
-        <div className="flex items-center justify-between text-slate-300 py-0.5">
-          <span className="text-slate-400">Total Ballots:</span>
-          <span className="font-mono font-bold text-white text-sm">{data.vote_count}</span>
+        <div className="flex items-center justify-between text-zinc-300 py-0.5">
+          <span className="text-zinc-400">Total Ballots:</span>
+          <span className="font-mono font-bold text-white keep-white text-sm">{data.vote_count}</span>
         </div>
-        <div className="flex items-center justify-between text-slate-300 py-0.5">
-          <span className="text-slate-400">Share Ratio:</span>
-          <span className="font-mono font-bold text-sky-400 text-sm">{data.percentage}%</span>
+        <div className="flex items-center justify-between text-zinc-300 py-0.5">
+          <span className="text-zinc-400">Share Ratio:</span>
+          <span className="font-mono font-bold text-amber-400 text-sm">{data.percentage}%</span>
         </div>
       </div>
     );
@@ -69,6 +70,7 @@ const ClickableAxisTick: React.FC<ClickableTickProps> = ({
   selectedValue,
   onSelect,
 }) => {
+  const { isDark } = useTheme();
   const label = String(payload?.value || '');
   const isSelected = selectedValue === label;
   const displayLabel =
@@ -85,7 +87,7 @@ const ClickableAxisTick: React.FC<ClickableTickProps> = ({
         x={axis === 'y' ? -6 : 0}
         y={axis === 'y' ? 4 : 12}
         textAnchor={axis === 'y' ? 'end' : 'middle'}
-        fill={isSelected ? '#60a5fa' : '#cbd5e1'}
+        fill={isSelected ? '#f97316' : isDark ? '#d4d4d8' : '#374151'}
         fontSize={11}
         fontWeight={isSelected ? 700 : 500}
         textDecoration={isSelected ? 'underline' : undefined}
@@ -347,7 +349,7 @@ export const PollResultsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
             Voting{' '}
-            <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 bg-clip-text text-transparent">
               Results &amp; Analytics
             </span>
           </h1>
@@ -404,7 +406,7 @@ export const PollResultsPage: React.FC = () => {
       {/* Empty State: No Polls In System */}
       {polls.length === 0 ? (
         <Card className="p-12 text-center border-slate-800">
-          <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mx-auto mb-4">
+          <div className="w-16 h-16 rounded-2xl bg-amber-500/14 border border-amber-500/25 text-amber-400 flex items-center justify-center mx-auto mb-4">
             <BarChart3 className="w-8 h-8" />
           </div>
           <h2 className="text-lg font-bold text-white">No Polls Available Yet</h2>
@@ -421,15 +423,15 @@ export const PollResultsPage: React.FC = () => {
       ) : (
         <>
           {/* Poll Selector Dropdown */}
-          <Card className="p-4 bg-[#0a132e]/90 border-blue-400/20">
+          <Card className="p-4">
             <div className="flex flex-col sm:flex-row items-center gap-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-sky-300 whitespace-nowrap">
+              <label className="text-xs font-bold uppercase tracking-wider text-amber-500 whitespace-nowrap">
                 Select Poll to Analyze:
               </label>
               <select
                 value={selectedPollId || ''}
                 onChange={(e) => handleSelectPoll(e.target.value ? Number(e.target.value) : null)}
-                className="w-full sm:flex-1 px-3.5 py-2.5 bg-slate-950/75 border border-blue-400/25 rounded-xl text-sm text-slate-100 font-semibold focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all cursor-pointer"
+                className="v32-input w-full sm:flex-1 px-3.5 py-2.5 bg-[#121316] border border-white/[0.09] rounded-xl text-sm text-zinc-100 font-semibold focus:outline-none focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/20 transition-all cursor-pointer"
               >
                 <option value="">-- Choose a Poll to View Results --</option>
                 {polls.map((p) => (
@@ -464,32 +466,32 @@ export const PollResultsPage: React.FC = () => {
             </Card>
           ) : (
         <div className="space-y-6">
-          {/* Header Summary Banner */}
-          <Card className="relative overflow-hidden p-6 rounded-2xl border-blue-400/25 bg-gradient-to-r from-[#091538] via-[#0e1b48] to-[#1a1246] shadow-[0_20px_50px_rgba(2,6,23,0.7)]">
-            <div className="pointer-events-none absolute -top-24 right-16 w-64 h-64 rounded-full bg-purple-500/20 blur-3xl" />
+          {/* Header Summary Banner (V32 warm walnut-espresso dark banner — crisp in BOTH themes) */}
+          <Card className="keep-dark-surface relative overflow-hidden p-6 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-[#2b1a10] via-[#1c1816] to-[#261810] shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+            <div className="pointer-events-none absolute -top-24 right-16 w-64 h-64 rounded-full bg-orange-500/18 blur-3xl" />
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <Badge variant={results.anonymous_voting ? 'purple' : 'blue'}>
+                  <Badge variant={results.anonymous_voting ? 'purple' : 'amber'}>
                     {results.anonymous_voting ? 'ANONYMOUS BALLOT' : 'STANDARD BALLOT'}
                   </Badge>
-                  <span className="text-xs text-slate-300 capitalize font-medium">
+                  <span className="text-xs text-amber-100/80 capitalize font-medium">
                     {results.voting_type.replace('_', ' ')}
                   </span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">{results.title}</h2>
+                <h2 className="keep-white text-xl sm:text-2xl font-black tracking-tight text-white">{results.title}</h2>
               </div>
 
               {/* Stats highlights */}
               <div className="flex items-center gap-3">
-                <div className="px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-blue-400/25 backdrop-blur-xl text-center min-w-[105px]">
-                  <p className="text-[11px] text-sky-300 font-semibold">Turnout</p>
-                  <p className="text-2xl font-black text-white mt-0.5">{results.participation_rate}%</p>
+                <div className="px-4 py-2.5 rounded-2xl bg-black/50 border border-amber-400/25 backdrop-blur-xl text-center min-w-[105px]">
+                  <p className="text-[11px] text-amber-300 font-semibold">Turnout</p>
+                  <p className="keep-white text-2xl font-black text-white mt-0.5 tabular-nums">{results.participation_rate}%</p>
                 </div>
-                <div className="px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-purple-400/25 backdrop-blur-xl text-center min-w-[115px]">
-                  <p className="text-[11px] text-purple-300 font-semibold">Participants</p>
-                  <p className="text-2xl font-black text-white mt-0.5">
-                    {results.total_participants} <span className="text-xs text-slate-400">/ {results.total_eligible}</span>
+                <div className="px-4 py-2.5 rounded-2xl bg-black/50 border border-orange-400/25 backdrop-blur-xl text-center min-w-[115px]">
+                  <p className="text-[11px] text-orange-300 font-semibold">Participants</p>
+                  <p className="keep-white text-2xl font-black text-white mt-0.5 tabular-nums">
+                    {results.total_participants} <span className="text-xs text-amber-100/60">/ {results.total_eligible}</span>
                   </p>
                 </div>
               </div>
@@ -497,14 +499,14 @@ export const PollResultsPage: React.FC = () => {
 
             {/* Winner / Leading Spotlight Banner */}
             {topLeader && topLeader.vote_count > 0 && (
-              <div className="relative z-10 mt-5 p-4 sm:p-5 bg-slate-950/65 border border-blue-400/30 backdrop-blur-xl rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_14px_36px_rgba(2,6,23,0.65)]">
+              <div className="relative z-10 mt-5 p-4 sm:p-5 bg-black/45 border border-amber-400/25 backdrop-blur-xl rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="relative shrink-0">
                     <div
-                      className={`w-13 h-13 rounded-2xl flex items-center justify-center text-slate-950 shadow-lg ${
+                      className={`w-13 h-13 rounded-2xl flex items-center justify-center text-stone-950 shadow-lg ${
                         isTie
-                          ? 'bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-500 shadow-sky-500/25'
-                          : 'bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 shadow-amber-500/25'
+                          ? 'bg-gradient-to-br from-orange-400 via-amber-500 to-orange-600 shadow-orange-500/25'
+                          : 'bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 shadow-amber-500/25'
                       }`}
                     >
                       <Award className="w-7 h-7 stroke-[2.2]" />
@@ -512,12 +514,12 @@ export const PollResultsPage: React.FC = () => {
                     <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
                       <span
                         className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                          isTie ? 'bg-sky-400' : 'bg-amber-400'
+                          isTie ? 'bg-orange-400' : 'bg-amber-400'
                         }`}
                       ></span>
                       <span
                         className={`relative inline-flex rounded-full h-3.5 w-3.5 shadow-sm ${
-                          isTie ? 'bg-sky-400' : 'bg-amber-400'
+                          isTie ? 'bg-orange-400' : 'bg-amber-400'
                         }`}
                       ></span>
                     </span>
@@ -527,20 +529,20 @@ export const PollResultsPage: React.FC = () => {
                       <span
                         className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
                           isTie
-                            ? 'text-sky-300 bg-sky-400/15 border-sky-400/30'
+                            ? 'text-orange-300 bg-orange-400/15 border-orange-400/30'
                             : 'text-amber-300 bg-amber-400/15 border-amber-400/30'
                         }`}
                       >
-                        <Sparkles className={`w-3 h-3 ${isTie ? 'text-sky-400' : 'text-amber-400'}`} />
+                        <Sparkles className={`w-3 h-3 ${isTie ? 'text-orange-400' : 'text-amber-400'}`} />
                         <span>{isTie ? 'Leading Choice' : 'Winning Choice'}</span>
                       </span>
-                      <span className="text-xs text-slate-300 font-medium">
+                      <span className="text-xs text-amber-100/80 font-medium">
                         {isTie
                           ? `Tied across ${leaders.length} choices with ${topLeader.percentage}% ballot share each`
                           : `Leading with ${topLeader.percentage}% ballot share`}
                       </span>
                     </div>
-                    <h3 className="text-lg sm:text-xl font-black text-white mt-1.5 tracking-tight flex items-center gap-2.5 flex-wrap">
+                    <h3 className="keep-white text-lg sm:text-xl font-black text-white mt-1.5 tracking-tight flex items-center gap-2.5 flex-wrap">
                       {results.voting_type !== 'rating' && topLeader && !isTie && (
                         <OptionThumbnail
                           src={getOptionImage(topLeader.id)}
@@ -556,17 +558,17 @@ export const PollResultsPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3 self-start sm:self-auto">
-                  <div className="px-4 py-2 rounded-xl bg-[#060d24]/85 border border-blue-400/20 text-center">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                  <div className="px-4 py-2 rounded-xl bg-black/50 border border-white/10 text-center">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-amber-100/65 block">
                       {isTie ? 'Ballots (Each)' : 'Ballots'}
                     </span>
-                    <span className="text-xl font-mono font-black text-emerald-400">{topLeader.vote_count}</span>
+                    <span className="text-xl font-mono font-black text-emerald-400 tabular-nums">{topLeader.vote_count}</span>
                   </div>
-                  <div className="px-4 py-2 rounded-xl bg-[#060d24]/85 border border-blue-400/20 text-center">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                  <div className="px-4 py-2 rounded-xl bg-black/50 border border-white/10 text-center">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-amber-100/65 block">
                       {isTie ? 'Share (Each)' : 'Share'}
                     </span>
-                    <span className="text-xl font-mono font-black text-sky-400">{topLeader.percentage}%</span>
+                    <span className="text-xl font-mono font-black text-amber-400 tabular-nums">{topLeader.percentage}%</span>
                   </div>
                 </div>
               </div>
@@ -581,7 +583,7 @@ export const PollResultsPage: React.FC = () => {
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-400/25 flex items-center justify-center text-sky-400">
+                      <span className="w-7 h-7 rounded-lg bg-amber-500/14 border border-amber-500/25 flex items-center justify-center text-amber-400">
                         <BarChart3 className="w-4 h-4" />
                       </span>
                       <span>Option Vote Counts</span>
@@ -589,13 +591,13 @@ export const PollResultsPage: React.FC = () => {
                     <p className="text-xs text-slate-400 mt-1">Total votes recorded per selectable ballot option</p>
                   </div>
                   {/* Vertical / Horizontal Switcher */}
-                  <div className="flex items-center bg-[#060d24]/90 p-1 rounded-xl border border-blue-400/20 text-[11px]">
+                  <div className="flex items-center bg-zinc-500/[0.08] p-1 rounded-xl border border-white/[0.08] text-[11px]">
                     <button
                       onClick={() => setChartLayout('vertical')}
                       className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
                         chartLayout === 'vertical'
-                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-sm'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white font-bold shadow-sm keep-white'
+                          : 'text-zinc-400 hover:text-white'
                       }`}
                     >
                       Vertical
@@ -604,8 +606,8 @@ export const PollResultsPage: React.FC = () => {
                       onClick={() => setChartLayout('horizontal')}
                       className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
                         chartLayout === 'horizontal'
-                          ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold shadow-sm'
-                          : 'text-slate-400 hover:text-white'
+                          ? 'bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white font-bold shadow-sm keep-white'
+                          : 'text-zinc-400 hover:text-white'
                       }`}
                     >
                       Horizontal
@@ -737,7 +739,7 @@ export const PollResultsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectionFilter('all')}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 hover:bg-blue-500/25 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/14 border border-amber-500/30 text-amber-400 hover:bg-amber-500/22 cursor-pointer transition-colors"
                     title="Click to clear filter"
                   >
                     <span>Filtered: <strong>{effectiveSelectionFilter}</strong></span>
@@ -746,7 +748,7 @@ export const PollResultsPage: React.FC = () => {
                 ) : (
                   <span className="text-slate-500">Click any bar or label to filter voters</span>
                 )}
-                <span>Active Choices: <strong className="text-blue-400 font-mono">{results.options.length}</strong></span>
+                <span>Active Choices: <strong className="text-orange-400 font-mono">{results.options.length}</strong></span>
               </div>
             </Card>
 
@@ -756,7 +758,7 @@ export const PollResultsPage: React.FC = () => {
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-lg bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-400">
+                      <span className="w-7 h-7 rounded-lg bg-orange-500/14 border border-orange-500/25 flex items-center justify-center text-orange-400">
                         <Sparkles className="w-4 h-4" />
                       </span>
                       <span>Vote Percentage Distribution</span>
@@ -865,8 +867,8 @@ export const PollResultsPage: React.FC = () => {
                         title={isSelected ? `Clear "${opt.text}" filter` : `Filter voters who chose "${opt.text}"`}
                         className={`px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 text-left cursor-pointer ${
                           isSelected
-                            ? 'bg-blue-500/20 border-blue-400/70 ring-1 ring-blue-400/40'
-                            : 'bg-slate-950/60 border-blue-400/15 hover:border-blue-400/40 hover:bg-white/[0.04]'
+                            ? 'bg-amber-500/18 border-orange-500/65 ring-1 ring-orange-500/35'
+                            : 'bg-zinc-500/[0.06] border-white/[0.08] hover:border-orange-500/40 hover:bg-zinc-500/[0.1]'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
@@ -1008,11 +1010,11 @@ export const PollResultsPage: React.FC = () => {
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2.5 flex-wrap">
-                  <div className="p-1.5 rounded-lg bg-blue-500/15 text-sky-400 border border-blue-400/25">
+                  <div className="p-1.5 rounded-lg bg-amber-500/14 text-amber-400 border border-amber-500/25">
                     <Users className="w-4 h-4" />
                   </div>
                   <span>Employee Voter Records & Selections</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-blue-400/20 text-slate-200 font-semibold font-mono">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-500/[0.1] border border-white/[0.1] text-zinc-200 font-semibold font-mono">
                     {filteredVoters.length} {filteredVoters.length === 1 ? 'record' : 'records'}
                   </span>
                 </h3>
@@ -1024,12 +1026,13 @@ export const PollResultsPage: React.FC = () => {
               {/* Recorded Selection Filter Dropdown + Search */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
                 <div className="relative w-full sm:w-56">
-                  <Filter className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+                  <Filter className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5 pointer-events-none" />
                   <select
                     value={effectiveSelectionFilter}
                     onChange={(e) => setSelectionFilter(e.target.value)}
                     aria-label="Filter by recorded selection"
-                    className="w-full pl-8 pr-8 py-2 bg-slate-950/75 border border-blue-400/20 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/25 transition-all appearance-none cursor-pointer"
+                    style={{ appearance: 'none', WebkitAppearance: 'none', backgroundImage: 'none' }}
+                    className="v32-input w-full pl-8 pr-8 py-2 bg-[#121316] border border-white/[0.09] rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/20 transition-all appearance-none cursor-pointer"
                   >
                     <option value="all">All Recorded Selections</option>
                     {recordedSelectionOptions.map((opt) => (
@@ -1038,7 +1041,7 @@ export const PollResultsPage: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5 pointer-events-none" />
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400 absolute right-2.5 top-2.5 pointer-events-none" />
                 </div>
 
                 {/* Search voter */}
@@ -1101,7 +1104,7 @@ export const PollResultsPage: React.FC = () => {
                       <tr key={voter.employee_pk} className="hover:bg-blue-500/[0.06] transition-colors group">
                         {/* Employee ID */}
                         <td className="px-5 py-3.5 font-mono text-xs">
-                          <span className="font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-md inline-block">
+                          <span className="font-semibold text-amber-400 bg-amber-500/12 border border-amber-500/25 px-2.5 py-1 rounded-md inline-block">
                             {voter.employee_id}
                           </span>
                         </td>
@@ -1109,15 +1112,15 @@ export const PollResultsPage: React.FC = () => {
                         {/* Voter Name & Details */}
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-[11px] font-bold text-white shadow-sm ring-1 ring-white/10 shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-[11px] font-bold text-white shadow-sm keep-white shrink-0">
                               {(voter.employee_name || 'E').charAt(0).toUpperCase()}
                             </div>
                             <div>
-                              <div className="font-semibold text-white group-hover:text-blue-300 transition-colors">
+                              <div className="font-semibold text-white group-hover:text-orange-400 transition-colors">
                                 {voter.employee_name}
                               </div>
                               {voter.mobile_number && (
-                                <div className="text-[10px] text-slate-500 font-mono">
+                                <div className="text-[10px] text-slate-400 font-mono">
                                   {voter.mobile_number}
                                 </div>
                               )}
@@ -1136,9 +1139,9 @@ export const PollResultsPage: React.FC = () => {
                                 return (
                                   <span
                                     key={sIdx}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-purple-500/15 border border-purple-500/30 text-purple-200"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/12 border border-amber-500/30 text-amber-400"
                                   >
-                                    <Lock className="w-3 h-3 text-purple-400" />
+                                    <Lock className="w-3 h-3" />
                                     <span>{sel}</span>
                                   </span>
                                 );
@@ -1148,9 +1151,9 @@ export const PollResultsPage: React.FC = () => {
                                 return (
                                   <span
                                     key={sIdx}
-                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/15 border border-amber-500/30 text-amber-200"
+                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-500/15 border border-amber-500/30 text-amber-400"
                                   >
-                                    <Star className="w-3 h-3 text-amber-400 fill-amber-400/30" />
+                                    <Star className="w-3 h-3 fill-amber-400/30" />
                                     <span>{sel}</span>
                                   </span>
                                 );
@@ -1159,9 +1162,9 @@ export const PollResultsPage: React.FC = () => {
                               return (
                                 <span
                                   key={sIdx}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-blue-500/15 border border-blue-500/30 text-blue-200 shadow-sm shadow-blue-500/10"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/14 border border-orange-500/30 text-orange-400"
                                 >
-                                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                   <span>{sel}</span>
                                 </span>
                               );
@@ -1286,13 +1289,13 @@ export const PollResultsPage: React.FC = () => {
                           className="hover:bg-blue-500/[0.06] transition-colors"
                         >
                           <td className="py-3.5 px-4 whitespace-nowrap">
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-400 font-mono text-xs font-semibold">
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-amber-500/12 border border-amber-500/25 text-amber-400 font-mono text-xs font-semibold">
                               {rem.employee_id}
                             </span>
                           </td>
                           <td className="py-3.5 px-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-7 h-7 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 font-bold flex items-center justify-center text-xs shrink-0">
+                              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white keep-white font-bold flex items-center justify-center text-xs shrink-0">
                                 {rem.employee_name?.charAt(0)?.toUpperCase() || '?'}
                               </div>
                               <div>

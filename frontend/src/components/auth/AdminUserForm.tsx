@@ -223,7 +223,7 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
           <Button
             type="submit"
             isLoading={isLoading}
-            className="gap-2 px-5 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:via-purple-500 hover:to-blue-500"
+            className="gap-2 px-5 keep-white"
           >
             <ShieldCheck className="w-4 h-4" />
             <span>{submitLabel}</span>
@@ -232,7 +232,7 @@ export const AdminUserForm: React.FC<AdminUserFormProps> = ({
       ) : (
         <Button
           type="submit"
-          className="w-full mt-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold py-2.5 shadow-lg shadow-blue-500/20"
+          className="w-full mt-2 font-semibold py-2.5 keep-white"
           size="lg"
           isLoading={isLoading}
         >

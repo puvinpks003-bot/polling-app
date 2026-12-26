@@ -48,11 +48,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       callout: 'bg-rose-500/10 border-rose-500/20 text-rose-300',
     },
     primary: {
-      glow: 'from-blue-500/15 via-blue-500/5 to-transparent',
-      iconBox: 'bg-blue-500/15 text-blue-400 border border-blue-500/30 shadow-lg shadow-blue-500/10',
-      btn: 'bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/25 active:bg-blue-700',
+      glow: 'from-orange-500/15 via-amber-500/5 to-transparent',
+      iconBox: 'bg-amber-500/14 text-amber-500 border border-amber-500/30',
+      btn: 'bg-gradient-to-b from-[#fb923c] to-[#ea580c] hover:from-[#fdba74] hover:to-[#f97316] text-white keep-white shadow-md shadow-orange-500/25',
       icon: <Play className="w-6 h-6" />,
-      callout: 'bg-blue-500/10 border-blue-500/20 text-blue-300',
+      callout: 'bg-amber-500/10 border-amber-500/25 text-amber-500',
     },
     success: {
       glow: 'from-emerald-500/15 via-emerald-500/5 to-transparent',
@@ -66,8 +66,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const style = variantStyles[variant];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#020617]/85 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
-      <div className="w-full max-w-md max-h-[90dvh] flex flex-col bg-gradient-to-b from-[#0b1536] to-[#060b1d] border border-blue-400/25 rounded-2xl shadow-[0_24px_64px_rgba(2,6,23,0.9)] relative overflow-hidden animate-in zoom-in-95 duration-200 my-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+      <div className="v32-modal w-full max-w-md max-h-[90dvh] flex flex-col bg-[#18191d] border border-white/[0.1] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] relative overflow-hidden animate-in zoom-in-95 duration-200 my-auto">
         {/* Subtle Ambient Radial Glow */}
         <div className={`absolute top-0 left-0 right-0 h-32 bg-gradient-to-b ${style.glow} pointer-events-none`} />
 
@@ -115,12 +115,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         </div>
 
         {/* Modal Actions */}
-        <div className="p-4 px-5 sm:px-6 bg-[#060b1d]/95 border-t border-blue-400/15 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+        <div className="p-4 px-5 sm:px-6 bg-zinc-500/[0.05] border-t border-white/[0.08] flex flex-wrap items-center justify-end gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-900/80 hover:bg-slate-800 border border-blue-400/20 transition-colors cursor-pointer disabled:opacity-50"
+            className="v32-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-[#24252a] hover:bg-[#2d2f35] border border-white/[0.1] transition-colors cursor-pointer disabled:opacity-50"
           >
             {cancelText}
           </button>

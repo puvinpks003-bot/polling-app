@@ -525,14 +525,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
         <div className="flex items-center gap-2.5 py-1 flex-wrap">
           <button
             onClick={() => navigate('/admin')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900/75 border border-blue-400/20 text-xs font-medium text-slate-300 hover:text-white hover:border-blue-400/45 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-zinc-500/10 border border-white/[0.08] text-xs font-semibold text-zinc-300 hover:text-white hover:border-orange-500/40 transition-all cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-sky-400" />
-            <span>Back to Dashboard</span>
+            <ArrowLeft className="w-3.5 h-3.5 text-orange-400" />
+            <span>Back to Overview</span>
           </button>
           <button
             onClick={() => handleStatusFilterChange('')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-blue-500/15 border border-blue-400/30 text-xs font-semibold text-sky-300 hover:bg-blue-500/25 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500/14 border border-amber-500/25 text-xs font-semibold text-amber-400 hover:bg-amber-500/22 transition-all cursor-pointer"
           >
             <span>View All Employees</span>
           </button>
@@ -547,28 +547,28 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               {activeTab === 'admins' ? (
                 <>
                   Admin{' '}
-                  <span className="bg-gradient-to-r from-purple-400 via-indigo-400 to-sky-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 bg-clip-text text-transparent">
                     Management
                   </span>
                 </>
               ) : selectedStatus === 'true' ? (
                 <>
                   Active{' '}
-                  <span className="bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-emerald-400 to-emerald-600 bg-clip-text text-transparent">
                     Employees
                   </span>
                 </>
               ) : selectedStatus === 'false' ? (
                 <>
                   Inactive{' '}
-                  <span className="bg-gradient-to-r from-rose-400 to-purple-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-rose-400 to-rose-600 bg-clip-text text-transparent">
                     Employees
                   </span>
                 </>
               ) : (
                 <>
                   Employee{' '}
-                  <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 bg-clip-text text-transparent">
                     Management
                   </span>
                 </>
@@ -589,9 +589,10 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           </Button>
           <Button
             onClick={handleOpenAddAdmin}
-            className="gap-2 rounded-full px-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:via-purple-500 hover:to-blue-500 shadow-[0_6px_20px_rgba(124,58,237,0.35)]"
+            variant="secondary"
+            className="gap-2 rounded-full px-4 border-amber-500/30 hover:border-amber-500/55"
           >
-            <ShieldCheck className="w-4 h-4" />
+            <ShieldCheck className="w-4 h-4 text-amber-400" />
             <span>Add Admin</span>
           </Button>
           <Button
@@ -599,7 +600,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             onClick={() => { setImportResult(null); setImportFile(null); setIsImportModalOpen(true); }}
             className="gap-2 rounded-full px-4"
           >
-            <Upload className="w-4 h-4 text-sky-400" />
+            <Upload className="w-4 h-4 text-orange-400" />
             <span>Bulk Excel Import</span>
           </Button>
           <a
@@ -643,19 +644,25 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
       )}
 
       {/* Directory Tabs: Employees vs Administrators */}
-      <div className="inline-flex items-center gap-1.5 p-1 rounded-full bg-[#08112b]/90 border border-blue-400/20">
+      <div className="v32-card inline-flex items-center gap-1.5 p-1 rounded-full border">
         <button
           type="button"
           onClick={() => handleTabSwitch('employees')}
           className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'employees'
-              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_4px_14px_rgba(37,99,235,0.4)]'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+              ? 'bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white shadow-[0_4px_14px_rgba(234,88,12,0.38)] keep-white'
+              : 'text-zinc-400 hover:text-white hover:bg-zinc-500/10'
           }`}
         >
           <Users className="w-3.5 h-3.5" />
           <span>Employees</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/50 text-[10px] font-mono">
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold leading-none ${
+              activeTab === 'employees'
+                ? 'bg-black/22 text-white keep-white'
+                : 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300'
+            }`}
+          >
             {displayedEmployees.length}
           </span>
         </button>
@@ -664,13 +671,19 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           onClick={() => handleTabSwitch('admins')}
           className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
             activeTab === 'admins'
-              ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 text-white shadow-[0_4px_14px_rgba(124,58,237,0.4)]'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.05]'
+              ? 'bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white shadow-[0_4px_14px_rgba(234,88,12,0.38)] keep-white'
+              : 'text-zinc-400 hover:text-white hover:bg-zinc-500/10'
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>Administrators</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/50 text-[10px] font-mono">
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold leading-none ${
+              activeTab === 'admins'
+                ? 'bg-black/22 text-white keep-white'
+                : 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300'
+            }`}
+          >
             {displayedAdmins.length}
           </span>
         </button>
@@ -751,22 +764,22 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                         return (
                           <tr key={adm.id} className="hover:bg-blue-500/[0.06] transition-colors group">
                             <td className="px-5 py-3.5 font-mono text-xs font-semibold">
-                              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-purple-500/10 border border-purple-400/25 text-purple-300">
+                              <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-amber-500/12 border border-amber-500/25 text-amber-400">
                                 {adm.username}
                               </span>
                             </td>
                             <td className="px-5 py-3.5 font-medium text-white">
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 via-purple-500 to-sky-500 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0 keep-white">
                                   {(adm.full_name || adm.username || 'A').trim().charAt(0).toUpperCase()}
                                 </div>
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className="font-semibold text-white group-hover:text-sky-300 transition-colors">
+                                    <span className="font-semibold text-white group-hover:text-orange-400 transition-colors">
                                       {adm.full_name || adm.username}
                                     </span>
                                     {isSelf && (
-                                      <Badge variant="blue" className="text-[10px] py-0 px-1.5">
+                                      <Badge variant="amber" className="text-[10px] py-0 px-1.5">
                                         You
                                       </Badge>
                                     )}
@@ -807,7 +820,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                                   size="sm"
                                   variant="ghost"
                                   onClick={() => handleOpenEditAdmin(adm)}
-                                  className="text-blue-400 hover:text-blue-300"
+                                  className="text-orange-400 hover:text-orange-300"
                                 >
                                   <Edit className="w-3.5 h-3.5" />
                                 </Button>
@@ -885,17 +898,17 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                   .map((emp) => (
                   <tr key={emp.id} className="hover:bg-blue-500/[0.06] transition-colors group">
                     <td className="px-5 py-3.5 font-mono text-xs font-semibold">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-blue-500/10 border border-blue-400/25 text-sky-300">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-amber-500/12 border border-amber-500/25 text-amber-400">
                         {emp.employee_id}
                       </span>
                     </td>
                     <td className="px-5 py-3.5 font-medium text-white">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-bold text-white shadow-sm ring-1 ring-white/15 shrink-0 keep-white">
                           {(emp.full_name || 'E').trim().charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <span className="font-semibold text-white group-hover:text-sky-300 transition-colors">
+                          <span className="font-semibold text-white group-hover:text-orange-400 transition-colors">
                             {emp.full_name}
                           </span>
                           {emp.email && <span className="block text-xs text-slate-400">{emp.email}</span>}
@@ -929,7 +942,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
                           size="sm"
                           variant="ghost"
                           onClick={() => handleOpenEdit(emp)}
-                          className="text-blue-400 hover:text-blue-300"
+                          className="text-orange-400 hover:text-orange-300"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </Button>

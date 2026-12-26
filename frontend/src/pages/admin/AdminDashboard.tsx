@@ -335,9 +335,9 @@ export const AdminDashboard: React.FC = () => {
     {
       label: 'Draft Polls',
       count: data.draft_polls,
-      dot: 'bg-sky-400',
-      bar: 'from-sky-400 to-sky-600',
-      badge: 'blue' as const,
+      dot: 'bg-zinc-400',
+      bar: 'from-zinc-400 to-zinc-500',
+      badge: 'slate' as const,
       path: '/admin/polls/draft',
     },
     {
@@ -424,7 +424,7 @@ export const AdminDashboard: React.FC = () => {
           deltaText={`${eligibleRatio}% active (${data.active_employees})`}
           deltaPositive={data.active_employees > 0}
           icon={Users}
-          iconChipClass="bg-sky-500/12 border-sky-500/25 text-sky-400"
+          iconChipClass="bg-amber-500/12 border-amber-500/25 text-amber-400"
           onClick={() => navigate('/admin/employees')}
           delay={0.15}
         />

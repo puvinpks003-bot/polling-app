@@ -62,11 +62,11 @@ export const OptionThumbnail: React.FC<OptionThumbnailProps> = ({
         className={cn(
           'group/thumb relative overflow-hidden shrink-0 shadow-sm bg-slate-900 ring-1 ring-inset transition-all',
           SIZE_CLASSES[size],
-          previewable && 'cursor-zoom-in hover:ring-sky-400/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400',
+          previewable && 'cursor-zoom-in hover:ring-orange-400/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400',
           isWinner
             ? 'ring-amber-400/80 shadow-amber-500/20'
             : isSelected
-            ? 'ring-blue-400/80 shadow-blue-500/20'
+            ? 'ring-orange-400/80 shadow-orange-500/20'
             : 'ring-white/15',
           className
         )}
@@ -83,9 +83,9 @@ export const OptionThumbnail: React.FC<OptionThumbnailProps> = ({
         {previewable && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-950/45 opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-150"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-150"
           >
-            <ZoomIn className="w-3.5 h-3.5 text-white drop-shadow" />
+            <ZoomIn className="w-4 h-4 text-white keep-white drop-shadow" />
           </span>
         )}
       </div>

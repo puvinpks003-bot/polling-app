@@ -946,7 +946,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleView(poll)}
-                                className="text-sky-400 border-sky-500/30 hover:bg-sky-500/15 hover:border-sky-500/50 hover:text-sky-300 gap-1 text-[11px] py-1 px-2 shadow-sm active:scale-95"
+                                className="text-amber-400 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 hover:text-amber-300 gap-1 text-[11px] py-1 px-2 shadow-sm active:scale-95"
                                 title="View voting results & analytics"
                               >
                                 <Eye className="w-3 h-3" />
@@ -957,7 +957,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                                 size="sm"
                                 variant="outline"
                                 onClick={() => handleOpenEdit(poll)}
-                                className="text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/15 hover:border-indigo-500/50 hover:text-indigo-300 gap-1 text-[11px] py-1 px-2 shadow-sm active:scale-95"
+                                className="text-orange-400 border-orange-500/30 hover:bg-orange-500/15 hover:border-orange-500/50 hover:text-orange-300 gap-1 text-[11px] py-1 px-2 shadow-sm active:scale-95"
                                 title="Edit poll input method and settings"
                               >
                                 <Edit3 className="w-3 h-3" />
@@ -1243,8 +1243,8 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
                     <span>Ballot Options</span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold normal-case tracking-normal bg-blue-500/15 text-sky-300 border border-blue-400/30">
-                      <Sparkles className="w-2.5 h-2.5 text-sky-400" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold normal-case tracking-normal bg-amber-500/14 text-amber-400 border border-amber-500/25">
+                      <Sparkles className="w-2.5 h-2.5 text-amber-400" />
                       {editThemeMeta.badgeLabel || 'Auto Visuals'}
                     </span>
                   </label>
@@ -1253,7 +1253,7 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                       aria-label="Edit Poll Option Selection Type"
                       value={editSelectionMode}
                       onChange={(e) => handleEditSelectionModeChange(e.target.value as PollSelectionMode)}
-                      className="px-2.5 py-1 bg-slate-950 border border-blue-500/40 rounded-lg text-[11px] font-semibold text-sky-200 focus:outline-none focus:border-blue-400 cursor-pointer"
+                      className="v32-input px-2.5 py-1 bg-[#121316] border border-amber-500/35 rounded-lg text-[11px] font-semibold text-amber-400 focus:outline-none focus:border-orange-500 cursor-pointer"
                     >
                       {POLL_SELECTION_OPTIONS.map((item) => (
                         <option key={item.value} value={item.value}>
@@ -1426,20 +1426,20 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
                 <tbody className="divide-y divide-slate-800/60">
                   {paginatedVoters.map((voter: any) => (
                     <tr key={voter.employee_pk} className="hover:bg-slate-900/60 transition-colors">
-                      <td className="px-4 py-2.5 font-mono text-blue-400 whitespace-nowrap">
-                        <span className="bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded">
+                      <td className="px-3 py-2.5 font-mono text-amber-400 whitespace-nowrap">
+                        <span className="bg-amber-500/12 border border-amber-500/25 px-2 py-0.5 rounded">
                           {voter.employee_id}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 font-medium text-white whitespace-nowrap">
+                      <td className="px-3 py-2.5 font-medium text-white whitespace-nowrap">
                         {voter.employee_name}
                       </td>
-                      <td className="px-4 py-2.5">
-                        <div className="flex flex-wrap gap-1 max-w-xs">
+                      <td className="px-3 py-2.5">
+                        <div className="flex flex-wrap gap-1 max-w-[180px]">
                           {voter.selections.map((sel: string, sIdx: number) => (
                             <span
                               key={sIdx}
-                              className="px-2 py-0.5 rounded text-[11px] bg-blue-500/15 border border-blue-500/30 text-blue-200 inline-block font-medium"
+                              className="px-2 py-0.5 rounded text-[11px] bg-orange-500/14 border border-orange-500/30 text-orange-400 inline-block font-medium"
                             >
                               {sel}
                             </span>

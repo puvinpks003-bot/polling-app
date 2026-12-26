@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { Button, ThemeToggleButton } from '../../components/ui';
 import { SidebarClock } from '../../components/layout/SidebarClock';
+import { PollPosterWallBackdrop } from '../../components/auth/PollPosterWallBackdrop';
 import { useTheme } from '../../context/ThemeContext';
 import {
   Vote,
@@ -150,22 +151,17 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="v32-shell min-h-screen flex items-center justify-center relative overflow-hidden px-4 sm:px-6 py-10 transition-colors duration-300">
-      {/* Subtle warm ambient studio glow */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div
-          className={`absolute -top-32 left-1/4 w-[32rem] h-[32rem] rounded-full blur-[140px] ${
-            isDark ? 'bg-orange-500/[0.07]' : 'bg-orange-400/[0.12]'
-          }`}
-        />
-        <div
-          className={`absolute -bottom-32 right-1/4 w-[28rem] h-[28rem] rounded-full blur-[140px] ${
-            isDark ? 'bg-amber-600/[0.06]' : 'bg-amber-400/[0.10]'
-          }`}
-        />
-      </div>
+      {/* Concept 1 — Angled Poll Poster Wall (Netflix-style masonry collage + frosted/vignetted glass veil) */}
+      <PollPosterWallBackdrop />
 
       {/* Top-Right Theme Toggle */}
-      <div className="fixed top-4 right-4 sm:top-5 sm:right-5 z-20">
+      <div
+        className={`fixed top-4 right-4 sm:top-5 sm:right-5 z-20 p-1 rounded-full backdrop-blur-md border shadow-lg transition-colors ${
+          isDark
+            ? 'bg-black/35 border-white/15'
+            : 'bg-white/75 border-zinc-200/80'
+        }`}
+      >
         <ThemeToggleButton variant="segmented" />
       </div>
 
@@ -174,10 +170,10 @@ export const LoginPage: React.FC = () => {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}
-        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-[28px] p-3 gap-3 border shadow-2xl ${
+        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-[28px] p-3 gap-3 border backdrop-blur-xl transition-colors ${
           isDark
-            ? 'bg-[#141519] border-white/[0.07] shadow-black/70'
-            : 'bg-[#dfe2e7]/80 border-black/[0.07] shadow-slate-900/10'
+            ? 'bg-[#141519]/92 border-white/[0.12] shadow-[0_32px_90px_rgba(0,0,0,0.82)]'
+            : 'bg-white/75 border-white/80 shadow-[0_28px_72px_-12px_rgba(15,23,42,0.28)]'
         }`}
       >
         {/* Left Panel: Signature Walnut Wood Console Showcase */}
@@ -201,10 +197,10 @@ export const LoginPage: React.FC = () => {
               <span className="v32-section-badge inline-flex px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-[0.16em] uppercase">
                 Enterprise Portal
               </span>
-              <h2 className="text-xl sm:text-[22px] font-extrabold tracking-tight text-amber-50 leading-snug">
+              <h2 className="keep-white text-xl sm:text-[22px] font-extrabold tracking-tight text-amber-50 leading-snug">
                 Smart polling for faster team decisions.
               </h2>
-              <p className="text-xs text-amber-100/75 leading-relaxed">
+              <p className="text-xs text-amber-50/90 leading-relaxed">
                 Launch polls, collect verified responses, and monitor live turnout from one unified console.
               </p>
             </div>
@@ -234,7 +230,7 @@ export const LoginPage: React.FC = () => {
           {/* Bottom Live Digital Clock */}
           <div className="space-y-2.5">
             <SidebarClock />
-            <p className="text-[10px] text-amber-100/60 text-center">
+            <p className="text-[10px] text-amber-100/80 text-center">
               &copy; {CURRENT_YEAR} SG ONE System · Internal Deployment
             </p>
           </div>

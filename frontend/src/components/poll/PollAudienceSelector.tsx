@@ -84,7 +84,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
       {/* Privacy Dropdown */}
       <div className="space-y-1.5">
         <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
-          <Shield className="w-3.5 h-3.5 text-blue-400" />
+          <Shield className="w-3.5 h-3.5 text-orange-400" />
           <span>Poll Audience Privacy (Who Can Receive &amp; Vote)</span>
         </label>
         <select
@@ -117,8 +117,8 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
               Selected employees below will be <strong>excluded</strong> from receiving or voting in this poll.
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-sky-300">
-              <UserCheck className="w-3.5 h-3.5 text-sky-400" />
+            <span className="inline-flex items-center gap-1.5 text-amber-400">
+              <UserCheck className="w-3.5 h-3.5 text-orange-400" />
               <strong>Only</strong> the employees selected below will receive and vote in this poll.
             </span>
           )}
@@ -136,8 +136,8 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
         <div
           className={`rounded-xl border p-3.5 space-y-3 ${
             isRestrictedMode
-              ? 'bg-rose-950/15 border-rose-500/25'
-              : 'bg-blue-950/15 border-blue-500/25'
+              ? 'bg-rose-500/[0.06] border-rose-500/25'
+              : 'bg-amber-500/[0.06] border-amber-500/25'
           }`}
         >
           {/* Picker Header + Actions */}
@@ -150,7 +150,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                 </>
               ) : (
                 <>
-                  <UserCheck className="w-4 h-4 text-blue-400" />
+                  <UserCheck className="w-4 h-4 text-orange-400" />
                   <span>Select Employees to Share With ({selectedEmployeeIds.length} chosen)</span>
                 </>
               )}
@@ -227,7 +227,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                       isSelected
                         ? isRestrictedMode
                           ? 'bg-rose-500/15 border-rose-500/50 text-white'
-                          : 'bg-blue-500/15 border-blue-500/50 text-white'
+                          : 'bg-amber-500/15 border-orange-500/50 text-white'
                         : 'bg-slate-950/70 border-slate-800/90 text-slate-300 hover:border-slate-700 hover:bg-slate-900/70'
                     }`}
                   >
@@ -236,8 +236,8 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                         className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 transition-colors ${
                           isSelected
                             ? isRestrictedMode
-                              ? 'bg-rose-500 border-rose-400 text-white'
-                              : 'bg-blue-600 border-blue-400 text-white'
+                              ? 'bg-rose-500 border-rose-400 text-white keep-white'
+                              : 'bg-orange-500 border-orange-400 text-white keep-white'
                             : 'bg-slate-900 border-slate-700'
                         }`}
                       >
@@ -248,7 +248,7 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                           <span className="font-semibold text-xs text-white truncate">
                             {emp.full_name}
                           </span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-blue-300 border border-slate-700/80">
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/12 text-amber-400 border border-amber-500/25">
                             {emp.employee_id}
                           </span>
                         </div>
@@ -262,10 +262,10 @@ export const PollAudienceSelector: React.FC<PollAudienceSelectorProps> = ({
                       className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
                         isSelected
                           ? isRestrictedMode
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-blue-500/20 text-blue-300'
+                            ? 'bg-rose-500/20 text-rose-400'
+                            : 'bg-orange-500/20 text-orange-400'
                           : isRestrictedMode
-                          ? 'bg-emerald-500/10 text-emerald-400'
+                          ? 'bg-emerald-500/12 text-emerald-400'
                           : 'bg-slate-800/80 text-slate-500'
                       }`}
                     >

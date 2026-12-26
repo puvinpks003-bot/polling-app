@@ -47,13 +47,13 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
       aria-label={`${alt} image preview`}
     >
       <div
-        className="w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-blue-500/30 bg-gradient-to-b from-[#0d183b] via-[#09122b] to-[#050a18] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden"
+        className="v32-modal w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-orange-500/25 bg-[#18191d] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 border-b border-slate-800/90 bg-slate-950/60 shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 border-b border-white/[0.08] bg-zinc-500/[0.05] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-sky-400 shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-amber-500/14 border border-amber-500/25 flex items-center justify-center text-amber-400 shrink-0">
               <ImageIcon className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -111,7 +111,7 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
                 href={src}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-blue-400/25 transition-colors font-medium"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-500/12 hover:bg-amber-500/15 text-amber-400 border border-amber-500/25 transition-colors font-medium"
               >
                 <span>Open Original</span>
                 <ExternalLink className="w-3.5 h-3.5" />

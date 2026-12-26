@@ -416,6 +416,17 @@ export const EmployeeLayout: React.FC = () => {
                   </p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={logout}
+                title="Log Out"
+                aria-label="Log Out"
+                className="v32-logout-btn inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-full text-xs font-bold transition-all cursor-pointer active:scale-95 shrink-0 keep-white"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0 keep-white" />
+                <span className="hidden lg:inline keep-white">Log Out</span>
+              </button>
             </div>
           </header>
         </div>
