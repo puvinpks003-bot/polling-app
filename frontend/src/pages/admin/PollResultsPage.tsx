@@ -11,8 +11,9 @@ import {
   BarChart3, Award, Users, CheckCircle2,
   FileSpreadsheet, FileText, Loader2, ArrowLeft, Lock, Star, ChevronDown,
   RotateCcw, Search, AlertCircle, Plus, Sparkles, TrendingUp, Layers,
-  Clock, Filter
+  Clock, Filter, Camera, Check
 } from 'lucide-react';
+import { toPng } from 'html-to-image';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, CartesianGrid
@@ -101,6 +102,7 @@ const ClickableAxisTick: React.FC<ClickableTickProps> = ({
 export const PollResultsPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { isDark } = useTheme();
   const pollIdParam = searchParams.get('poll_id');
   const voterRecordsRef = useRef<HTMLDivElement | null>(null);
 
@@ -120,8 +122,117 @@ export const PollResultsPage: React.FC = () => {
   const [selectionFilter, setSelectionFilter] = useState('all');
   const [remainingSearch, setRemainingSearch] = useState('');
   const [exportingFormat, setExportingFormat] = useState<string | null>(null);
+  const [capturingScreenshot, setCapturingScreenshot] = useState(false);
+  const [screenshotDone, setScreenshotDone] = useState(false);
   const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('vertical');
   const [hoveredSlice, setHoveredSlice] = useState<any | null>(null);
+  const resultsCaptureRef = useRef<HTMLDivElement>(null);
+
+  const handleScreenshot = async () => {
+    const node = resultsCaptureRef.current;
+    if (!node || !results || capturingScreenshot) return;
+    setCapturingScreenshot(true);
+    setScreenshotDone(false);
+
+    const safeTitle = (results.title || 'poll-results')
+      .replace(/[^a-zA-Z0-9-_ ]+/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .slice(0, 60) || 'poll-results';
+    const fileName = `SG-ONE-Results-${safeTitle}.png`;
+    const bgColor = isDark ? '#0e0e10' : '#e8eaee';
+    const pixelRatio = 3;
+
+    try {
+      // Wait for webfonts to settle so SVG foreignObject measures exact live widths
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const rect = node.getBoundingClientRect();
+      const captureWidth = Math.ceil(Math.max(rect.width, node.scrollWidth));
+      const captureHeight = Math.ceil(Math.max(rect.height, node.scrollHeight));
+
+      const captureOptions = {
+        pixelRatio,
+        width: captureWidth,
+        height: captureHeight,
+        canvasWidth: captureWidth * pixelRatio,
+        canvasHeight: captureHeight * pixelRatio,
+        cacheBust: true,
+        backgroundColor: bgColor,
+        // Never add padding inside clone `style` — that shrinks inner width and causes badge wrapping & right clipping
+        style: {
+          margin: '0',
+          transform: 'none',
+        },
+        filter: (el: Node) => {
+          if (el instanceof HTMLElement && el.dataset.noCapture === 'true') return false;
+          return true;
+        },
+      };
+
+      let rawDataUrl: string;
+      try {
+        rawDataUrl = await toPng(node, captureOptions);
+      } catch (firstErr) {
+        console.warn('High-res capture retry without remote CORS images:', firstErr);
+        rawDataUrl = await toPng(node, {
+          ...captureOptions,
+          skipFonts: true,
+          cacheBust: false,
+          filter: (el: Node) => {
+            if (el instanceof HTMLElement && el.dataset.noCapture === 'true') return false;
+            if (el instanceof HTMLImageElement && /^https?:\/\//i.test(el.src)) {
+              try {
+                if (new URL(el.src).origin !== window.location.origin) return false;
+              } catch {
+                return false;
+              }
+            }
+            return true;
+          },
+        });
+      }
+
+      // Add clean outer frame margin on a master canvas AFTER capture (zero layout reflow!)
+      const img = new Image();
+      img.src = rawDataUrl;
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Failed to load rendered screenshot'));
+      });
+
+      const padPx = 28 * pixelRatio;
+      const finalCanvas = document.createElement('canvas');
+      finalCanvas.width = img.width + padPx * 2;
+      finalCanvas.height = img.height + padPx * 2;
+      const ctx = finalCanvas.getContext('2d');
+      let finalDataUrl = rawDataUrl;
+      if (ctx) {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+        ctx.drawImage(img, padPx, padPx);
+        finalDataUrl = finalCanvas.toDataURL('image/png', 1.0);
+      }
+
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = finalDataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setScreenshotDone(true);
+      setResetSuccessMsg(`High-quality PNG screenshot downloaded: ${fileName}`);
+      window.setTimeout(() => setScreenshotDone(false), 2600);
+    } catch (err) {
+      console.error('Screenshot failed:', err);
+      alert('Could not capture screenshot. Please try again.');
+    } finally {
+      setCapturingScreenshot(false);
+    }
+  };
 
   const handleExport = async (format: 'excel' | 'pdf') => {
     if (!selectedPollId) return;
@@ -355,9 +466,28 @@ export const PollResultsPage: React.FC = () => {
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-0.5">Detailed option distribution, voter choices, and participation audits</p>
         </div>
-        <div className="flex items-center gap-2.5">
-          {selectedPollId && (
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+          {selectedPollId && results && (
             <>
+              <button
+                type="button"
+                onClick={handleScreenshot}
+                disabled={capturingScreenshot}
+                title="Capture & download high-quality PNG screenshot to share"
+                aria-label="Download high-quality screenshot"
+                className="inline-flex items-center justify-center px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold border border-amber-500/40 bg-gradient-to-b from-[#fb923c] to-[#ea580c] hover:from-[#fdba74] hover:to-[#f97316] disabled:opacity-65 text-white keep-white gap-1.5 sm:gap-2 transition-all cursor-pointer shadow-[0_6px_16px_-4px_rgba(234,88,12,0.45)] active:scale-95"
+              >
+                {capturingScreenshot ? (
+                  <Loader2 className="w-4 h-4 animate-spin keep-white" />
+                ) : screenshotDone ? (
+                  <Check className="w-4 h-4 keep-white" />
+                ) : (
+                  <Camera className="w-4 h-4 keep-white" />
+                )}
+                <span className="keep-white">
+                  {capturingScreenshot ? 'Capturing...' : screenshotDone ? 'Saved!' : 'Screenshot'}
+                </span>
+              </button>
               <button
                 onClick={() => handleExport('excel')}
                 disabled={exportingFormat === 'excel'}
@@ -465,7 +595,7 @@ export const PollResultsPage: React.FC = () => {
               <p className="text-xs text-slate-500 mt-1">This poll may not have received any votes yet.</p>
             </Card>
           ) : (
-        <div className="space-y-6">
+        <div ref={resultsCaptureRef} className="space-y-6">
           {/* Header Summary Banner (V32 warm walnut-espresso dark banner — crisp in BOTH themes) */}
           <Card className="keep-dark-surface relative overflow-hidden p-6 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-[#2b1a10] via-[#1c1816] to-[#261810] shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
             <div className="pointer-events-none absolute -top-24 right-16 w-64 h-64 rounded-full bg-orange-500/18 blur-3xl" />
@@ -527,7 +657,7 @@ export const PollResultsPage: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span
-                        className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
+                        className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1 whitespace-nowrap shrink-0 ${
                           isTie
                             ? 'text-orange-300 bg-orange-400/15 border-orange-400/30'
                             : 'text-amber-300 bg-amber-400/15 border-amber-400/30'
@@ -591,7 +721,7 @@ export const PollResultsPage: React.FC = () => {
                     <p className="text-xs text-slate-400 mt-1">Total votes recorded per selectable ballot option</p>
                   </div>
                   {/* Vertical / Horizontal Switcher */}
-                  <div className="flex items-center bg-zinc-500/[0.08] p-1 rounded-xl border border-white/[0.08] text-[11px]">
+                  <div data-no-capture="true" className="flex items-center bg-zinc-500/[0.08] p-1 rounded-xl border border-white/[0.08] text-[11px]">
                     <button
                       onClick={() => setChartLayout('vertical')}
                       className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
@@ -734,7 +864,7 @@ export const PollResultsPage: React.FC = () => {
 
               {/* Quick Summary Pill Bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-3 border-t border-blue-400/15 mt-2">
-                <span>Total Recorded: <strong className="text-white font-mono">{totalVotes}</strong></span>
+                <span className="whitespace-nowrap shrink-0">Total Recorded: <strong className="text-white font-mono">{totalVotes}</strong></span>
                 {effectiveSelectionFilter !== 'all' ? (
                   <button
                     type="button"
@@ -748,7 +878,7 @@ export const PollResultsPage: React.FC = () => {
                 ) : (
                   <span className="text-slate-500">Click any bar or label to filter voters</span>
                 )}
-                <span>Active Choices: <strong className="text-orange-400 font-mono">{results.options.length}</strong></span>
+                <span className="whitespace-nowrap shrink-0">Active Choices: <strong className="text-orange-400 font-mono">{results.options.length}</strong></span>
               </div>
             </Card>
 
@@ -765,7 +895,7 @@ export const PollResultsPage: React.FC = () => {
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">Relative ballot share percentage per candidate</p>
                   </div>
-                  <span className="text-[11px] font-mono text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-400/30 font-bold">
+                  <span className="text-[11px] font-mono text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-400/30 font-bold whitespace-nowrap shrink-0">
                     {results.participation_rate}% Turnout
                   </span>
                 </div>
@@ -908,7 +1038,7 @@ export const PollResultsPage: React.FC = () => {
                 <h3 className="text-base font-bold text-white">Detailed Options Breakdown</h3>
                 <p className="text-xs text-slate-400">Visual share and voter count progression for each candidate option</p>
               </div>
-              <div className="px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/25 text-xs text-sky-300 font-mono font-bold">
+              <div className="px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/25 text-xs text-sky-300 font-mono font-bold whitespace-nowrap shrink-0">
                 {results.options.length} Ballot Options
               </div>
             </div>
@@ -1014,7 +1144,7 @@ export const PollResultsPage: React.FC = () => {
                     <Users className="w-4 h-4" />
                   </div>
                   <span>Employee Voter Records & Selections</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-500/[0.1] border border-white/[0.1] text-zinc-200 font-semibold font-mono">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-zinc-500/[0.1] border border-white/[0.1] text-zinc-200 font-semibold font-mono whitespace-nowrap shrink-0">
                     {filteredVoters.length} {filteredVoters.length === 1 ? 'record' : 'records'}
                   </span>
                 </h3>
@@ -1236,11 +1366,11 @@ export const PollResultsPage: React.FC = () => {
                             size="sm"
                             variant="outline"
                             onClick={() => handleOpenResetModal(voter)}
-                            className="gap-1.5 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 hover:text-amber-300 transition-all shadow-sm active:scale-95"
+                            className="gap-1.5 text-xs text-amber-400 border-amber-500/30 hover:bg-amber-500/15 hover:border-amber-500/50 hover:text-amber-300 transition-all shadow-sm active:scale-95 whitespace-nowrap shrink-0"
                             title="Reset this employee's vote to allow re-submission"
                           >
-                            <RotateCcw className="w-3 h-3" />
-                            <span>Re-submit</span>
+                            <RotateCcw className="w-3 h-3 shrink-0" />
+                            <span className="whitespace-nowrap">Re-submit</span>
                           </Button>
                         </td>
                       </tr>
@@ -1271,7 +1401,7 @@ export const PollResultsPage: React.FC = () => {
                     <Clock className="w-4 h-4" />
                   </div>
                   <span>Remaining Voters List</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-blue-400/20 text-slate-200 font-semibold font-mono">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-blue-400/20 text-slate-200 font-semibold font-mono whitespace-nowrap shrink-0">
                     {Array.isArray(results.remaining_voters)
                       ? `${filteredRemainingVoters.length} ${filteredRemainingVoters.length === 1 ? 'record' : 'records'}`
                       : `${Math.max(0, (results.total_eligible || 0) - (results.total_participants || 0))} pending (backend sync required)`}
