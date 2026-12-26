@@ -233,7 +233,7 @@ export const EmployeeDashboard: React.FC = () => {
         className={`relative overflow-hidden rounded-2xl border p-0 sm:p-7 sm:min-h-[205px] flex flex-col sm:flex-row sm:items-center transition-colors ${
           isDark
             ? 'bg-[#18191d] border-white/[0.08] shadow-[0_14px_36px_-16px_rgba(0,0,0,0.75)]'
-            : 'bg-white border-zinc-200/80 shadow-[0_12px_32px_-16px_rgba(15,23,42,0.14)]'
+            : 'bg-[#F5EBD8] border-[#6e4a24]/18 shadow-[0_12px_32px_-16px_rgba(68,42,18,0.18)]'
         }`}
       >
         {/* Mobile (< sm) crisp edge-to-edge top poster collage banner */}
@@ -252,7 +252,7 @@ export const EmployeeDashboard: React.FC = () => {
             className={`absolute inset-x-0 bottom-0 h-12 pointer-events-none ${
               isDark
                 ? 'bg-gradient-to-t from-[#18191d] to-transparent'
-                : 'bg-gradient-to-t from-white to-transparent'
+                : 'bg-gradient-to-t from-[#F5EBD8] to-transparent'
             }`}
           />
         </div>
@@ -288,7 +288,7 @@ export const EmployeeDashboard: React.FC = () => {
             className={`absolute inset-0 ${
               isDark
                 ? 'bg-gradient-to-t from-[#18191d]/75 via-transparent to-[#18191d]/30'
-                : 'bg-gradient-to-t from-white/55 via-transparent to-white/20'
+                : 'bg-gradient-to-t from-[#F5EBD8]/65 via-transparent to-[#F5EBD8]/25'
             }`}
           />
         </div>
@@ -329,7 +329,7 @@ export const EmployeeDashboard: React.FC = () => {
                   className={`h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                     isDark
                       ? 'bg-[#121316]/85 hover:bg-white/[0.08] border-white/[0.1] text-zinc-200'
-                      : 'bg-white/90 hover:bg-zinc-50 border-zinc-200 text-zinc-700 shadow-xs'
+                      : 'bg-[#EDE1C8] hover:bg-[#E5D5B6] border-[#6e4a24]/20 text-[#2b1f14] shadow-xs'
                   }`}
                 >
                   Completed ({completedPolls.length})
@@ -376,7 +376,7 @@ export const EmployeeDashboard: React.FC = () => {
                   className={`h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                     isDark
                       ? 'bg-[#121316]/85 hover:bg-white/[0.08] border-white/[0.1] text-zinc-200'
-                      : 'bg-white/90 hover:bg-zinc-50 border-zinc-200 text-zinc-700 shadow-xs'
+                      : 'bg-[#EDE1C8] hover:bg-[#E5D5B6] border-[#6e4a24]/20 text-[#2b1f14] shadow-xs'
                   }`}
                 >
                   <History className="w-3.5 h-3.5" />
@@ -521,7 +521,7 @@ export const EmployeeDashboard: React.FC = () => {
             className={`inline-flex items-center p-0.5 rounded-lg border ${
               isDark
                 ? 'bg-[#18191d] border-white/[0.08]'
-                : 'bg-white border-zinc-200'
+                : 'bg-[#F5EBD8] border-[#6e4a24]/18'
             }`}
           >
             <button

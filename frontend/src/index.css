@@ -4,24 +4,24 @@
 
 @layer base {
   :root {
-    --background: 220 14% 92%;
-    --foreground: 224 14% 10%;
-    --card: 0 0% 100%;
-    --card-foreground: 224 14% 10%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 224 14% 10%;
+    --background: 38 40% 83%;
+    --foreground: 28 36% 8%;
+    --card: 39 58% 90%;
+    --card-foreground: 28 36% 8%;
+    --popover: 39 58% 90%;
+    --popover-foreground: 28 36% 8%;
     --primary: 24 95% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 14% 95%;
-    --secondary-foreground: 224 14% 14%;
-    --muted: 220 14% 95%;
-    --muted-foreground: 220 9% 44%;
-    --accent: 28 100% 96%;
+    --secondary: 40 47% 86%;
+    --secondary-foreground: 28 36% 12%;
+    --muted: 40 47% 86%;
+    --muted-foreground: 30 26% 33%;
+    --accent: 36 65% 92%;
     --accent-foreground: 24 95% 42%;
     --destructive: 8 64% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
+    --border: 33 34% 72%;
+    --input: 33 34% 72%;
     --ring: 24 95% 53%;
     --radius: 0.75rem;
   }
@@ -61,8 +61,8 @@ body {
 }
 
 html.light body {
-  background-color: #e8eaee;
-  color: #111827;
+  background-color: #E6D9C2;
+  color: #1c140d;
 }
 
 /* Sleek Theme-Aware Scrollbars */
@@ -279,7 +279,7 @@ html.light .v32-sub-tray {
 }
 
 html.light .v32-topbar-mask {
-  background-color: #e8eaee;
+  background-color: #E6D9C2;
 }
 
 /* Outer shell background (both modes) */
@@ -288,7 +288,7 @@ html.light .v32-topbar-mask {
 }
 
 html.light .v32-shell {
-  background-color: #e8eaee;
+  background-color: #E6D9C2;
 }
 
 /* Recessed glowing amber digital clock */
@@ -343,9 +343,9 @@ html.light .v32-shell {
 }
 
 html.light .v32-topbar {
-  background: #ffffff;
-  border: 1px solid rgba(17, 24, 39, 0.07);
-  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.16);
+  background: #F5EBD8;
+  border: 1px solid rgba(110, 74, 36, 0.16);
+  box-shadow: 0 8px 24px -14px rgba(68, 42, 18, 0.18);
 }
 
 /* Card surfaces */
@@ -356,47 +356,47 @@ html.light .v32-topbar {
 }
 
 html.light .v32-card {
-  background-color: #ffffff;
-  border-color: rgba(15, 23, 42, 0.08);
-  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.12);
+  background-color: #F5EBD8;
+  border-color: rgba(110, 74, 36, 0.16);
+  box-shadow: 0 8px 24px -14px rgba(68, 42, 18, 0.16);
 }
 
 html.light .v32-modal {
-  background-color: #ffffff;
-  border-color: rgba(15, 23, 42, 0.1);
-  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+  background-color: #F5EBD8;
+  border-color: rgba(110, 74, 36, 0.2);
+  box-shadow: 0 24px 64px rgba(48, 30, 14, 0.26);
 }
 
 html.light .v32-input {
-  background-color: #f4f5f7;
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #111827;
+  background-color: #EDE1C8;
+  border-color: rgba(110, 74, 36, 0.18);
+  color: #1c140d;
 }
 
 html.light .v32-input::placeholder {
-  color: #6b7280;
+  color: #6b553f;
 }
 
 html.light .v32-btn-secondary {
-  background-color: #f3f4f6;
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #111827;
+  background-color: #EDE1C8;
+  border-color: rgba(110, 74, 36, 0.2);
+  color: #1c140d;
 }
 
 html.light .v32-btn-secondary:hover {
-  background-color: #e5e7eb;
+  background-color: #E5D5B6;
 }
 
 html.light .v32-btn-outline {
   background-color: transparent;
-  border-color: rgba(15, 23, 42, 0.18);
-  color: #1f2937;
+  border-color: rgba(110, 74, 36, 0.24);
+  color: #2b1f14;
 }
 
 html.light .v32-btn-outline:hover {
-  background-color: rgba(249, 115, 22, 0.08);
+  background-color: rgba(249, 115, 22, 0.1);
   border-color: rgba(234, 88, 12, 0.45);
-  color: #111827;
+  color: #1c140d;
 }
 
 /* =====================================================================
@@ -484,18 +484,18 @@ html.light .keep-dark-surface .text-emerald-400 {
   color: #34d399 !important;
 }
 
-/* Light Mode remap of legacy deep-navy & V32 dark outer surfaces to crisp V32 porcelain */
+/* Light Mode remap of legacy deep-navy & V32 dark outer surfaces to White Sand (#F5EBD8) */
 html.light [class*="bg-[#0e0e10]"],
 html.light [class*="bg-[#04091b]"],
 html.light [class*="bg-[#070C18]"],
 html.light [class*="bg-[#090b12]"],
 html.light [class*="bg-[#020617]"] {
-  background-color: #e8eaee !important;
+  background-color: #E6D9C2 !important;
 }
 
 html.light [class*="bg-[#060d24]"],
 html.light [class*="bg-[#070e25]"] {
-  background-color: rgba(255, 255, 255, 0.94) !important;
+  background-color: rgba(245, 235, 216, 0.94) !important;
 }
 
 html.light [class*="bg-[#0a132e]"],
@@ -503,8 +503,8 @@ html.light [class*="bg-[#0c1636]"],
 html.light [class*="bg-[#0D1629]"],
 html.light [class*="bg-[#09122b]"],
 html.light [class*="bg-[#09122d]"] {
-  background-color: #ffffff !important;
-  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.12);
+  background-color: #F5EBD8 !important;
+  box-shadow: 0 8px 24px -14px rgba(68, 42, 18, 0.16);
 }
 
 html.light [class*="bg-[#081026]"],
@@ -512,26 +512,26 @@ html.light [class*="bg-[#08112b]"],
 html.light [class*="bg-[#060b1d]"],
 html.light [class*="bg-[#070f24]"],
 html.light [class*="bg-[#09101E]"] {
-  background-color: #f3f4f6 !important;
+  background-color: #EDE1C8 !important;
 }
 
 html.light [class*="bg-[#0e1a3a]"],
 html.light [class*="bg-[#0b1533]"],
 html.light [class*="bg-[#0d183b]"],
 html.light [class*="bg-[#10293E]"] {
-  background-color: #f1f3f6 !important;
+  background-color: #EAE0CA !important;
 }
 
 html.light [class*="bg-slate-950"]:where(:not([class*="bg-slate-950/90"]):not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *):not(button[class*="from-"] *)) {
-  background-color: #f4f5f7 !important;
+  background-color: #EDE1C8 !important;
 }
 
 html.light [class*="bg-slate-900"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *)) {
-  background-color: #ffffff !important;
+  background-color: #F5EBD8 !important;
 }
 
 html.light [class*="bg-slate-800"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *)) {
-  background-color: #e5e7eb !important;
+  background-color: #E3D6BC !important;
 }
 
 html.light [class*="from-[#0c1636]"][class*="to-[#15113a]"],
@@ -541,7 +541,7 @@ html.light [class*="from-[#0d183b]"][class*="to-[#050a18]"],
 html.light [class*="from-[#0d183b]"][class*="to-[#070f24]"],
 html.light [class*="from-[#0b1533]"][class*="to-[#09122d]"],
 html.light [class*="from-[#0d183b]"][class*="to-[#09122d]"] {
-  background-image: linear-gradient(180deg, #ffffff 0%, #f9fafb 100%) !important;
+  background-image: linear-gradient(180deg, #F5EBD8 0%, #EFE2C9 100%) !important;
 }
 
 /* Keep dark hero banners warm & crisp in BOTH modes */
@@ -564,26 +564,26 @@ html.light div[class*="from-[#091538]"][class*="to-[#1a1246]"] span[class*="bg-s
   box-shadow: none !important;
 }
 
-/* Borders in Light Mode */
+/* Borders in Light Mode (warm sand hairlines) */
 html.light [class*="border-blue-400/"]:not(.v32-wood-sidebar):not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
 html.light [class*="border-slate-800"]:not(.v32-wood-sidebar):not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
 html.light [class*="border-slate-700"]:not(.v32-wood-sidebar):not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
 html.light [class*="border-white/\\[0.07\\]"]:not(.v32-wood-sidebar):not(.v32-wood-sidebar *),
 html.light [class*="border-white/\\[0.08\\]"]:not(.v32-wood-sidebar):not(.v32-wood-sidebar *),
 html.light [class*="border-white/\\[0.09\\]"]:not(.v32-wood-sidebar):not(.v32-wood-sidebar *) {
-  border-color: rgba(15, 23, 42, 0.09) !important;
+  border-color: rgba(110, 74, 36, 0.16) !important;
 }
 
 html.light [class*="divide-blue-400/"] > :not(:first-child),
 html.light [class*="divide-slate-800"] > :not(:first-child) {
-  border-color: rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(110, 74, 36, 0.14) !important;
 }
 
 /* Text Polarity in Light Mode */
 html.light main h1:not(.keep-white),
 html.light main h2:not(.keep-white),
 html.light main h3:not(.keep-white) {
-  color: #111827;
+  color: #1c140d;
 }
 
 /* Always keep text bright on the walnut wood sidebar/panel in Light Mode */

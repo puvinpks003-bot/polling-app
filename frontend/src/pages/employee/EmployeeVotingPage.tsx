@@ -312,11 +312,11 @@ export const EmployeeVotingPage: React.FC = () => {
 
   const cardSurface = isDark
     ? 'bg-[#18191d] border-white/[0.08] shadow-[0_14px_36px_-16px_rgba(0,0,0,0.75)]'
-    : 'bg-white border-zinc-200/90 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)]';
+    : 'bg-[#F5EBD8] border-[#6e4a24]/18 shadow-[0_10px_28px_-14px_rgba(68,42,18,0.16)]';
 
   const subtleSurface = isDark
     ? 'bg-[#121316] border-white/[0.08]'
-    : 'bg-[#f4f5f7] border-zinc-200';
+    : 'bg-[#EDE1C8] border-[#6e4a24]/16';
 
   const trailerBtnClass = isDark
     ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 hover:text-rose-200 border border-rose-500/30 transition-colors cursor-pointer shrink-0'
@@ -331,7 +331,7 @@ export const EmployeeVotingPage: React.FC = () => {
         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
           isDark
             ? 'bg-[#18191d] border-white/[0.08] text-zinc-300 hover:text-white hover:border-orange-500/40'
-            : 'bg-white border-zinc-200 text-zinc-700 hover:text-zinc-900 hover:border-orange-400/60 shadow-xs'
+            : 'bg-[#F5EBD8] border-[#6e4a24]/18 text-[#2b1f14] hover:text-[#110c08] hover:border-orange-500/50 shadow-xs'
         }`}
       >
         <ArrowLeft className="w-3.5 h-3.5 text-orange-500" />
@@ -483,7 +483,7 @@ export const EmployeeVotingPage: React.FC = () => {
                   className={`rounded-2xl border border-l-[4px] border-l-orange-500 p-4 sm:p-5 space-y-3 ${
                     isDark
                       ? 'bg-[#121316]/90 border-white/[0.1] text-zinc-100'
-                      : 'bg-[#f8f9fb] border-zinc-300/80 text-[#111827] shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]'
+                      : 'bg-[#FAF3E6] border-[#6e4a24]/20 text-[#1c140d] shadow-[0_2px_10px_-4px_rgba(68,42,18,0.1)]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -1047,7 +1047,7 @@ export const EmployeeVotingPage: React.FC = () => {
                           : 'border-orange-400 bg-orange-50 text-zinc-900 font-semibold'
                         : isDark
                         ? 'border-white/[0.08] bg-[#121316] text-zinc-200 hover:border-white/20 hover:bg-white/[0.04]'
-                        : 'border-zinc-200 bg-[#f4f5f7] text-zinc-800 hover:border-orange-300 hover:bg-orange-50/40'
+                        : 'border-[#6e4a24]/18 bg-[#EDE1C8] text-[#2b1f14] hover:border-orange-400 hover:bg-[#FAF3E6]'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -1109,7 +1109,7 @@ export const EmployeeVotingPage: React.FC = () => {
             className={`md:hidden fixed left-3 right-3 bottom-[80px] z-20 p-2 rounded-2xl border backdrop-blur-xl shadow-2xl ${
               isDark
                 ? 'bg-[#18191d]/92 border-white/[0.12]'
-                : 'bg-white/95 border-zinc-200/90'
+                : 'bg-[#F5EBD8]/95 border-[#6e4a24]/22'
             }`}
           >
             <Button
@@ -1161,7 +1161,7 @@ export const EmployeeVotingPage: React.FC = () => {
                         : 'border-orange-300 bg-orange-50 text-zinc-900'
                       : isDark
                       ? 'border-white/[0.08] bg-[#121316] text-zinc-300'
-                      : 'border-zinc-200 bg-[#f4f5f7] text-zinc-800'
+                      : 'border-[#6e4a24]/16 bg-[#EDE1C8] text-[#2b1f14]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -1277,7 +1277,7 @@ export const EmployeeVotingPage: React.FC = () => {
             className={`p-3 border rounded-xl font-bold ${
               isDark
                 ? 'bg-[#121316] border-white/[0.09] text-white'
-                : 'bg-[#f4f5f7] border-zinc-200 text-zinc-900'
+                : 'bg-[#EDE1C8] border-[#6e4a24]/18 text-[#1c140d]'
             }`}
           >
             {poll.title}

@@ -158,8 +158,8 @@ export const LoginPage: React.FC = () => {
       <div
         className={`lg:hidden fixed top-4 left-4 z-20 inline-flex items-center gap-2 px-3 py-1.5 rounded-full backdrop-blur-md border shadow-lg ${
           isDark
-            ? 'bg-black/45 border-white/15 text-white'
-            : 'bg-white/80 border-zinc-200/80 text-zinc-900'
+            ? 'bg-black/65 border-white/20 text-white'
+            : 'bg-[#F5EBD8]/92 border-[#6e4a24]/25 text-[#1c140d]'
         }`}
       >
         <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-white shrink-0">
@@ -172,8 +172,8 @@ export const LoginPage: React.FC = () => {
       <div
         className={`fixed top-4 right-4 sm:top-5 sm:right-5 z-20 p-1 rounded-full backdrop-blur-md border shadow-lg transition-colors ${
           isDark
-            ? 'bg-black/35 border-white/15'
-            : 'bg-white/75 border-zinc-200/80'
+            ? 'bg-black/60 border-white/20'
+            : 'bg-[#F5EBD8]/92 border-[#6e4a24]/25'
         }`}
       >
         <ThemeToggleButton variant="segmented" />
@@ -184,10 +184,10 @@ export const LoginPage: React.FC = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}
-        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-t-[30px] rounded-b-none sm:rounded-[28px] p-0 sm:p-3 gap-0 lg:gap-3 border-t sm:border backdrop-blur-xl transition-colors ${
+        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-t-[30px] rounded-b-none sm:rounded-[28px] p-0 sm:p-3 gap-0 lg:gap-3 border-t sm:border backdrop-blur-md transition-colors ${
           isDark
-            ? 'bg-[#141519]/92 border-white/[0.12] shadow-[0_32px_90px_rgba(0,0,0,0.82)]'
-            : 'bg-white/82 border-white/85 shadow-[0_28px_72px_-12px_rgba(15,23,42,0.28)]'
+            ? 'bg-[#111216]/90 border-white/[0.14] shadow-[0_32px_90px_rgba(0,0,0,0.88)]'
+            : 'bg-[#EDE1C8]/88 border-[#F5EBD8]/90 shadow-[0_28px_72px_-12px_rgba(48,30,14,0.34)]'
         }`}
       >
         {/* Left Panel: Signature Walnut Wood Console Showcase (desktop lg+) */}
@@ -255,7 +255,7 @@ export const LoginPage: React.FC = () => {
           className={`lg:col-span-7 rounded-t-[30px] sm:rounded-[22px] px-5 pt-3 pb-8 pb-safe sm:p-9 flex flex-col justify-center relative overflow-hidden sm:border ${
             isDark
               ? 'bg-[#18191d] border-white/[0.06]'
-              : 'bg-white border-black/[0.06] shadow-sm'
+              : 'bg-[#F5EBD8] border-[#6e4a24]/15 shadow-sm'
           }`}
         >
           {/* Mobile Bottom-Sheet Handle */}
@@ -324,7 +324,7 @@ export const LoginPage: React.FC = () => {
                     className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
                       isDark
                         ? 'bg-[#121316] border-white/[0.1]'
-                        : 'bg-[#f4f5f7] border-zinc-200'
+                        : 'bg-[#EDE1C8] border-[#6e4a24]/18'
                     }`}
                   >
                     <User className="w-4 h-4 text-orange-500 shrink-0" />
@@ -357,7 +357,7 @@ export const LoginPage: React.FC = () => {
                     className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
                       isDark
                         ? 'bg-[#121316] border-white/[0.1]'
-                        : 'bg-[#f4f5f7] border-zinc-200'
+                        : 'bg-[#EDE1C8] border-[#6e4a24]/18'
                     }`}
                   >
                     <Smartphone className="w-4 h-4 text-orange-500 shrink-0" />

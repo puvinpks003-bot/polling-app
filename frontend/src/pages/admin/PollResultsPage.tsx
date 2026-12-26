@@ -140,7 +140,7 @@ export const PollResultsPage: React.FC = () => {
       .replace(/\s+/g, '-')
       .slice(0, 60) || 'poll-results';
     const fileName = `SG-ONE-Results-${safeTitle}.png`;
-    const bgColor = isDark ? '#0e0e10' : '#e8eaee';
+    const bgColor = isDark ? '#0e0e10' : '#E6D9C2';
     const pixelRatio = 3;
 
     try {
