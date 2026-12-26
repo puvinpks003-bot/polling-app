@@ -63,6 +63,7 @@ export const AdminLayout: React.FC = () => {
   });
   const [unreadCount, setUnreadCount] = useState(0);
   const [topSearch, setTopSearch] = useState('');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -444,38 +445,95 @@ export const AdminLayout: React.FC = () => {
   return (
     <div className="v32-shell min-h-screen text-zinc-100 flex flex-col md:flex-row relative overflow-x-clip transition-colors duration-300">
       {/* Mobile Header */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-3.5 py-2.5 v32-topbar border-b border-white/[0.07]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label={mobileOpen ? 'Close side menu' : 'Open side menu'}
-            className="p-2 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-200 cursor-pointer"
-          >
-            {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-white shadow-[0_3px_10px_rgba(234,88,12,0.4)] shrink-0">
-            <Vote className="w-4 h-4 keep-white" />
+      <header className="md:hidden sticky top-0 z-30 v32-topbar border-b border-white/[0.07]">
+        <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label={mobileOpen ? 'Close side menu' : 'Open side menu'}
+              className="p-2 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-200 cursor-pointer shrink-0"
+            >
+              {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-white shadow-[0_3px_10px_rgba(234,88,12,0.4)] shrink-0">
+              <Vote className="w-4 h-4 keep-white" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-[13.5px] font-black tracking-tight text-white truncate leading-tight">
+                Hi, {adminFirstName}!
+              </h1>
+              <p className="text-[9.5px] font-semibold text-amber-400 uppercase tracking-wider leading-tight">
+                Admin Hub
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <h1 className="text-sm font-black tracking-tight text-white truncate">SG ONE</h1>
-            <p className="text-[9.5px] font-semibold text-amber-400 uppercase tracking-wider">
-              Admin Console
-            </p>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((v) => !v)}
+              aria-label="Toggle search"
+              className={`w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                mobileSearchOpen
+                  ? 'bg-orange-500/20 border-orange-500/45 text-orange-400'
+                  : 'bg-zinc-500/10 border-white/[0.08] text-zinc-300'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+            <ThemeToggleButton variant="segmented" />
+            <button
+              type="button"
+              onClick={() => navigate('/admin/notifications')}
+              aria-label="Notifications"
+              className="relative w-8 h-8 rounded-full bg-zinc-500/10 border border-white/[0.08] text-zinc-300 flex items-center justify-center cursor-pointer"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              {unreadCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-[#1a1b1f]" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Log Out"
+              title="Log Out"
+              className="v32-logout-btn w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer active:scale-95 shrink-0 keep-white"
+            >
+              <LogOut className="w-3.5 h-3.5 keep-white" />
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggleButton variant="segmented" />
-          <button
-            type="button"
-            onClick={() => navigate('/admin/polls/create')}
-            title="Create Poll"
-            aria-label="Create Poll"
-            className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-[0_4px_12px_rgba(234,88,12,0.4)] cursor-pointer"
-          >
-            <Plus className="w-4 h-4 keep-white" />
-          </button>
-        </div>
+
+        {/* Expandable Mobile Search Strip */}
+        <AnimatePresence initial={false}>
+          {mobileSearchOpen && (
+            <motion.form
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              onSubmit={(e) => {
+                handleGlobalSearchSubmit(e);
+                setMobileSearchOpen(false);
+              }}
+              className="overflow-hidden px-3 pb-2.5"
+            >
+              <div className="relative">
+                <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={topSearch}
+                  onChange={(e) => setTopSearch(e.target.value)}
+                  placeholder="Search polls or options..."
+                  aria-label="Search polls"
+                  className="v32-input w-full h-10 pl-10 pr-4 rounded-full bg-[#121316] border border-white/[0.09] text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55"
+                />
+              </div>
+            </motion.form>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* Mobile Backdrop */}
@@ -605,12 +663,77 @@ export const AdminLayout: React.FC = () => {
         </div>
 
         {/* Page Outlet */}
-        <main className="flex-1 w-full px-3 pt-2 pb-10">
+        <main className="flex-1 w-full px-3 pt-2 pb-24 md:pb-10">
           <Suspense fallback={<PollLoadingScreen />}>
             <Outlet />
           </Suspense>
         </main>
       </div>
+
+      {/* Mobile Floating Walnut Bottom Dock (matches 2027 Admin Hub flow) */}
+      <nav
+        aria-label="Mobile Admin Navigation"
+        className="md:hidden fixed bottom-safe left-3 right-3 z-30 v32-wood-sidebar v32-mobile-dock rounded-2xl px-2 py-1.5 flex items-center justify-around"
+      >
+        <NavLink
+          to="/admin"
+          end
+          className={({ isActive }) =>
+            `flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-2.5 rounded-xl font-semibold transition-all ${
+              isActive ? 'v32-pill-btn-active text-amber-300' : 'text-amber-100/80'
+            }`
+          }
+        >
+          <LayoutDashboard className="w-4 h-4" />
+          <span>Home</span>
+        </NavLink>
+        <NavLink
+          to="/admin/polls/all"
+          className={() =>
+            `flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-2.5 rounded-xl font-semibold transition-all ${
+              location.pathname.startsWith('/admin/polls') && location.pathname !== '/admin/polls/create'
+                ? 'v32-pill-btn-active text-amber-300'
+                : 'text-amber-100/80'
+            }`
+          }
+        >
+          <Vote className="w-4 h-4" />
+          <span>Polls</span>
+        </NavLink>
+        <button
+          type="button"
+          onClick={() => navigate('/admin/polls/create')}
+          aria-label="Create New Poll"
+          title="Create Poll"
+          className="-mt-6 w-12 h-12 rounded-full bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-[0_10px_24px_rgba(234,88,12,0.55)] ring-4 ring-[#2e1a0e] active:scale-95 transition-transform cursor-pointer shrink-0 keep-white"
+        >
+          <Plus className="w-5 h-5 keep-white" />
+        </button>
+        <NavLink
+          to="/admin/employees"
+          className={() =>
+            `flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-2.5 rounded-xl font-semibold transition-all ${
+              location.pathname.startsWith('/admin/employees')
+                ? 'v32-pill-btn-active text-amber-300'
+                : 'text-amber-100/80'
+            }`
+          }
+        >
+          <Users className="w-4 h-4" />
+          <span>People</span>
+        </NavLink>
+        <NavLink
+          to="/admin/results"
+          className={({ isActive }) =>
+            `flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-2.5 rounded-xl font-semibold transition-all ${
+              isActive ? 'v32-pill-btn-active text-amber-300' : 'text-amber-100/80'
+            }`
+          }
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>Stats</span>
+        </NavLink>
+      </nav>
     </div>
   );
 };

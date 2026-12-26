@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { Loader2 } from 'lucide-react';
@@ -155,7 +156,7 @@ export const Modal: React.FC<{
   children: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl';
 }> = ({ isOpen, onClose, title, description, children, maxWidth = 'md' }) => {
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const widths = {
     sm: 'max-w-sm',
@@ -164,17 +165,20 @@ export const Modal: React.FC<{
     xl: 'max-w-2xl',
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
       <div
         className={cn(
-          'v32-modal w-full max-h-[90dvh] flex flex-col bg-[#18191d] border border-white/[0.1] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] relative overflow-hidden animate-in zoom-in-95 duration-150 my-auto',
+          'v32-modal mobile-sheet-enter w-full max-h-[92dvh] sm:max-h-[90dvh] flex flex-col bg-[#18191d] border border-white/[0.1] rounded-t-[26px] rounded-b-none sm:rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] relative overflow-hidden sm:my-auto pb-safe sm:pb-0',
           widths[maxWidth]
         )}
       >
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0 relative z-10">
+          <span className="w-10 h-1 rounded-full bg-zinc-500/40" aria-hidden="true" />
+        </div>
         <div className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-orange-500/[0.08] to-transparent pointer-events-none" />
 
-        <div className="flex items-start justify-between gap-3 px-4 py-3.5 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-white/[0.07] relative shrink-0">
+        <div className="flex items-start justify-between gap-3 px-4 py-3 sm:px-6 sm:pt-5 sm:pb-3.5 border-b border-white/[0.07] relative shrink-0">
           <div className="min-w-0">
             <h3 className="text-base sm:text-lg font-bold text-white tracking-tight break-words">
               {title}
@@ -194,7 +198,8 @@ export const Modal: React.FC<{
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

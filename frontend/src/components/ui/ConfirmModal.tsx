@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, Trash2, Play, CheckCircle2, X, Loader2 } from 'lucide-react';
 
 export interface ConfirmModalProps {
@@ -30,7 +31,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   infoCallout,
   isLoading = false,
 }) => {
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const variantStyles = {
     warning: {
@@ -65,9 +66,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
   const style = variantStyles[variant];
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
-      <div className="v32-modal w-full max-w-md max-h-[90dvh] flex flex-col bg-[#18191d] border border-white/[0.1] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] relative overflow-hidden animate-in zoom-in-95 duration-200 my-auto">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+      <div className="v32-modal mobile-sheet-enter w-full max-w-md max-h-[92dvh] sm:max-h-[90dvh] flex flex-col bg-[#18191d] border border-white/[0.1] rounded-t-[26px] rounded-b-none sm:rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] relative overflow-hidden sm:my-auto pb-safe sm:pb-0">
+        <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0 relative z-10">
+          <span className="w-10 h-1 rounded-full bg-zinc-500/40" aria-hidden="true" />
+        </div>
         {/* Subtle Ambient Radial Glow */}
         <div className={`absolute top-0 left-0 right-0 h-32 bg-gradient-to-b ${style.glow} pointer-events-none`} />
 
@@ -135,6 +139,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

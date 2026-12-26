@@ -230,16 +230,37 @@ export const EmployeeDashboard: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className={`relative overflow-hidden rounded-2xl border p-5 sm:p-7 min-h-[205px] flex items-center transition-colors ${
+        className={`relative overflow-hidden rounded-2xl border p-0 sm:p-7 sm:min-h-[205px] flex flex-col sm:flex-row sm:items-center transition-colors ${
           isDark
             ? 'bg-[#18191d] border-white/[0.08] shadow-[0_14px_36px_-16px_rgba(0,0,0,0.75)]'
             : 'bg-white border-zinc-200/80 shadow-[0_12px_32px_-16px_rgba(15,23,42,0.14)]'
         }`}
       >
-        {/* Seamless right-side artwork using smooth CSS alpha mask (zero hard vertical seam!) */}
+        {/* Mobile (< sm) crisp edge-to-edge top poster collage banner */}
+        <div className="sm:hidden relative w-full h-36 overflow-hidden shrink-0">
+          {heroVisualPoll ? (
+            <PollCardCoverThumb
+              poll={heroVisualPoll}
+              fallbackImage={featuredCover}
+              badgeLabel={heroThemeMeta?.badgeLabel}
+              theme={heroThemeMeta?.theme}
+            />
+          ) : (
+            <img src={featuredCover} alt="" className="w-full h-full object-cover object-center" />
+          )}
+          <div
+            className={`absolute inset-x-0 bottom-0 h-12 pointer-events-none ${
+              isDark
+                ? 'bg-gradient-to-t from-[#18191d] to-transparent'
+                : 'bg-gradient-to-t from-white to-transparent'
+            }`}
+          />
+        </div>
+
+        {/* Desktop/Tablet (sm+) seamless right-side artwork using smooth CSS alpha mask */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-[62%] sm:w-[58%] overflow-hidden"
+          className="hidden sm:block pointer-events-none absolute inset-y-0 right-0 w-[62%] sm:w-[58%] overflow-hidden"
           style={{
             WebkitMaskImage:
               'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 26%, rgba(0,0,0,0.88) 58%, black 100%)',
@@ -273,7 +294,7 @@ export const EmployeeDashboard: React.FC = () => {
         </div>
 
         {/* Left Content Stack */}
-        <div className="relative z-10 max-w-xl space-y-3.5">
+        <div className="relative z-10 max-w-xl space-y-3 sm:space-y-3.5 p-4 pt-2 sm:p-0">
           {featuredPoll ? (
             <>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/14 border border-amber-500/25 text-[10.5px] font-bold tracking-[0.08em] uppercase text-amber-600 dark:text-amber-400">
@@ -367,12 +388,12 @@ export const EmployeeDashboard: React.FC = () => {
         </div>
       </motion.section>
 
-      {/* Compact 4-Card Metric Strip (exact Option 2 rhythm) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <Card className="p-4 sm:p-5 hover:border-orange-500/30 transition-colors">
-          <p className="text-xs font-medium text-zinc-400">Open Polls</p>
+      {/* Compact 4-Card Metric Strip (horizontal snap strip on phones; 2x2 / 4-col grid on sm:+) */}
+      <div className="mobile-snap-row gap-3 pb-0.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3.5 sm:overflow-visible">
+        <Card className="mobile-snap-item w-[138px] sm:w-auto p-3.5 sm:p-5 hover:border-orange-500/30 transition-colors">
+          <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Open Polls</p>
           <p
-            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+            className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${
               isDark ? 'text-white' : 'text-zinc-900'
             }`}
           >
@@ -380,10 +401,10 @@ export const EmployeeDashboard: React.FC = () => {
           </p>
         </Card>
 
-        <Card className="p-4 sm:p-5 hover:border-emerald-500/30 transition-colors">
-          <p className="text-xs font-medium text-zinc-400">Votes Cast</p>
+        <Card className="mobile-snap-item w-[138px] sm:w-auto p-3.5 sm:p-5 hover:border-emerald-500/30 transition-colors">
+          <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Votes Cast</p>
           <p
-            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+            className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${
               isDark ? 'text-white' : 'text-zinc-900'
             }`}
           >
@@ -391,10 +412,10 @@ export const EmployeeDashboard: React.FC = () => {
           </p>
         </Card>
 
-        <Card className="p-4 sm:p-5 hover:border-amber-500/30 transition-colors">
-          <p className="text-xs font-medium text-zinc-400">Completed</p>
+        <Card className="mobile-snap-item w-[138px] sm:w-auto p-3.5 sm:p-5 hover:border-amber-500/30 transition-colors">
+          <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Completed</p>
           <p
-            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+            className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${
               isDark ? 'text-white' : 'text-zinc-900'
             }`}
           >
@@ -402,16 +423,16 @@ export const EmployeeDashboard: React.FC = () => {
           </p>
         </Card>
 
-        <Card className="p-4 sm:p-5 hover:border-orange-500/30 transition-colors">
-          <p className="text-xs font-medium text-zinc-400">Participation</p>
+        <Card className="mobile-snap-item w-[156px] sm:w-auto p-3.5 sm:p-5 hover:border-orange-500/30 transition-colors">
+          <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Participation</p>
           <p
-            className={`text-[28px] font-black tracking-tight tabular-nums leading-none mt-2 ${
+            className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${
               isDark ? 'text-white' : 'text-zinc-900'
             }`}
           >
             {participationRate}%
           </p>
-          <div className="w-full h-1.5 rounded-full bg-zinc-500/20 mt-3 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-zinc-500/20 mt-2.5 sm:mt-3 overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${participationRate}%` }}
@@ -588,8 +609,8 @@ export const EmployeeDashboard: React.FC = () => {
                 <div
                   className={`relative shrink-0 overflow-hidden rounded-xl bg-zinc-800/40 ${
                     viewMode === 'grid'
-                      ? 'w-24 sm:w-28 md:w-32 aspect-square'
-                      : 'w-24 sm:w-32 h-24 sm:h-28'
+                      ? 'w-20 h-20 sm:w-28 sm:h-28 md:w-32 md:h-32'
+                      : 'w-20 h-20 sm:w-32 sm:h-28'
                   }`}
                 >
                   <PollCardCoverThumb

@@ -741,7 +741,94 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              {/* Mobile Card Stack (< md) */}
+              <div className="md:hidden p-3 space-y-2.5">
+                {displayedAdmins
+                  .slice((adminPage - 1) * EMPLOYEE_PAGE_SIZE, adminPage * EMPLOYEE_PAGE_SIZE)
+                  .map((adm) => {
+                    const isSelf = adm.id === currentAdminId;
+                    const isActive = adm.is_active ?? true;
+                    const displayEmail =
+                      adm.email && !adm.email.endsWith('@companypulse.admin') ? adm.email : null;
+                    return (
+                      <div
+                        key={adm.id}
+                        className="rounded-xl border border-white/[0.08] bg-zinc-500/[0.04] p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-bold text-white shadow-sm shrink-0 keep-white">
+                              {(adm.full_name || adm.username || 'A').trim().charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="font-bold text-sm text-white truncate">
+                                  {adm.full_name || adm.username}
+                                </span>
+                                {isSelf && (
+                                  <Badge variant="amber" className="text-[10px] py-0 px-1.5">
+                                    You
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
+                                <span className="font-mono text-amber-400">{adm.username}</span>
+                                <span>·</span>
+                                <span className="truncate">{adm.designation || 'Management'}</span>
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleAdminStatus(adm)}
+                            disabled={isSelf}
+                            className="cursor-pointer disabled:cursor-not-allowed shrink-0"
+                          >
+                            <Badge variant={isActive ? 'emerald' : 'rose'}>
+                              {isActive ? 'Active' : 'Inactive'}
+                            </Badge>
+                          </button>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+                          <span className="font-mono">
+                            {adm.mobile_number ? adm.mobile_number.replace(/^\+91/, '').replace(/^\+/, '') : '—'}
+                          </span>
+                          {displayEmail && <span className="truncate text-[11px]">{displayEmail}</span>}
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 pt-1 border-t border-white/[0.06]">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => { setSelectedAdmin(adm); setIsViewAdminModalOpen(true); }}
+                            className="h-8 text-xs"
+                          >
+                            View
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenEditAdmin(adm)}
+                            className="h-8 text-xs text-orange-400 border-orange-500/30"
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isSelf}
+                            onClick={() => { setSelectedAdmin(adm); setIsDeleteAdminModalOpen(true); }}
+                            className="h-8 text-xs text-rose-400 border-rose-500/30 disabled:opacity-35"
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              {/* Desktop Table (md:+) */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-sm text-slate-300">
                   <thead className="text-xs uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15">
                     <tr>
@@ -881,7 +968,76 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            {/* Mobile Card Stack (< md) */}
+            <div className="md:hidden p-3 space-y-2.5">
+              {displayedEmployees
+                .slice((employeePage - 1) * EMPLOYEE_PAGE_SIZE, employeePage * EMPLOYEE_PAGE_SIZE)
+                .map((emp) => (
+                  <div
+                    key={emp.id}
+                    className="rounded-xl border border-white/[0.08] bg-zinc-500/[0.04] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-bold text-white shadow-sm shrink-0 keep-white">
+                          {(emp.full_name || 'E').trim().charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm text-white truncate">{emp.full_name}</p>
+                          <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
+                            <span className="font-mono text-amber-400 font-semibold">{emp.employee_id}</span>
+                            <span>·</span>
+                            <span className="font-mono">
+                              {(emp.mobile_number || '').replace(/^\+91/, '').replace(/^\+/, '')}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleToggleStatus(emp)}
+                        className="cursor-pointer shrink-0 active:scale-95 transition-transform"
+                        title="Click to toggle status"
+                      >
+                        <Badge variant={emp.is_active ? 'emerald' : 'rose'}>
+                          {emp.is_active ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </button>
+                    </div>
+                    {emp.email && (
+                      <p className="text-[11px] text-slate-400 truncate">{emp.email}</p>
+                    )}
+                    <div className="grid grid-cols-3 gap-2 pt-1 border-t border-white/[0.06]">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => { setSelectedEmployee(emp); setIsViewModalOpen(true); }}
+                        className="h-8 text-xs"
+                      >
+                        View
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleOpenEdit(emp)}
+                        className="h-8 text-xs text-orange-400 border-orange-500/30"
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => { setSelectedEmployee(emp); setIsDeleteModalOpen(true); }}
+                        className="h-8 text-xs text-rose-400 border-rose-500/30"
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+
+            {/* Desktop Table (md:+) */}
+            <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-300">
               <thead className="text-xs uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15">
                 <tr>

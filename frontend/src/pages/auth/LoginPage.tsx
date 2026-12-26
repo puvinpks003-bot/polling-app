@@ -150,9 +150,23 @@ export const LoginPage: React.FC = () => {
   ];
 
   return (
-    <div className="v32-shell min-h-screen flex items-center justify-center relative overflow-hidden px-4 sm:px-6 py-10 transition-colors duration-300">
+    <div className="v32-shell min-h-[100dvh] flex flex-col justify-end lg:flex-row lg:items-center lg:justify-center relative overflow-hidden px-0 sm:px-6 pt-20 pb-0 sm:py-10 transition-colors duration-300">
       {/* Concept 1 — Angled Poll Poster Wall (Netflix-style masonry collage + frosted/vignetted glass veil) */}
       <PollPosterWallBackdrop />
+
+      {/* Mobile Floating Brand Pill (top-left) */}
+      <div
+        className={`lg:hidden fixed top-4 left-4 z-20 inline-flex items-center gap-2 px-3 py-1.5 rounded-full backdrop-blur-md border shadow-lg ${
+          isDark
+            ? 'bg-black/45 border-white/15 text-white'
+            : 'bg-white/80 border-zinc-200/80 text-zinc-900'
+        }`}
+      >
+        <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-white shrink-0">
+          <Vote className="w-3.5 h-3.5 keep-white" />
+        </div>
+        <span className="text-xs font-black tracking-tight">SG ONE</span>
+      </div>
 
       {/* Top-Right Theme Toggle */}
       <div
@@ -165,19 +179,19 @@ export const LoginPage: React.FC = () => {
         <ThemeToggleButton variant="segmented" />
       </div>
 
-      {/* Unified V32 Split Console Card */}
+      {/* Unified V32 Split Console Card (Bottom Sheet on phones; centered split console on lg+) */}
       <motion.main
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}
-        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-[28px] p-3 gap-3 border backdrop-blur-xl transition-colors ${
+        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-t-[30px] rounded-b-none sm:rounded-[28px] p-0 sm:p-3 gap-0 lg:gap-3 border-t sm:border backdrop-blur-xl transition-colors ${
           isDark
             ? 'bg-[#141519]/92 border-white/[0.12] shadow-[0_32px_90px_rgba(0,0,0,0.82)]'
-            : 'bg-white/75 border-white/80 shadow-[0_28px_72px_-12px_rgba(15,23,42,0.28)]'
+            : 'bg-white/82 border-white/85 shadow-[0_28px_72px_-12px_rgba(15,23,42,0.28)]'
         }`}
       >
-        {/* Left Panel: Signature Walnut Wood Console Showcase */}
-        <section className="lg:col-span-5 v32-wood-sidebar rounded-[22px] p-5 sm:p-6 flex flex-col justify-between gap-6">
+        {/* Left Panel: Signature Walnut Wood Console Showcase (desktop lg+) */}
+        <section className="hidden lg:flex lg:col-span-5 v32-wood-sidebar rounded-[22px] p-5 sm:p-6 flex-col justify-between gap-6">
           <div className="space-y-5">
             {/* Brand Plaque */}
             <div className="v32-brand-plaque inline-flex items-center gap-3 px-3.5 py-2.5 rounded-2xl w-full">
@@ -236,18 +250,22 @@ export const LoginPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Right Panel: Clean Matte Sign-In Card */}
+        {/* Right Panel: Clean Matte Sign-In Card / Mobile Bottom Sheet */}
         <section
-          className={`lg:col-span-7 rounded-[22px] p-6 sm:p-9 flex flex-col justify-center relative overflow-hidden border ${
+          className={`lg:col-span-7 rounded-t-[30px] sm:rounded-[22px] px-5 pt-3 pb-8 pb-safe sm:p-9 flex flex-col justify-center relative overflow-hidden sm:border ${
             isDark
               ? 'bg-[#18191d] border-white/[0.06]'
               : 'bg-white border-black/[0.06] shadow-sm'
           }`}
         >
+          {/* Mobile Bottom-Sheet Handle */}
+          <div className="lg:hidden flex justify-center pb-3">
+            <span className="w-11 h-1.5 rounded-full bg-zinc-500/35" aria-hidden="true" />
+          </div>
           {/* Subtle top warm accent line */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#f59e0b] via-[#fb923c] to-[#ea580c]"
+            className="pointer-events-none hidden sm:block absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#f59e0b] via-[#fb923c] to-[#ea580c]"
           />
 
           <div className="w-full max-w-[380px] mx-auto">

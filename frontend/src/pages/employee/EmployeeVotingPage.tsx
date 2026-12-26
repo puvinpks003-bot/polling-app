@@ -343,9 +343,67 @@ export const EmployeeVotingPage: React.FC = () => {
          ===================================================================== */}
       <section className={`relative overflow-hidden rounded-2xl border ${cardSurface}`}>
         <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
-          {/* Left Visual Column — uses this poll's own real option images (collage / cover) */}
+          {/* Left Visual Column — swipeable poster carousel on < md:, full collage on md:+ */}
+          <div className="md:hidden">
+            {(() => {
+              const carouselItems = (poll.options || [])
+                .map((opt) => ({ id: opt.id, text: opt.text, src: getOptionImage(opt.id) || null }))
+                .filter((i): i is { id: number; text: string; src: string } => Boolean(i.src));
+              if (carouselItems.length >= 2) {
+                return (
+                  <div className="mobile-snap-row gap-2.5 px-3 pt-3 pb-1">
+                    {carouselItems.map((item) => {
+                      const isPicked = selectedOptionIds.includes(item.id) || (poll.my_selections || []).includes(item.id);
+                      return (
+                        <div
+                          key={item.id}
+                          onClick={() => !hasVoted && !isClosed && handleOptionToggle(item.id)}
+                          className={`mobile-snap-item relative w-[76%] h-48 rounded-2xl overflow-hidden border transition-colors ${
+                            isPicked ? 'border-orange-500 ring-2 ring-orange-500/35' : isDark ? 'border-white/[0.08]' : 'border-zinc-200'
+                          }`}
+                        >
+                          <img
+                            src={item.src}
+                            alt={item.text}
+                            onError={() => markImageFailed(item.id)}
+                            className="w-full h-full object-cover object-[50%_20%]"
+                          />
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                          <div className="pointer-events-none absolute inset-x-3 bottom-2.5 flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-white keep-white truncate drop-shadow">
+                              {item.text}
+                            </span>
+                            {isPicked && (
+                              <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-bold shrink-0 keep-white">
+                                Selected
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              }
+              return (
+                <div className={`relative min-h-[200px] overflow-hidden ${isDark ? 'bg-[#121316]' : 'bg-zinc-100'}`}>
+                  <PollHeroCollage
+                    poll={poll}
+                    getOptionImage={getOptionImage}
+                    markImageFailed={markImageFailed}
+                    fallbackImage={themeMeta.heroImage}
+                    fallbackAlt={themeMeta.heroImageAlt}
+                    badgeLabel={themeMeta.badgeLabel}
+                    theme={themeMeta.theme}
+                    className="absolute inset-0"
+                  />
+                </div>
+              );
+            })()}
+          </div>
+
           <div
-            className={`relative md:col-span-5 min-h-[220px] sm:min-h-[245px] md:min-h-[290px] overflow-hidden ${
+            className={`hidden md:block relative md:col-span-5 min-h-[290px] overflow-hidden ${
               isDark ? 'bg-[#121316]' : 'bg-zinc-100'
             }`}
           >
@@ -996,7 +1054,8 @@ export const EmployeeVotingPage: React.FC = () => {
                           title={`Watch ${opt.text} official trailer`}
                         >
                           <Play className="w-3 h-3 fill-current" />
-                          <span>Watch Trailer</span>
+                          <span className="hidden sm:inline">Watch Trailer</span>
+                          <span className="sm:hidden">Trailer</span>
                         </button>
                       )}
                       <div
@@ -1019,12 +1078,32 @@ export const EmployeeVotingPage: React.FC = () => {
 
           <Button
             size="lg"
-            className="w-full mt-2 font-bold tracking-wide keep-white"
+            className="hidden md:flex w-full mt-2 font-bold tracking-wide keep-white"
             disabled={poll.voting_type !== 'rating' && selectedOptionIds.length === 0}
             onClick={() => setIsConfirmModalOpen(true)}
           >
             Submit My Vote
           </Button>
+          {/* Sticky mobile thumb-friendly Submit bar above bottom dock */}
+          <div
+            className={`md:hidden fixed left-3 right-3 bottom-[80px] z-20 p-2 rounded-2xl border backdrop-blur-xl shadow-2xl ${
+              isDark
+                ? 'bg-[#18191d]/92 border-white/[0.12]'
+                : 'bg-white/95 border-zinc-200/90'
+            }`}
+          >
+            <Button
+              size="lg"
+              className="w-full h-11 font-bold tracking-wide keep-white"
+              disabled={poll.voting_type !== 'rating' && selectedOptionIds.length === 0}
+              onClick={() => setIsConfirmModalOpen(true)}
+            >
+              {poll.voting_type !== 'rating' && selectedOptionIds.length > 0
+                ? `Submit My Vote (${selectedOptionIds.length} selected)`
+                : 'Submit My Vote'}
+            </Button>
+          </div>
+          <div className="md:hidden h-14" aria-hidden="true" />
         </section>
       )}
 

@@ -1088,7 +1088,57 @@ export const PollResultsPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto rounded-xl border border-blue-400/15 shadow-inner bg-[#060d24]/60">
+                {/* Mobile Card Stack (< md) */}
+                <div className="md:hidden space-y-2.5">
+                  {paginatedVoters.map((voter) => (
+                    <div
+                      key={voter.employee_pk}
+                      className="rounded-xl border border-white/[0.08] bg-zinc-500/[0.04] p-3.5 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-bold text-white shrink-0 keep-white">
+                            {(voter.employee_name || 'E').charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-white truncate">{voter.employee_name}</p>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono">
+                              <span className="text-amber-400">{voter.employee_id}</span>
+                              {voter.mobile_number && <span>· {voter.mobile_number}</span>}
+                            </div>
+                          </div>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleOpenResetModal(voter)}
+                          className="h-7 px-2.5 text-[11px] text-amber-400 border-amber-500/30 gap-1 shrink-0"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Reset</span>
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {voter.selections.map((sel, sIdx) => (
+                          <span
+                            key={sIdx}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-500/14 border border-orange-500/30 text-orange-400"
+                          >
+                            <CheckCircle2 className="w-3 h-3 shrink-0" />
+                            <span>{sel}</span>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-400">
+                        <Clock className="w-3 h-3 shrink-0" />
+                        <span>{formatIndiaDateTime(voter.voted_at, true)}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table (md:+) */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-blue-400/15 shadow-inner bg-[#060d24]/60">
                 <table className="w-full text-left text-xs text-slate-300">
                   <thead className="uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15 text-[11px] font-semibold tracking-wider">
                     <tr>
@@ -1272,7 +1322,40 @@ export const PollResultsPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto rounded-xl border border-blue-400/15 bg-[#060d24]/60">
+                {/* Mobile Card Stack (< md) */}
+                <div className="md:hidden space-y-2.5">
+                  {paginatedRemainingVoters.map((rem) => (
+                    <div
+                      key={rem.employee_id}
+                      className="rounded-xl border border-white/[0.08] bg-zinc-500/[0.04] p-3 flex items-center justify-between gap-2.5"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] text-white keep-white font-bold flex items-center justify-center text-xs shrink-0">
+                          {rem.employee_name?.charAt(0)?.toUpperCase() || '?'}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-white truncate">{rem.employee_name}</div>
+                          <div className="text-[11px] font-mono text-slate-400 truncate">
+                            <span className="text-amber-400">{rem.employee_id}</span>
+                            {rem.mobile_number ? ` · ${rem.mobile_number}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10.5px] font-semibold shrink-0 ${
+                          rem.is_active
+                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                            : 'bg-red-500/10 border-red-500/20 text-red-400'
+                        }`}
+                      >
+                        {rem.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table (md:+) */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-blue-400/15 bg-[#060d24]/60">
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-blue-400/15 bg-[#08112b]/95 text-[11px] font-semibold uppercase tracking-wider text-slate-400">

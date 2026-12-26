@@ -43,6 +43,7 @@ export const EmployeeLayout: React.FC = () => {
     }
   });
   const [nonDashboardQuery, setNonDashboardQuery] = useState('');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -347,87 +348,133 @@ export const EmployeeLayout: React.FC = () => {
 
       {/* Main Area */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
-        {/* Top Bar */}
+        {/* Top Bar (uncluttered on < 640px; exact desktop layout on sm:+) */}
         <div className="sticky top-0 z-30 w-full px-3 pt-3 pb-2 v32-topbar-mask transition-colors duration-300">
-          <header className="v32-topbar h-[68px] px-4 lg:px-5 rounded-[20px] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation menu"
-                className="md:hidden p-2 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-200 cursor-pointer shrink-0"
-              >
-                <Menu className="w-4 h-4" />
-              </button>
-              <div className="hidden lg:block min-w-0">
-                <h2 className="text-[15px] font-bold tracking-tight text-white truncate leading-tight">
-                  Hi, {firstName}! Welcome back.
-                </h2>
-                <p className="text-[11px] text-zinc-400 truncate mt-0.5">
-                  Cast your vote, check active polls, and view your history.
-                </p>
-              </div>
-            </div>
-
-            {/* Search */}
-            <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                ref={searchInputRef}
-                type="search"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search polls, options..."
-                aria-label="Search polls"
-                className="v32-input w-full h-10 pl-10 pr-10 rounded-full bg-[#121316] border border-white/[0.08] text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55 focus:ring-2 focus:ring-orange-500/20 transition-all"
-              />
-              <span className="hidden sm:block pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-zinc-500/15 border border-zinc-500/25 text-[10px] font-mono font-bold text-zinc-400">
-                /
-              </span>
-            </form>
-
-            {/* Right Controls */}
-            <div className="flex items-center gap-2 shrink-0">
-              <ThemeToggleButton variant="segmented" />
-
-              <button
-                type="button"
-                onClick={() => navigate('/employee/notifications')}
-                title="Notifications"
-                aria-label="Notifications"
-                className="relative w-9 h-9 rounded-full bg-zinc-500/10 hover:bg-zinc-500/20 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
-              >
-                <Bell className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-[#1a1b1f]" />
-                )}
-              </button>
-
-              <div className="flex items-center gap-2 pl-1 pr-2.5 sm:pr-3 py-1 rounded-full bg-zinc-500/10 border border-white/[0.08]">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-black text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0 keep-white">
-                  {userInitial}
-                </div>
-                <div className="hidden sm:block text-left leading-tight">
-                  <p className="text-xs font-bold text-white whitespace-nowrap max-w-[110px] truncate">
-                    {firstName}
+          <header className="v32-topbar rounded-[20px] px-3.5 sm:px-4 lg:px-5 py-2.5 sm:py-0 sm:h-[68px] flex flex-col justify-center">
+            <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full">
+              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(true)}
+                  aria-label="Open navigation menu"
+                  className="md:hidden p-2 rounded-xl bg-zinc-500/10 border border-zinc-500/20 text-zinc-200 cursor-pointer shrink-0"
+                >
+                  <Menu className="w-4 h-4" />
+                </button>
+                <div className="sm:hidden min-w-0">
+                  <h2 className="text-[13.5px] font-bold tracking-tight text-white truncate leading-tight">
+                    Hi, {firstName}!
+                  </h2>
+                  <p className="text-[10px] text-zinc-400 truncate leading-tight">
+                    {employee?.department || 'Voter Portal'}
                   </p>
-                  <p className="text-[10px] text-zinc-400 truncate max-w-[110px]">
-                    {employee?.department || 'Voter'}
+                </div>
+                <div className="hidden lg:block min-w-0">
+                  <h2 className="text-[15px] font-bold tracking-tight text-white truncate leading-tight">
+                    Hi, {firstName}! Welcome back.
+                  </h2>
+                  <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+                    Cast your vote, check active polls, and view your history.
                   </p>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={logout}
-                title="Log Out"
-                aria-label="Log Out"
-                className="v32-logout-btn inline-flex items-center justify-center gap-1.5 h-9 px-2.5 sm:px-3.5 rounded-full text-xs font-bold transition-all cursor-pointer active:scale-95 shrink-0 keep-white"
-              >
-                <LogOut className="w-3.5 h-3.5 shrink-0 keep-white" />
-                <span className="hidden lg:inline keep-white">Log Out</span>
-              </button>
+              {/* Search (inline on sm:+, toggleable on phones) */}
+              <form onSubmit={handleSearchSubmit} className="hidden sm:block relative flex-1 max-w-md">
+                <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="Search polls, options..."
+                  aria-label="Search polls"
+                  className="v32-input w-full h-10 pl-10 pr-10 rounded-full bg-[#121316] border border-white/[0.08] text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55 focus:ring-2 focus:ring-orange-500/20 transition-all"
+                />
+                <span className="hidden sm:block pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-zinc-500/15 border border-zinc-500/25 text-[10px] font-mono font-bold text-zinc-400">
+                  /
+                </span>
+              </form>
+
+              {/* Right Controls */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setMobileSearchOpen((v) => !v)}
+                  aria-label="Toggle search"
+                  className={`sm:hidden w-8 h-8 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                    mobileSearchOpen
+                      ? 'bg-orange-500/20 border-orange-500/45 text-orange-400'
+                      : 'bg-zinc-500/10 border-white/[0.08] text-zinc-300'
+                  }`}
+                >
+                  <Search className="w-3.5 h-3.5" />
+                </button>
+
+                <ThemeToggleButton variant="segmented" />
+
+                <button
+                  type="button"
+                  onClick={() => navigate('/employee/notifications')}
+                  title="Notifications"
+                  aria-label="Notifications"
+                  className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-zinc-500/10 hover:bg-zinc-500/20 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-[#1a1b1f]" />
+                  )}
+                </button>
+
+                <div className="hidden sm:flex items-center gap-2 pl-1 pr-2.5 sm:pr-3 py-1 rounded-full bg-zinc-500/10 border border-white/[0.08]">
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-black text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0 keep-white">
+                    {userInitial}
+                  </div>
+                  <div className="text-left leading-tight">
+                    <p className="text-xs font-bold text-white whitespace-nowrap max-w-[110px] truncate">
+                      {firstName}
+                    </p>
+                    <p className="text-[10px] text-zinc-400 truncate max-w-[110px]">
+                      {employee?.department || 'Voter'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={logout}
+                  title="Log Out"
+                  aria-label="Log Out"
+                  className="v32-logout-btn inline-flex items-center justify-center gap-1.5 w-8 h-8 sm:w-auto sm:h-9 sm:px-3.5 rounded-full text-xs font-bold transition-all cursor-pointer active:scale-95 shrink-0 keep-white"
+                >
+                  <LogOut className="w-3.5 h-3.5 shrink-0 keep-white" />
+                  <span className="hidden lg:inline keep-white">Log Out</span>
+                </button>
+              </div>
             </div>
+
+            {mobileSearchOpen && (
+              <form
+                onSubmit={(e) => {
+                  handleSearchSubmit(e);
+                  setMobileSearchOpen(false);
+                }}
+                className="sm:hidden pt-2.5"
+              >
+                <div className="relative">
+                  <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    autoFocus
+                    value={searchQuery}
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                    placeholder="Search polls, options..."
+                    aria-label="Search polls"
+                    className="v32-input w-full h-10 pl-10 pr-4 rounded-full bg-[#121316] border border-white/[0.09] text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55"
+                  />
+                </div>
+              </form>
+            )}
           </header>
         </div>
 
@@ -441,22 +488,32 @@ export const EmployeeLayout: React.FC = () => {
       {/* Mobile Bottom Dock */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-3 left-3 right-3 z-30 v32-wood-sidebar rounded-2xl px-3 py-2 flex items-center justify-around"
+        className="md:hidden fixed bottom-safe left-3 right-3 z-30 v32-wood-sidebar v32-mobile-dock rounded-2xl px-2 py-1.5 flex items-center justify-around"
       >
         <button
           type="button"
           onClick={() => navigate('/employee')}
-          className={`flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-3 rounded-xl cursor-pointer font-semibold ${
-            isHomeRoute || isActivePollsRoute ? 'v32-pill-btn-active text-amber-300' : 'text-amber-100/80'
+          className={`flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-3 rounded-xl cursor-pointer font-semibold transition-all ${
+            isHomeRoute ? 'v32-pill-btn-active text-amber-300' : 'text-amber-100/80'
           }`}
         >
           <Home className="w-4 h-4" />
           <span>Home</span>
         </button>
+        <button
+          type="button"
+          onClick={() => navigate('/employee?tab=active')}
+          className={`flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-3 rounded-xl cursor-pointer font-semibold transition-all ${
+            isActivePollsRoute ? 'v32-pill-btn-active text-amber-300' : 'text-amber-100/80'
+          }`}
+        >
+          <Vote className="w-4 h-4" />
+          <span>Polls</span>
+        </button>
         <NavLink
           to="/employee/history"
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-3 rounded-xl font-semibold ${
+            `flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-3 rounded-xl font-semibold transition-all ${
               isActive ? 'v32-pill-btn-active text-amber-300' : 'text-amber-100/80'
             }`
           }
@@ -467,7 +524,7 @@ export const EmployeeLayout: React.FC = () => {
         <NavLink
           to="/employee/notifications"
           className={({ isActive }) =>
-            `relative flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-3 rounded-xl font-semibold ${
+            `relative flex flex-col items-center gap-0.5 text-[10px] py-1.5 px-3 rounded-xl font-semibold transition-all ${
               isActive ? 'v32-pill-btn-active text-amber-300' : 'text-amber-100/80'
             }`
           }

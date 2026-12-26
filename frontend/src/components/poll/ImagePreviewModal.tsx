@@ -39,7 +39,7 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-in fade-in duration-150"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
       onClick={handleBackdropClick}
       onKeyDown={(e) => e.stopPropagation()}
       role="dialog"
@@ -87,7 +87,7 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
         </div>
 
         {/* Image Stage */}
-        <div className="relative flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 sm:p-6 bg-[#040814]">
+        <div className="relative flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 sm:p-6 bg-black">
           <img
             src={src}
             alt={alt}
@@ -103,7 +103,7 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 border-t border-slate-800/90 bg-slate-950/60 text-xs shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5 border-t border-white/[0.08] bg-zinc-500/[0.05] text-xs shrink-0">
           <span className="text-slate-400">Click image to {zoomed ? 'fit screen' : 'zoom'}</span>
           <div className="flex items-center gap-2">
             {isExternalUrl && (

@@ -749,7 +749,138 @@ export const PollStatusPage: React.FC<PollStatusPageProps> = ({ section: propSec
             const isDraftView = activeFilter === 'draft';
             return (
               <>
-                <div className="overflow-x-auto rounded-xl border border-blue-400/15 bg-[#060d24]/60">
+                {/* Mobile Card Stack (< md) */}
+                <div className="md:hidden space-y-2.5">
+                  {paginatedPolls.map((poll) => {
+                    const status = poll.status;
+                    const endCompleted = isPollEndCompleted(poll.end_datetime);
+                    const countdown = status === 'active' ? getEndedAtCountdown(poll.end_datetime) : null;
+                    const started = hasPollStarted(poll.start_datetime);
+                    const invalidWindow = hasInvalidPollWindow(poll.start_datetime, poll.end_datetime);
+                    return (
+                      <div
+                        key={poll.id}
+                        className="v32-card rounded-2xl border p-3.5 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-sm font-bold text-white leading-snug line-clamp-1">
+                              {poll.title}
+                            </h3>
+                            <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400 capitalize">
+                              <span>{poll.voting_type.replace('_', ' ')}</span>
+                              {poll.end_datetime && (
+                                <>
+                                  <span>·</span>
+                                  <span className="font-mono">
+                                    {countdown ? countdown.text : formatIndiaDateTime(poll.end_datetime, true)}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0',
+                              status === 'active' && 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+                              status === 'scheduled' && 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+                              status === 'draft' && 'bg-purple-500/10 text-purple-400 border-purple-500/30',
+                              status === 'closed' && 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                'w-1.5 h-1.5 rounded-full',
+                                status === 'active' && 'bg-emerald-400 animate-pulse',
+                                status === 'scheduled' && 'bg-blue-400',
+                                status === 'draft' && 'bg-purple-400',
+                                status === 'closed' && 'bg-amber-400'
+                              )}
+                            />
+                            <span className="capitalize">{status}</span>
+                          </span>
+                        </div>
+
+                        {!isDraftView && (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[11px] text-slate-400">
+                              <span>{poll.total_votes || 0} votes</span>
+                              <span className="font-mono font-semibold text-amber-400">
+                                {poll.participation_rate || 0}%
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-zinc-500/20 overflow-hidden">
+                              <div
+                                className="bg-gradient-to-r from-[#f59e0b] via-[#fb923c] to-[#ea580c] h-1.5 rounded-full"
+                                style={{ width: `${poll.participation_rate || 0}%` }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/[0.06]">
+                          {isDraftView && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={endCompleted || invalidWindow}
+                              onClick={() => handleOpenActivate(poll)}
+                              className="h-8 flex-1 text-xs text-emerald-400 border-emerald-500/30 gap-1"
+                            >
+                              {started ? <Play className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+                              <span>{started ? 'Activate' : 'Schedule'}</span>
+                            </Button>
+                          )}
+                          {status !== 'draft' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleView(poll)}
+                              className="h-8 flex-1 text-xs text-amber-400 border-amber-500/30 gap-1"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>View</span>
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenEdit(poll)}
+                            className="h-8 flex-1 text-xs text-orange-400 border-orange-500/30 gap-1"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                            <span>Edit</span>
+                          </Button>
+                          {status === 'active' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenResubmitModal(poll)}
+                              className="h-8 flex-1 text-xs text-amber-400 border-amber-500/30 gap-1"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Reset</span>
+                            </Button>
+                          )}
+                          {status === 'active' && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenCloseModal(poll)}
+                              className="h-8 text-xs text-orange-400 border-orange-500/30 gap-1"
+                            >
+                              <XCircle className="w-3 h-3" />
+                              <span>Close</span>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table (md:+) */}
+                <div className="hidden md:block overflow-x-auto rounded-xl border border-blue-400/15 bg-[#060d24]/60">
                   <table className="w-full text-left text-xs text-slate-300">
                     <thead className="uppercase bg-[#08112b]/95 text-slate-400 border-b border-blue-400/15 text-[11px] font-semibold tracking-wider">
                       <tr>

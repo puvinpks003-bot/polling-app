@@ -179,36 +179,36 @@ const KpiStatCard: React.FC<KpiCardProps> = ({
           onClick();
         }
       }}
-      className="v32-card group rounded-2xl p-5 border flex flex-col justify-between cursor-pointer transition-all hover:border-orange-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
+      className="mobile-snap-item w-[178px] sm:w-auto v32-card group rounded-2xl p-3.5 sm:p-5 border flex flex-col justify-between cursor-pointer transition-all hover:border-orange-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-zinc-400 group-hover:text-zinc-200 transition-colors">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
+        <p className="text-xs sm:text-[13px] font-medium text-zinc-400 group-hover:text-zinc-200 transition-colors leading-snug">
           {title}
         </p>
         <div
-          className={`w-10 h-10 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-200 group-hover:scale-105 ${iconChipClass}`}
+          className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border shrink-0 transition-transform duration-200 group-hover:scale-105 ${iconChipClass}`}
         >
-          <Icon className="w-[18px] h-[18px]" />
+          <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
         </div>
       </div>
 
-      <div className="mt-3">
-        <h2 className="text-[30px] font-black tracking-tight tabular-nums text-white leading-none">
+      <div className="mt-2.5 sm:mt-3">
+        <h2 className="text-2xl sm:text-[30px] font-black tracking-tight tabular-nums text-white leading-none">
           {animatedValue.toLocaleString()}
         </h2>
-        <div className="mt-2.5 flex items-center gap-1.5 text-[11px] font-medium">
+        <div className="mt-2 sm:mt-2.5 flex items-center gap-1.5 text-[10.5px] sm:text-[11px] font-medium">
           <span
             className={`w-1.5 h-1.5 rounded-full shrink-0 ${
               deltaPositive ? 'bg-emerald-500' : 'bg-amber-500'
             }`}
           />
-          <span className={deltaPositive ? 'text-emerald-400' : 'text-amber-400'}>
+          <span className={`truncate ${deltaPositive ? 'text-emerald-400' : 'text-amber-400'}`}>
             {deltaText}
           </span>
         </div>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] font-semibold text-zinc-400 group-hover:text-orange-400 transition-colors">
+      <div className="hidden sm:flex mt-4 pt-3 border-t border-white/[0.06] items-center justify-between text-[11px] font-semibold text-zinc-400 group-hover:text-orange-400 transition-colors">
         <span>View more</span>
         <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
       </div>
@@ -386,8 +386,8 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Row 1: 4 Equal KPI Stat Cards (Dashboard V32 exact rhythm) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* Row 1: 4 Equal KPI Stat Cards (horizontal snap strip on phones; 2x2 / 4-col grid on sm:+) */}
+      <div className="mobile-snap-row gap-3 pb-0.5 sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-4 sm:overflow-visible">
         <KpiStatCard
           title="Total Votes"
           value={data.total_votes}

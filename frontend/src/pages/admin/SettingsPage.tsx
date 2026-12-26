@@ -89,7 +89,36 @@ export const SettingsPage: React.FC = () => {
           <p className="text-xs text-zinc-400 py-6 text-center">No audit logs recorded yet.</p>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-xl border border-white/[0.07] bg-zinc-500/[0.03]">
+            {/* Mobile Card Stack (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {logs
+                .slice((logPage - 1) * LOG_PAGE_SIZE, logPage * LOG_PAGE_SIZE)
+                .map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-white/[0.08] bg-zinc-500/[0.04] p-3 space-y-1.5 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-500/25 text-amber-400 font-mono text-[10px] font-semibold">
+                        {log.action}
+                      </span>
+                      <span className="capitalize text-orange-400 font-semibold text-[11px]">
+                        {log.user_type}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-semibold text-white">{log.actor_name || 'System'}</span>
+                      <span className="font-mono text-zinc-400">{formatIndiaDateTime(log.timestamp, true)}</span>
+                    </div>
+                    <p className="font-mono text-[10.5px] text-zinc-400 break-all line-clamp-2">
+                      {JSON.stringify(log.details)}
+                    </p>
+                  </div>
+                ))}
+            </div>
+
+            {/* Desktop Table (md:+) */}
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-white/[0.07] bg-zinc-500/[0.03]">
               <table className="w-full text-left text-xs text-zinc-300">
                 <thead className="uppercase bg-zinc-500/[0.08] text-zinc-400 border-b border-white/[0.07]">
                   <tr>
