@@ -459,13 +459,13 @@ export const EmployeeVotingPage: React.FC = () => {
 
               {/* Hero Title */}
               <h1
-                className={`text-2xl sm:text-[28px] font-black leading-tight tracking-tight flex items-center gap-3 ${
+                className={`text-[22px] sm:text-[28px] font-black leading-tight tracking-tight flex items-start sm:items-center gap-3 ${
                   isDark ? 'text-white' : 'text-zinc-900'
                 }`}
               >
                 {renderTitleIcon() && (
                   <span
-                    className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                    className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
                       isDark
                         ? 'bg-amber-500/14 border-amber-500/25 text-amber-400'
                         : 'bg-amber-50 border-amber-200 text-amber-700'
@@ -477,46 +477,66 @@ export const EmployeeVotingPage: React.FC = () => {
                 <span>{poll.title}</span>
               </h1>
 
-              {/* Description */}
+              {/* Admin Message / Poll Description (high-contrast, elevated tone) */}
               {descriptionParagraphs.length > 0 && (
                 <div
-                  className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${
-                    isDark ? 'text-zinc-300' : 'text-zinc-600'
+                  className={`rounded-2xl border border-l-[4px] border-l-orange-500 p-4 sm:p-5 space-y-3 ${
+                    isDark
+                      ? 'bg-[#121316]/90 border-white/[0.1] text-zinc-100'
+                      : 'bg-[#f8f9fb] border-zinc-300/80 text-[#111827] shadow-[0_2px_10px_-4px_rgba(15,23,42,0.08)]'
                   }`}
                 >
-                  {descriptionParagraphs.map((para, idx) => {
-                    const isNotice = /^please note/i.test(para);
-                    if (isNotice) {
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-[0.08em] border ${
+                        isDark
+                          ? 'bg-orange-500/15 text-amber-300 border-orange-500/30'
+                          : 'bg-orange-50 text-orange-800 border-orange-200'
+                      }`}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                      <span>Message from Admin</span>
+                    </span>
+                  </div>
+
+                  <div className="space-y-3 text-[15px] sm:text-[15.5px] font-medium leading-[1.65]">
+                    {descriptionParagraphs.map((para, idx) => {
+                      const isNotice = /^please note/i.test(para);
+                      if (isNotice) {
+                        return (
+                          <div
+                            key={idx}
+                            className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-[13.5px] sm:text-[14px] font-semibold leading-relaxed ${
+                              isDark
+                                ? 'bg-amber-500/[0.12] border-amber-400/35 text-amber-50'
+                                : 'bg-amber-50 border-amber-300 text-amber-950'
+                            }`}
+                          >
+                            <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                            <p className="whitespace-pre-wrap break-words">{para}</p>
+                          </div>
+                        );
+                      }
+                      const isGreeting = /^hi\b|^hello\b|^dear\b/i.test(para) && para.length <= 40;
+                      const isSignOff = /^thank you!?$|^thanks!?$/i.test(para);
                       return (
-                        <div
+                        <p
                           key={idx}
-                          className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-[13px] ${
-                            isDark
-                              ? 'bg-amber-500/[0.08] border-amber-500/25 text-amber-100'
-                              : 'bg-amber-50 border-amber-200 text-amber-900'
+                          className={`whitespace-pre-wrap break-words ${
+                            isGreeting || isSignOff
+                              ? isDark
+                                ? 'font-bold text-white text-[15.5px]'
+                                : 'font-bold text-[#09090b] text-[15.5px]'
+                              : isDark
+                              ? 'text-zinc-100'
+                              : 'text-[#111827]'
                           }`}
                         >
-                          <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                          <p className="whitespace-pre-wrap break-words">{para}</p>
-                        </div>
+                          {para}
+                        </p>
                       );
-                    }
-                    const isSignOff = /^thank you!?$/i.test(para);
-                    return (
-                      <p
-                        key={idx}
-                        className={`whitespace-pre-wrap break-words ${
-                          isSignOff
-                            ? isDark
-                              ? 'font-semibold text-white pt-0.5'
-                              : 'font-semibold text-zinc-900 pt-0.5'
-                            : ''
-                        }`}
-                      >
-                        {para}
-                      </p>
-                    );
-                  })}
+                    })}
+                  </div>
                 </div>
               )}
             </div>
