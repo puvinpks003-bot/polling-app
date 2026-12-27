@@ -265,13 +265,19 @@ export const LoginPage: React.FC = () => {
           {/* Subtle top warm accent line */}
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden sm:block absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#f59e0b] via-[#fb923c] to-[#ea580c]"
+            className="pointer-events-none hidden sm:block absolute top-0 inset-x-0 z-10 h-[3px] bg-gradient-to-r from-[#f59e0b] via-[#fb923c] to-[#ea580c]"
           />
 
           <div className="w-full max-w-[380px] mx-auto">
             {/* Portal Pill */}
             <div className="mb-4">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-500/12 text-amber-500 border border-amber-500/25">
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border ${
+                  isDark
+                    ? 'bg-amber-500/14 text-amber-300 border-amber-500/30'
+                    : 'bg-amber-500/16 text-amber-800 border-amber-600/30'
+                }`}
+              >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Unified Sign-In
               </span>
@@ -400,7 +406,7 @@ export const LoginPage: React.FC = () => {
 
                 <p
                   className={`text-[11px] text-center leading-relaxed pt-1 ${
-                    isDark ? 'text-zinc-500' : 'text-zinc-500'
+                    isDark ? 'text-zinc-400' : 'text-zinc-600'
                   }`}
                 >
                   Access is automatically routed based on your authorized credentials.
