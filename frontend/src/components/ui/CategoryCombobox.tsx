@@ -113,8 +113,8 @@ export const CategoryCombobox: React.FC<CategoryComboboxProps> = ({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className={`v32-input w-full px-3.5 py-2.5 bg-white/[0.04] border rounded-xl text-sm text-left flex items-center justify-between backdrop-blur-md transition-colors cursor-pointer ${
-          isOpen ? 'border-orange-500/60 ring-2 ring-orange-500/20' : 'border-white/[0.12] hover:border-orange-500/35'
+        className={`w-full px-3.5 py-2.5 bg-slate-950/70 border rounded-lg text-sm text-left flex items-center justify-between transition-colors cursor-pointer ${
+          isOpen ? 'border-blue-500 ring-1 ring-blue-500' : 'border-slate-800 hover:border-slate-700'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
         <div className="flex items-center gap-2 truncate">
@@ -144,9 +144,9 @@ export const CategoryCombobox: React.FC<CategoryComboboxProps> = ({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="glass-dropdown absolute left-0 right-0 mt-1.5 z-50 rounded-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute left-0 right-0 mt-1.5 z-50 bg-slate-900 border border-slate-800 rounded-xl shadow-2xl shadow-black/60 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Search Box Header */}
-          <div className="p-2 border-b border-white/[0.08] bg-white/[0.03]">
+          <div className="p-2 border-b border-slate-800/80 bg-slate-950/80">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
               <input
@@ -156,7 +156,7 @@ export const CategoryCombobox: React.FC<CategoryComboboxProps> = ({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={handleKeyDown}
-                className="v32-input w-full pl-9 pr-8 py-2 bg-white/[0.05] border border-white/[0.1] rounded-lg text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-orange-500/60"
+                className="w-full pl-9 pr-8 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
               />
               {search && (
                 <button

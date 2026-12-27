@@ -327,10 +327,10 @@ export const LoginPage: React.FC = () => {
                     Full Name or Employee ID
                   </label>
                   <div
-                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 backdrop-blur-md transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
+                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
                       isDark
-                        ? 'bg-black/35 border-white/[0.12]'
-                        : 'bg-white/60 border-[#6e4a24]/18 shadow-[inset_0_1px_2px_rgba(68,42,18,0.05)]'
+                        ? 'bg-[#121316] border-white/[0.1]'
+                        : 'bg-[#EDE1C8] border-[#6e4a24]/18'
                     }`}
                   >
                     <User className="w-4 h-4 text-orange-500 shrink-0" />
@@ -344,7 +344,7 @@ export const LoginPage: React.FC = () => {
                       className={`w-full bg-transparent text-sm focus:outline-none ${
                         isDark
                           ? 'text-white placeholder:text-zinc-500'
-                          : 'text-zinc-900 placeholder:text-zinc-500'
+                          : 'text-zinc-900 placeholder:text-zinc-400'
                       }`}
                     />
                   </div>
@@ -360,10 +360,10 @@ export const LoginPage: React.FC = () => {
                     Registered Mobile Number
                   </label>
                   <div
-                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 backdrop-blur-md transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
+                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
                       isDark
-                        ? 'bg-black/35 border-white/[0.12]'
-                        : 'bg-white/60 border-[#6e4a24]/18 shadow-[inset_0_1px_2px_rgba(68,42,18,0.05)]'
+                        ? 'bg-[#121316] border-white/[0.1]'
+                        : 'bg-[#EDE1C8] border-[#6e4a24]/18'
                     }`}
                   >
                     <Smartphone className="w-4 h-4 text-orange-500 shrink-0" />
@@ -421,10 +421,10 @@ export const LoginPage: React.FC = () => {
 
                 {devOtp && (
                   <div
-                    className={`p-3 rounded-xl text-center border backdrop-blur-md ${
+                    className={`p-3 rounded-xl text-center border ${
                       isDark
-                        ? 'bg-black/35 border-amber-500/35'
-                        : 'bg-amber-50/75 border-amber-300/70'
+                        ? 'bg-[#121316] border-amber-500/30'
+                        : 'bg-amber-50 border-amber-200'
                     }`}
                   >
                     <span className="text-[10px] uppercase tracking-wider text-amber-500 font-bold block mb-1">
@@ -433,8 +433,8 @@ export const LoginPage: React.FC = () => {
                     <span
                       className={`text-xl font-mono tracking-widest font-bold px-3 py-1 rounded border inline-block ${
                         isDark
-                          ? 'text-white bg-white/[0.08] border-white/15'
-                          : 'text-zinc-900 bg-white/80 border-amber-200'
+                          ? 'text-white bg-[#18191d] border-white/10'
+                          : 'text-zinc-900 bg-white border-amber-200'
                       }`}
                     >
                       {devOtp}
@@ -460,10 +460,10 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setOtpValue(e.target.value)}
                     maxLength={6}
                     required
-                    className={`w-full h-12 px-3.5 rounded-xl border text-center tracking-[0.4em] text-lg font-mono font-bold backdrop-blur-md focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 ${
+                    className={`w-full h-12 px-3.5 rounded-xl border text-center tracking-[0.4em] text-lg font-mono font-bold focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 ${
                       isDark
-                        ? 'bg-black/35 border-white/[0.12] text-white placeholder:text-zinc-600'
-                        : 'bg-white/60 border-[#6e4a24]/18 text-zinc-900 placeholder:text-zinc-400'
+                        ? 'bg-[#121316] border-white/[0.1] text-white placeholder:text-zinc-600'
+                        : 'bg-[#f4f5f7] border-zinc-200 text-zinc-900 placeholder:text-zinc-400'
                     }`}
                   />
                 </div>

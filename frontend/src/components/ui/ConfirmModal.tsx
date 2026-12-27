@@ -67,8 +67,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   const style = variantStyles[variant];
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/55 backdrop-blur-lg animate-in fade-in duration-200 overflow-y-auto">
-      <div className="v32-modal mobile-sheet-enter w-full max-w-md max-h-[92dvh] sm:max-h-[90dvh] flex flex-col bg-[#13141a]/80 backdrop-blur-2xl border border-white/[0.16] rounded-t-[26px] rounded-b-none sm:rounded-2xl shadow-[0_28px_72px_rgba(0,0,0,0.82)] relative overflow-hidden sm:my-auto pb-safe sm:pb-0">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+      <div className="v32-modal mobile-sheet-enter w-full max-w-md max-h-[92dvh] sm:max-h-[90dvh] flex flex-col bg-[#18191d] border border-white/[0.1] rounded-t-[26px] rounded-b-none sm:rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] relative overflow-hidden sm:my-auto pb-safe sm:pb-0">
         <div className="sm:hidden flex justify-center pt-2.5 pb-0.5 shrink-0 relative z-10">
           <span className="w-10 h-1 rounded-full bg-zinc-500/40" aria-hidden="true" />
         </div>
@@ -98,7 +98,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 
           {/* Target Item Name Display */}
           {itemName && (
-            <div className="mt-4 p-3 bg-white/[0.04] backdrop-blur-md rounded-xl border border-white/[0.1] flex items-center justify-between gap-2">
+            <div className="mt-4 p-3 bg-slate-950/80 rounded-xl border border-slate-800/80 flex items-center justify-between gap-2">
               <span className="text-xs text-slate-400 font-medium truncate">
                 Target: <strong className="text-white">{itemName}</strong>
               </span>
@@ -124,7 +124,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="v32-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.14] backdrop-blur-md transition-colors cursor-pointer disabled:opacity-50"
+            className="v32-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold text-zinc-300 hover:text-white bg-[#24252a] hover:bg-[#2d2f35] border border-white/[0.1] transition-colors cursor-pointer disabled:opacity-50"
           >
             {cancelText}
           </button>

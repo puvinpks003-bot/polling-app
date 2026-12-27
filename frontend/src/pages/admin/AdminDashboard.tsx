@@ -357,10 +357,10 @@ export const AdminDashboard: React.FC = () => {
     const item = payload[0].payload;
     return (
       <div
-        className={`rounded-xl px-3.5 py-2.5 text-xs border backdrop-blur-xl shadow-xl pointer-events-none ${
+        className={`rounded-xl px-3.5 py-2.5 text-xs border shadow-xl pointer-events-none ${
           isDark
-            ? 'bg-[#121318]/78 border-white/15 text-zinc-100'
-            : 'bg-[#fcf6ec]/86 border-white/75 text-zinc-900'
+            ? 'bg-[#121316]/95 border-white/12 text-zinc-100'
+            : 'bg-white/95 border-zinc-200 text-zinc-900'
         }`}
       >
         <p className="font-bold mb-1.5 max-w-[200px] truncate">{item.fullLabel}</p>
@@ -456,7 +456,7 @@ export const AdminDashboard: React.FC = () => {
                 aria-haspopup="listbox"
                 aria-expanded={chartMenuOpen}
                 onClick={() => setChartMenuOpen((v) => !v)}
-                className="v32-input inline-flex items-center gap-2 h-8 pl-3.5 pr-2.5 rounded-full bg-white/[0.06] border border-white/[0.12] hover:border-orange-500/45 text-xs font-semibold text-zinc-100 transition-colors cursor-pointer"
+                className="v32-input inline-flex items-center gap-2 h-8 pl-3.5 pr-2.5 rounded-full bg-[#121316] border border-white/[0.1] hover:border-orange-500/45 text-xs font-semibold text-zinc-100 transition-colors cursor-pointer"
               >
                 <span>{chartModeLabels[chartMode]}</span>
                 <ChevronDown
@@ -475,7 +475,11 @@ export const AdminDashboard: React.FC = () => {
                   />
                   <div
                     role="listbox"
-                    className="glass-dropdown absolute right-0 mt-1.5 w-40 z-30 rounded-xl p-1"
+                    className={`absolute right-0 mt-1.5 w-40 z-30 rounded-xl border p-1 shadow-xl ${
+                      isDark
+                        ? 'bg-[#18191d] border-white/[0.1]'
+                        : 'bg-white border-zinc-200'
+                    }`}
                   >
                     {(Object.keys(chartModeLabels) as ChartViewMode[]).map((mode) => {
                       const active = chartMode === mode;

@@ -39,7 +39,7 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-lg animate-in fade-in duration-150"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-150"
       onClick={handleBackdropClick}
       onKeyDown={(e) => e.stopPropagation()}
       role="dialog"
@@ -47,7 +47,7 @@ const ImagePreviewDialog: React.FC<Omit<ImagePreviewModalProps, 'isOpen'>> = ({
       aria-label={`${alt} image preview`}
     >
       <div
-        className="v32-modal w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-orange-400/25 bg-[#13141a]/82 backdrop-blur-2xl shadow-[0_28px_72px_rgba(0,0,0,0.85)] overflow-hidden"
+        className="v32-modal w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-2xl border border-orange-500/25 bg-[#18191d] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

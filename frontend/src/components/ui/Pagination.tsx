@@ -71,7 +71,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={() => onPageChange(Math.max(1, currentPage - 1))}
           disabled={currentPage === 1}
-          className="v32-btn-secondary p-1.5 rounded-xl border border-white/[0.12] bg-white/[0.05] text-slate-300 hover:text-white hover:bg-white/[0.12] hover:border-orange-500/35 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className="p-1.5 rounded-xl border border-blue-400/20 bg-slate-900/75 text-slate-300 hover:text-white hover:bg-white/[0.06] hover:border-blue-400/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           title="Previous page"
         >
           <ChevronLeft className="w-4 h-4" />
@@ -103,7 +103,7 @@ export const Pagination: React.FC<PaginationProps> = ({
                   "min-w-7 h-7 px-2 rounded-xl text-xs font-mono font-medium transition-all cursor-pointer flex items-center justify-center",
                   isActive
                     ? "bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white font-bold shadow-[0_4px_14px_rgba(234,88,12,0.38)] keep-white"
-                    : "v32-btn-secondary bg-white/[0.05] border border-white/[0.12] text-slate-400 hover:text-white hover:bg-white/[0.12]"
+                    : "bg-slate-900/70 border border-blue-400/20 text-slate-400 hover:text-white hover:bg-white/[0.06]"
                 )}
               >
                 {pageNum}
@@ -117,7 +117,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
           disabled={currentPage === totalPages}
-          className="v32-btn-secondary p-1.5 rounded-xl border border-white/[0.12] bg-white/[0.05] text-slate-300 hover:text-white hover:bg-white/[0.12] hover:border-orange-500/35 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+          className="p-1.5 rounded-xl border border-blue-400/20 bg-slate-900/75 text-slate-300 hover:text-white hover:bg-white/[0.06] hover:border-blue-400/40 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
           title="Next page"
         >
           <ChevronRight className="w-4 h-4" />

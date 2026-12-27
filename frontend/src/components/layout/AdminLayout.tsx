@@ -528,7 +528,7 @@ export const AdminLayout: React.FC = () => {
                   onChange={(e) => setTopSearch(e.target.value)}
                   placeholder="Search polls or options..."
                   aria-label="Search polls"
-                  className="v32-input w-full h-10 pl-10 pr-4 rounded-full bg-white/[0.05] border border-white/[0.12] text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55"
+                  className="v32-input w-full h-10 pl-10 pr-4 rounded-full bg-[#121316] border border-white/[0.09] text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55"
                 />
               </div>
             </motion.form>
@@ -595,7 +595,7 @@ export const AdminLayout: React.FC = () => {
                 onChange={(e) => setTopSearch(e.target.value)}
                 placeholder="Search polls..."
                 aria-label="Search polls"
-                className="v32-input w-full h-10 pl-10 pr-10 rounded-full bg-white/[0.05] border border-white/[0.12] text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55 focus:ring-2 focus:ring-orange-500/20 transition-all"
+                className="v32-input w-full h-10 pl-10 pr-10 rounded-full bg-[#121316] border border-white/[0.08] text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55 focus:ring-2 focus:ring-orange-500/20 transition-all"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-zinc-500/15 border border-zinc-500/25 text-[10px] font-mono font-bold text-zinc-400">
                 /
@@ -611,11 +611,11 @@ export const AdminLayout: React.FC = () => {
                 onClick={() => navigate('/admin/notifications')}
                 title="Notifications"
                 aria-label="Notifications"
-                className="relative w-9 h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.12] backdrop-blur-md text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                className="relative w-9 h-9 rounded-full bg-zinc-500/10 hover:bg-zinc-500/20 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-orange-500/25" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-[#1a1b1f]" />
                 )}
               </button>
 
@@ -624,7 +624,7 @@ export const AdminLayout: React.FC = () => {
                 onClick={() => navigate('/admin/polls/create')}
                 title="Create Poll"
                 aria-label="Create Poll"
-                className="w-9 h-9 rounded-full bg-white/[0.07] hover:bg-orange-500/20 border border-white/[0.12] hover:border-orange-500/40 backdrop-blur-md text-zinc-300 hover:text-orange-400 flex items-center justify-center transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full bg-zinc-500/10 hover:bg-orange-500/20 border border-white/[0.08] hover:border-orange-500/40 text-zinc-300 hover:text-orange-400 flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -634,7 +634,7 @@ export const AdminLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/admin/settings')}
-                className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full bg-white/[0.07] border border-white/[0.12] hover:border-orange-500/35 backdrop-blur-md transition-colors cursor-pointer"
+                className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full bg-zinc-500/10 border border-white/[0.08] hover:border-orange-500/35 transition-colors cursor-pointer"
                 title={admin?.email || adminName}
               >
                 <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-black text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0 keep-white">
@@ -705,7 +705,7 @@ export const AdminLayout: React.FC = () => {
           onClick={() => navigate('/admin/polls/create')}
           aria-label="Create New Poll"
           title="Create Poll"
-          className="-mt-6 w-12 h-12 rounded-full bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-[0_10px_28px_rgba(234,88,12,0.58)] ring-4 ring-white/15 backdrop-blur-md active:scale-95 transition-transform cursor-pointer shrink-0 keep-white"
+          className="-mt-6 w-12 h-12 rounded-full bg-gradient-to-b from-[#fb923c] to-[#ea580c] text-white flex items-center justify-center shadow-[0_10px_24px_rgba(234,88,12,0.55)] ring-4 ring-[#2e1a0e] active:scale-95 transition-transform cursor-pointer shrink-0 keep-white"
         >
           <Plus className="w-5 h-5 keep-white" />
         </button>
