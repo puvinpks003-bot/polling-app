@@ -46,14 +46,14 @@ export const TrailerPreviewModal: React.FC<TrailerPreviewModalProps> = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-2.5 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in duration-150 overflow-y-auto"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-2.5 sm:p-5 bg-black/68 backdrop-blur-lg animate-in fade-in duration-150 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={`${movieName} official trailer preview`}
     >
       <div
-        className="v32-modal w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-2xl border border-orange-500/25 bg-[#18191d] shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden my-auto"
+        className="v32-modal w-full max-w-3xl max-h-[92dvh] flex flex-col rounded-2xl border border-orange-400/25 bg-[#13141a]/82 backdrop-blur-2xl shadow-[0_28px_72px_rgba(0,0,0,0.85)] overflow-hidden my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

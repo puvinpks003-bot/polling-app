@@ -389,7 +389,7 @@ export const EmployeeLayout: React.FC = () => {
                   onChange={(e) => handleSearchChange(e.target.value)}
                   placeholder="Search polls, options..."
                   aria-label="Search polls"
-                  className="v32-input w-full h-10 pl-10 pr-10 rounded-full bg-[#121316] border border-white/[0.08] text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55 focus:ring-2 focus:ring-orange-500/20 transition-all"
+                  className="v32-input w-full h-10 pl-10 pr-10 rounded-full bg-white/[0.05] border border-white/[0.12] text-[13px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55 focus:ring-2 focus:ring-orange-500/20 transition-all"
                 />
                 <span className="hidden sm:block pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-zinc-500/15 border border-zinc-500/25 text-[10px] font-mono font-bold text-zinc-400">
                   /
@@ -418,15 +418,15 @@ export const EmployeeLayout: React.FC = () => {
                   onClick={() => navigate('/employee/notifications')}
                   title="Notifications"
                   aria-label="Notifications"
-                  className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-zinc-500/10 hover:bg-zinc-500/20 border border-white/[0.08] text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                  className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.12] backdrop-blur-md text-zinc-300 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-[#1a1b1f]" />
+                    <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-2 h-2 rounded-full bg-orange-500 ring-2 ring-orange-500/25" />
                   )}
                 </button>
 
-                <div className="hidden sm:flex items-center gap-2 pl-1 pr-2.5 sm:pr-3 py-1 rounded-full bg-zinc-500/10 border border-white/[0.08]">
+                <div className="hidden sm:flex items-center gap-2 pl-1 pr-2.5 sm:pr-3 py-1 rounded-full bg-white/[0.07] border border-white/[0.12] backdrop-blur-md">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-black text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0 keep-white">
                     {userInitial}
                   </div>
@@ -470,7 +470,7 @@ export const EmployeeLayout: React.FC = () => {
                     onChange={(e) => handleSearchChange(e.target.value)}
                     placeholder="Search polls, options..."
                     aria-label="Search polls"
-                    className="v32-input w-full h-10 pl-10 pr-4 rounded-full bg-[#121316] border border-white/[0.09] text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55"
+                    className="v32-input w-full h-10 pl-10 pr-4 rounded-full bg-white/[0.05] border border-white/[0.12] text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/55"
                   />
                 </div>
               </form>

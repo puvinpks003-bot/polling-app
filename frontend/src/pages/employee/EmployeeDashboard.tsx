@@ -230,11 +230,7 @@ export const EmployeeDashboard: React.FC = () => {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className={`relative overflow-hidden rounded-2xl border p-0 sm:p-7 sm:min-h-[205px] flex flex-col sm:flex-row sm:items-center transition-colors ${
-          isDark
-            ? 'bg-[#18191d] border-white/[0.08] shadow-[0_14px_36px_-16px_rgba(0,0,0,0.75)]'
-            : 'bg-[#F5EBD8] border-[#6e4a24]/18 shadow-[0_12px_32px_-16px_rgba(68,42,18,0.18)]'
-        }`}
+        className="v32-card relative overflow-hidden rounded-2xl border p-0 sm:p-7 sm:min-h-[205px] flex flex-col sm:flex-row sm:items-center transition-colors"
       >
         {/* Mobile (< sm) crisp edge-to-edge top poster collage banner */}
         <div className="sm:hidden relative w-full h-36 overflow-hidden shrink-0">
@@ -249,10 +245,10 @@ export const EmployeeDashboard: React.FC = () => {
             <img src={featuredCover} alt="" className="w-full h-full object-cover object-center" />
           )}
           <div
-            className={`absolute inset-x-0 bottom-0 h-12 pointer-events-none ${
+            className={`absolute inset-x-0 bottom-0 h-14 pointer-events-none ${
               isDark
-                ? 'bg-gradient-to-t from-[#18191d] to-transparent'
-                : 'bg-gradient-to-t from-[#F5EBD8] to-transparent'
+                ? 'bg-gradient-to-t from-[#181920]/85 via-[#181920]/35 to-transparent'
+                : 'bg-gradient-to-t from-[#fcf5e9]/88 via-[#fcf5e9]/35 to-transparent'
             }`}
           />
         </div>
@@ -287,8 +283,8 @@ export const EmployeeDashboard: React.FC = () => {
           <div
             className={`absolute inset-0 ${
               isDark
-                ? 'bg-gradient-to-t from-[#18191d]/75 via-transparent to-[#18191d]/30'
-                : 'bg-gradient-to-t from-[#F5EBD8]/65 via-transparent to-[#F5EBD8]/25'
+                ? 'bg-gradient-to-t from-[#181920]/55 via-transparent to-[#181920]/20'
+                : 'bg-gradient-to-t from-[#fcf5e9]/45 via-transparent to-[#fcf5e9]/15'
             }`}
           />
         </div>
@@ -326,10 +322,8 @@ export const EmployeeDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFilterTab('completed')}
-                  className={`h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                    isDark
-                      ? 'bg-[#121316]/85 hover:bg-white/[0.08] border-white/[0.1] text-zinc-200'
-                      : 'bg-[#EDE1C8] hover:bg-[#E5D5B6] border-[#6e4a24]/20 text-[#2b1f14] shadow-xs'
+                  className={`v32-btn-secondary h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                    isDark ? 'text-zinc-100' : 'text-[#2b1f14]'
                   }`}
                 >
                   Completed ({completedPolls.length})
@@ -373,10 +367,8 @@ export const EmployeeDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/employee/history')}
-                  className={`h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                    isDark
-                      ? 'bg-[#121316]/85 hover:bg-white/[0.08] border-white/[0.1] text-zinc-200'
-                      : 'bg-[#EDE1C8] hover:bg-[#E5D5B6] border-[#6e4a24]/20 text-[#2b1f14] shadow-xs'
+                  className={`v32-btn-secondary h-9 px-4 rounded-xl text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    isDark ? 'text-zinc-100' : 'text-[#2b1f14]'
                   }`}
                 >
                   <History className="w-3.5 h-3.5" />
@@ -518,10 +510,10 @@ export const EmployeeDashboard: React.FC = () => {
           <div
             role="group"
             aria-label="Poll view layout"
-            className={`inline-flex items-center p-0.5 rounded-lg border ${
+            className={`inline-flex items-center p-0.5 rounded-lg border backdrop-blur-md ${
               isDark
-                ? 'bg-[#18191d] border-white/[0.08]'
-                : 'bg-[#F5EBD8] border-[#6e4a24]/18'
+                ? 'bg-white/[0.06] border-white/[0.12]'
+                : 'bg-white/55 border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]'
             }`}
           >
             <button

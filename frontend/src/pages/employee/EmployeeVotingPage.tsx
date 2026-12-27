@@ -311,12 +311,12 @@ export const EmployeeVotingPage: React.FC = () => {
     : [];
 
   const cardSurface = isDark
-    ? 'bg-[#18191d] border-white/[0.08] shadow-[0_14px_36px_-16px_rgba(0,0,0,0.75)]'
-    : 'bg-[#F5EBD8] border-[#6e4a24]/18 shadow-[0_10px_28px_-14px_rgba(68,42,18,0.16)]';
+    ? 'v32-card border-white/[0.11]'
+    : 'v32-card border-white/70';
 
   const subtleSurface = isDark
-    ? 'bg-[#121316] border-white/[0.08]'
-    : 'bg-[#EDE1C8] border-[#6e4a24]/16';
+    ? 'bg-white/[0.04] backdrop-blur-md border-white/[0.1]'
+    : 'bg-white/52 backdrop-blur-md border-white/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]';
 
   const trailerBtnClass = isDark
     ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 hover:text-rose-200 border border-rose-500/30 transition-colors cursor-pointer shrink-0'
@@ -328,10 +328,10 @@ export const EmployeeVotingPage: React.FC = () => {
       <button
         type="button"
         onClick={() => navigate('/employee')}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+        className={`v32-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
           isDark
-            ? 'bg-[#18191d] border-white/[0.08] text-zinc-300 hover:text-white hover:border-orange-500/40'
-            : 'bg-[#F5EBD8] border-[#6e4a24]/18 text-[#2b1f14] hover:text-[#110c08] hover:border-orange-500/50 shadow-xs'
+            ? 'text-zinc-200 hover:text-white hover:border-orange-500/40'
+            : 'text-[#2b1f14] hover:text-[#110c08] hover:border-orange-500/50'
         }`}
       >
         <ArrowLeft className="w-3.5 h-3.5 text-orange-500" />
@@ -480,10 +480,10 @@ export const EmployeeVotingPage: React.FC = () => {
               {/* Admin Message / Poll Description (high-contrast, elevated tone) */}
               {descriptionParagraphs.length > 0 && (
                 <div
-                  className={`rounded-2xl border border-l-[4px] border-l-orange-500 p-4 sm:p-5 space-y-3 ${
+                  className={`rounded-2xl border border-l-[4px] border-l-orange-500 p-4 sm:p-5 space-y-3 backdrop-blur-md ${
                     isDark
-                      ? 'bg-[#121316]/90 border-white/[0.1] text-zinc-100'
-                      : 'bg-[#FAF3E6] border-[#6e4a24]/20 text-[#1c140d] shadow-[0_2px_10px_-4px_rgba(68,42,18,0.1)]'
+                      ? 'bg-white/[0.05] border-white/[0.12] text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                      : 'bg-white/62 border-white/78 text-[#1c140d] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),0_6px_18px_-8px_rgba(68,42,18,0.12)]'
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -1040,14 +1040,14 @@ export const EmployeeVotingPage: React.FC = () => {
                         handleOptionToggle(opt.id);
                       }
                     }}
-                    className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                    className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 backdrop-blur-md transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                       isSelected
                         ? isDark
-                          ? 'border-orange-500/70 bg-orange-500/[0.12] text-white font-semibold'
-                          : 'border-orange-400 bg-orange-50 text-zinc-900 font-semibold'
+                          ? 'border-orange-500/70 bg-orange-500/[0.16] text-white font-semibold shadow-[0_0_20px_-6px_rgba(249,115,22,0.45)]'
+                          : 'border-orange-400 bg-orange-50/85 text-zinc-900 font-semibold shadow-[0_6px_18px_-8px_rgba(234,88,12,0.28)]'
                         : isDark
-                        ? 'border-white/[0.08] bg-[#121316] text-zinc-200 hover:border-white/20 hover:bg-white/[0.04]'
-                        : 'border-[#6e4a24]/18 bg-[#EDE1C8] text-[#2b1f14] hover:border-orange-400 hover:bg-[#FAF3E6]'
+                        ? 'border-white/[0.1] bg-white/[0.04] text-zinc-200 hover:border-orange-400/35 hover:bg-white/[0.09]'
+                        : 'border-white/70 bg-white/50 text-[#2b1f14] hover:border-orange-400 hover:bg-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)]'
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -1106,10 +1106,10 @@ export const EmployeeVotingPage: React.FC = () => {
           </Button>
           {/* Sticky mobile thumb-friendly Submit bar above bottom dock */}
           <div
-            className={`md:hidden fixed left-3 right-3 bottom-[80px] z-20 p-2 rounded-2xl border backdrop-blur-xl shadow-2xl ${
+            className={`md:hidden fixed left-3 right-3 bottom-[80px] z-20 p-2 rounded-2xl border backdrop-blur-2xl shadow-2xl ${
               isDark
-                ? 'bg-[#18191d]/92 border-white/[0.12]'
-                : 'bg-[#F5EBD8]/95 border-[#6e4a24]/22'
+                ? 'bg-[#13141a]/72 border-white/[0.16]'
+                : 'bg-[#fcf6ec]/78 border-white/80'
             }`}
           >
             <Button
@@ -1154,14 +1154,14 @@ export const EmployeeVotingPage: React.FC = () => {
               return (
                 <div
                   key={opt.id}
-                  className={`w-full p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
+                  className={`w-full p-3.5 rounded-xl border flex items-center justify-between gap-3 backdrop-blur-md transition-colors ${
                     isMyChoice
                       ? isDark
-                        ? 'border-orange-500/60 bg-orange-500/[0.12] text-white'
-                        : 'border-orange-300 bg-orange-50 text-zinc-900'
+                        ? 'border-orange-500/60 bg-orange-500/[0.15] text-white'
+                        : 'border-orange-300 bg-orange-50/85 text-zinc-900'
                       : isDark
-                      ? 'border-white/[0.08] bg-[#121316] text-zinc-300'
-                      : 'border-[#6e4a24]/16 bg-[#EDE1C8] text-[#2b1f14]'
+                      ? 'border-white/[0.1] bg-white/[0.04] text-zinc-300'
+                      : 'border-white/70 bg-white/50 text-[#2b1f14]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">

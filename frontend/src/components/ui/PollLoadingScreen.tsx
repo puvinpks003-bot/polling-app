@@ -92,8 +92,8 @@ export const PollLoadingScreen: React.FC<PollLoadingScreenProps> = ({
       >
         <div
           className={cn(
-            'v32-card w-full max-w-sm rounded-3xl p-8 border flex flex-col items-center text-center shadow-2xl',
-            isDark ? 'bg-[#18191d] border-white/[0.08]' : 'bg-white border-zinc-200/80'
+            'v32-card w-full max-w-sm rounded-3xl p-8 border flex flex-col items-center text-center shadow-2xl relative z-10',
+            isDark ? 'border-white/[0.14]' : 'border-white/75'
           )}
         >
           {/* V32 Orange Brand Emblem */}

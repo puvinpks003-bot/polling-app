@@ -28,10 +28,10 @@ export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
         role="group"
         aria-label="Color theme"
         className={cn(
-          'theme-toggle-segmented inline-flex items-center p-0.5 rounded-full border transition-colors',
+          'theme-toggle-segmented inline-flex items-center p-0.5 rounded-full border backdrop-blur-md transition-colors',
           isDark
-            ? 'bg-[#121316] border-white/[0.09]'
-            : 'bg-[#f1f3f6] border-black/[0.08]',
+            ? 'bg-white/[0.06] border-white/[0.14]'
+            : 'bg-white/55 border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]',
           className
         )}
       >
@@ -105,10 +105,10 @@ export const ThemeToggleButton: React.FC<ThemeToggleButtonProps> = ({
       aria-label={label}
       title={label}
       className={cn(
-        'theme-toggle-btn inline-flex items-center justify-center gap-2 rounded-full border transition-all duration-200 cursor-pointer active:scale-95',
+        'theme-toggle-btn inline-flex items-center justify-center gap-2 rounded-full border backdrop-blur-xl transition-all duration-200 cursor-pointer active:scale-95',
         isDark
-          ? 'bg-[#1f2024] hover:bg-[#282a30] border-white/[0.08] hover:border-amber-500/35 text-zinc-200'
-          : 'bg-white hover:bg-zinc-50 border-black/[0.09] hover:border-orange-300 text-zinc-700 shadow-sm',
+          ? 'bg-white/[0.08] hover:bg-white/[0.14] border-white/[0.14] hover:border-amber-500/40 text-zinc-200'
+          : 'bg-white/60 hover:bg-white/80 border-white/75 hover:border-orange-300 text-zinc-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-8px_rgba(68,42,18,0.2)]',
         variant === 'floating' ? 'px-3.5 py-2 text-xs font-semibold backdrop-blur-xl' : 'w-9 h-9',
         className
       )}

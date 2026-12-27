@@ -184,10 +184,10 @@ export const LoginPage: React.FC = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: 'easeOut' }}
-        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-t-[30px] rounded-b-none sm:rounded-[28px] p-0 sm:p-3 gap-0 lg:gap-3 border-t sm:border backdrop-blur-md transition-colors ${
+        className={`relative z-10 w-full max-w-[920px] grid grid-cols-1 lg:grid-cols-12 rounded-t-[30px] rounded-b-none sm:rounded-[28px] p-0 sm:p-3 gap-0 lg:gap-3 border-t sm:border backdrop-blur-2xl transition-colors ${
           isDark
-            ? 'bg-[#111216]/90 border-white/[0.14] shadow-[0_32px_90px_rgba(0,0,0,0.88)]'
-            : 'bg-[#EDE1C8]/88 border-[#F5EBD8]/90 shadow-[0_28px_72px_-12px_rgba(48,30,14,0.34)]'
+            ? 'bg-[#101116]/52 border-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_32px_90px_rgba(0,0,0,0.82)]'
+            : 'bg-[#fcf5e8]/52 border-white/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_28px_72px_-12px_rgba(48,30,14,0.32)]'
         }`}
       >
         {/* Left Panel: Signature Walnut Wood Console Showcase (desktop lg+) */}
@@ -250,12 +250,12 @@ export const LoginPage: React.FC = () => {
           </div>
         </section>
 
-        {/* Right Panel: Clean Matte Sign-In Card / Mobile Bottom Sheet */}
+        {/* Right Panel: Frosted Glass Sign-In Card / Mobile Bottom Sheet */}
         <section
-          className={`lg:col-span-7 rounded-t-[30px] sm:rounded-[22px] px-5 pt-3 pb-8 pb-safe sm:p-9 flex flex-col justify-center relative overflow-hidden sm:border ${
+          className={`lg:col-span-7 rounded-t-[30px] sm:rounded-[22px] px-5 pt-3 pb-8 pb-safe sm:p-9 flex flex-col justify-center relative overflow-hidden sm:border backdrop-blur-2xl ${
             isDark
-              ? 'bg-[#18191d] border-white/[0.06]'
-              : 'bg-[#F5EBD8] border-[#6e4a24]/15 shadow-sm'
+              ? 'bg-[#14151b]/66 border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+              : 'bg-[#fcf6ec]/72 border-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.92),0_12px_36px_-14px_rgba(48,30,14,0.18)]'
           }`}
         >
           {/* Mobile Bottom-Sheet Handle */}
@@ -321,10 +321,10 @@ export const LoginPage: React.FC = () => {
                     Full Name or Employee ID
                   </label>
                   <div
-                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
+                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 backdrop-blur-md transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
                       isDark
-                        ? 'bg-[#121316] border-white/[0.1]'
-                        : 'bg-[#EDE1C8] border-[#6e4a24]/18'
+                        ? 'bg-black/35 border-white/[0.12]'
+                        : 'bg-white/60 border-[#6e4a24]/18 shadow-[inset_0_1px_2px_rgba(68,42,18,0.05)]'
                     }`}
                   >
                     <User className="w-4 h-4 text-orange-500 shrink-0" />
@@ -338,7 +338,7 @@ export const LoginPage: React.FC = () => {
                       className={`w-full bg-transparent text-sm focus:outline-none ${
                         isDark
                           ? 'text-white placeholder:text-zinc-500'
-                          : 'text-zinc-900 placeholder:text-zinc-400'
+                          : 'text-zinc-900 placeholder:text-zinc-500'
                       }`}
                     />
                   </div>
@@ -354,10 +354,10 @@ export const LoginPage: React.FC = () => {
                     Registered Mobile Number
                   </label>
                   <div
-                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
+                    className={`h-12 rounded-xl border px-3.5 flex items-center gap-3 backdrop-blur-md transition-all focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 ${
                       isDark
-                        ? 'bg-[#121316] border-white/[0.1]'
-                        : 'bg-[#EDE1C8] border-[#6e4a24]/18'
+                        ? 'bg-black/35 border-white/[0.12]'
+                        : 'bg-white/60 border-[#6e4a24]/18 shadow-[inset_0_1px_2px_rgba(68,42,18,0.05)]'
                     }`}
                   >
                     <Smartphone className="w-4 h-4 text-orange-500 shrink-0" />
@@ -415,10 +415,10 @@ export const LoginPage: React.FC = () => {
 
                 {devOtp && (
                   <div
-                    className={`p-3 rounded-xl text-center border ${
+                    className={`p-3 rounded-xl text-center border backdrop-blur-md ${
                       isDark
-                        ? 'bg-[#121316] border-amber-500/30'
-                        : 'bg-amber-50 border-amber-200'
+                        ? 'bg-black/35 border-amber-500/35'
+                        : 'bg-amber-50/75 border-amber-300/70'
                     }`}
                   >
                     <span className="text-[10px] uppercase tracking-wider text-amber-500 font-bold block mb-1">
@@ -427,8 +427,8 @@ export const LoginPage: React.FC = () => {
                     <span
                       className={`text-xl font-mono tracking-widest font-bold px-3 py-1 rounded border inline-block ${
                         isDark
-                          ? 'text-white bg-[#18191d] border-white/10'
-                          : 'text-zinc-900 bg-white border-amber-200'
+                          ? 'text-white bg-white/[0.08] border-white/15'
+                          : 'text-zinc-900 bg-white/80 border-amber-200'
                       }`}
                     >
                       {devOtp}
@@ -454,10 +454,10 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setOtpValue(e.target.value)}
                     maxLength={6}
                     required
-                    className={`w-full h-12 px-3.5 rounded-xl border text-center tracking-[0.4em] text-lg font-mono font-bold focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 ${
+                    className={`w-full h-12 px-3.5 rounded-xl border text-center tracking-[0.4em] text-lg font-mono font-bold backdrop-blur-md focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 ${
                       isDark
-                        ? 'bg-[#121316] border-white/[0.1] text-white placeholder:text-zinc-600'
-                        : 'bg-[#f4f5f7] border-zinc-200 text-zinc-900 placeholder:text-zinc-400'
+                        ? 'bg-black/35 border-white/[0.12] text-white placeholder:text-zinc-600'
+                        : 'bg-white/60 border-[#6e4a24]/18 text-zinc-900 placeholder:text-zinc-400'
                     }`}
                   />
                 </div>

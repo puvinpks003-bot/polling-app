@@ -31,9 +31,9 @@ export const Button: React.FC<ButtonProps> = ({
     primary:
       'bg-gradient-to-b from-[#fb923c] to-[#ea580c] hover:from-[#fdba74] hover:to-[#f97316] text-white shadow-[0_6px_18px_rgba(234,88,12,0.32)] ring-1 ring-white/20 active:scale-[0.98]',
     secondary:
-      'v32-btn-secondary bg-[#24252a] hover:bg-[#2d2f35] text-zinc-100 border border-white/[0.09]',
+      'v32-btn-secondary bg-white/[0.08] hover:bg-white/[0.14] text-zinc-100 border border-white/[0.14] backdrop-blur-md',
     outline:
-      'v32-btn-outline border border-white/[0.12] bg-transparent text-zinc-200 hover:bg-white/[0.06] hover:border-orange-400/45 hover:text-white',
+      'v32-btn-outline border border-white/[0.14] bg-white/[0.03] text-zinc-200 hover:bg-white/[0.08] hover:border-orange-400/45 hover:text-white backdrop-blur-sm',
     danger:
       'bg-gradient-to-b from-[#dc5a47] to-[#b83b2a] hover:from-[#e46956] hover:to-[#c94533] text-white shadow-[0_6px_18px_rgba(184,59,42,0.32)] ring-1 ring-white/15',
     ghost:
@@ -69,7 +69,7 @@ export const Card: React.FC<{
     onClick={onClick}
     title={title}
     className={cn(
-      'v32-card bg-[#18191d] border border-white/[0.07] rounded-2xl p-5 shadow-[0_10px_28px_-12px_rgba(0,0,0,0.65)] transition-colors',
+      'v32-card bg-[#18191d]/55 backdrop-blur-xl border border-white/[0.11] rounded-2xl p-5 shadow-[0_14px_36px_-14px_rgba(0,0,0,0.68)] transition-all duration-200',
       className
     )}
   >
@@ -135,7 +135,7 @@ export const Input: React.FC<InputProps> = ({
       <input
         id={inputId}
         className={cn(
-          'v32-input w-full px-3.5 py-2.5 bg-[#121316] border border-white/[0.09] rounded-xl text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/20 transition-all',
+          'v32-input w-full px-3.5 py-2.5 bg-white/[0.04] border border-white/[0.12] rounded-xl text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/20 backdrop-blur-md transition-all',
           error && 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/25',
           className
         )}
@@ -166,10 +166,10 @@ export const Modal: React.FC<{
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/55 backdrop-blur-lg animate-in fade-in duration-200 overflow-y-auto">
       <div
         className={cn(
-          'v32-modal mobile-sheet-enter w-full max-h-[92dvh] sm:max-h-[90dvh] flex flex-col bg-[#18191d] border border-white/[0.1] rounded-t-[26px] rounded-b-none sm:rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] relative overflow-hidden sm:my-auto pb-safe sm:pb-0',
+          'v32-modal mobile-sheet-enter w-full max-h-[92dvh] sm:max-h-[90dvh] flex flex-col bg-[#13141a]/80 backdrop-blur-2xl border border-white/[0.16] rounded-t-[26px] rounded-b-none sm:rounded-2xl shadow-[0_28px_72px_rgba(0,0,0,0.82)] relative overflow-hidden sm:my-auto pb-safe sm:pb-0',
           widths[maxWidth]
         )}
       >

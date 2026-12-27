@@ -35,7 +35,7 @@ const CustomChartTooltip = ({ active, payload }: any) => {
     const data = payload[0].payload;
     const color = payload[0].color || payload[0].fill;
     return (
-      <div className="bg-[#121316]/95 backdrop-blur-xl border border-white/15 shadow-2xl rounded-xl p-3 min-w-[175px] text-xs pointer-events-none z-50">
+      <div className="glass-dropdown rounded-xl p-3 min-w-[175px] text-xs pointer-events-none z-50">
         <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-white/10">
           <span className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm" style={{ backgroundColor: color || '#fb923c' }} />
           <span className="font-bold text-white keep-white text-xs truncate max-w-[155px]">{data.text}</span>
@@ -173,6 +173,8 @@ export const PollResultsPage: React.FC = () => {
       };
 
       let rawDataUrl: string;
+      // Temporarily use solid fills so html-to-image foreignObject renders crisp cards without blur drop-out
+      node.classList.add('glass-capture-solid');
       try {
         rawDataUrl = await toPng(node, captureOptions);
       } catch (firstErr) {
@@ -193,6 +195,8 @@ export const PollResultsPage: React.FC = () => {
             return true;
           },
         });
+      } finally {
+        node.classList.remove('glass-capture-solid');
       }
 
       // Add clean outer frame margin on a master canvas AFTER capture (zero layout reflow!)

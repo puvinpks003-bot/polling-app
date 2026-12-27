@@ -41,7 +41,7 @@ export const AdminSignupPage: React.FC = () => {
   };
 
   return (
-    <div className="login-light-surface min-h-screen bg-slate-950 flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden">
+    <div className="login-light-surface v32-shell min-h-screen flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden">
       {/* Top-Right Theme Toggle */}
       <div className="fixed top-5 right-5 z-20">
         <ThemeToggleButton variant="floating" />
@@ -67,7 +67,7 @@ export const AdminSignupPage: React.FC = () => {
 
       {/* Main Card */}
       <div className="w-full max-w-md relative z-10">
-        <Card className="border-slate-800/90 shadow-2xl p-6 sm:p-8 bg-slate-900/95 backdrop-blur-xl rounded-2xl">
+        <Card className="p-6 sm:p-8 rounded-2xl">
           {/* Header Title */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 mb-3">
