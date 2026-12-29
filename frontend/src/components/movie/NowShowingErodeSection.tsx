@@ -19,6 +19,21 @@ import { MovieEditorModal } from './MovieEditorModal';
 const LANGUAGE_FILTERS = ['All', 'Tamil', 'English', 'Hindi', 'Malayalam'];
 const BMS_ERODE_BASE = 'https://in.bookmyshow.com/explore/movies-erode';
 
+function parseNumericRating(rating?: string): number {
+  const match = (rating || '').match(/(\d+(?:\.\d+)?)/);
+  return match ? parseFloat(match[1]) : -1;
+}
+
+function parseNumericVotes(votes?: string): number {
+  const cleaned = (votes || '').replace(/[,+]/g, '').trim().toUpperCase();
+  const match = cleaned.match(/(\d+(?:\.\d+)?)\s*([KM]?)/);
+  if (!match) return 0;
+  const num = parseFloat(match[1]);
+  if (match[2] === 'M') return num * 1_000_000;
+  if (match[2] === 'K') return num * 1_000;
+  return num;
+}
+
 export const NowShowingErodeSection: React.FC = () => {
   const navigate = useNavigate();
   const [movies, setMovies] = useState<NowShowingMovie[]>([]);
@@ -47,9 +62,20 @@ export const NowShowingErodeSection: React.FC = () => {
   }, []);
 
   const filteredMovies = useMemo(() => {
-    if (selectedLang === 'All') return movies;
-    const q = selectedLang.toLowerCase();
-    return movies.filter((m) => (m.languages || '').toLowerCase().includes(q));
+    const base =
+      selectedLang === 'All'
+        ? movies
+        : movies.filter((m) =>
+            (m.languages || '').toLowerCase().includes(selectedLang.toLowerCase())
+          );
+
+    return [...base].sort((a, b) => {
+      const ratingDiff = parseNumericRating(b.rating) - parseNumericRating(a.rating);
+      if (ratingDiff !== 0) return ratingDiff;
+      const votesDiff = parseNumericVotes(b.votes) - parseNumericVotes(a.votes);
+      if (votesDiff !== 0) return votesDiff;
+      return a.title.localeCompare(b.title);
+    });
   }, [movies, selectedLang]);
 
   const bmsBrowseUrl =
