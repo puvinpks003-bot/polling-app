@@ -10,7 +10,6 @@ import {
   Film,
   MapPin,
   Pencil,
-  Plus,
   RefreshCw,
   Star,
   Ticket,
@@ -239,17 +238,6 @@ export const NowShowingErodeSection: React.FC = () => {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingTmdb ? 'animate-spin' : ''}`} />
             {syncingTmdb ? 'Syncing...' : 'Sync Live TMDB'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setEditingMovie(null);
-              setEditorOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-semibold bg-zinc-500/10 hover:bg-orange-500/15 border border-white/[0.1] hover:border-orange-500/40 text-zinc-200 hover:text-orange-400 transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Add Movie
           </button>
           <a
             href={bmsBrowseUrl}
