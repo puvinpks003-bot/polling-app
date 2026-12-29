@@ -55,8 +55,8 @@ export const PollPosterWallBackdrop: React.FC = () => {
       <div
         className={`absolute inset-[-22%] flex flex-col justify-center gap-2.5 sm:gap-3.5 transition-all duration-500 ${
           isDark
-            ? 'saturate-[1.12] contrast-[1.06] brightness-[0.88]'
-            : 'saturate-[1.05] contrast-[1.03] brightness-[1.02]'
+            ? 'saturate-[1.12] contrast-[1.06] brightness-[0.98]'
+            : 'saturate-[1.08] contrast-[1.04] brightness-[1.02]'
         }`}
         style={{ transform: 'rotate(-11deg) scale(1.12)' }}
       >
@@ -97,33 +97,23 @@ export const PollPosterWallBackdrop: React.FC = () => {
         })}
       </div>
 
-      {/* Netflix-calibrated scrim overlay: dark cinematic vignette (Dark) / airy crystal veil (Light) */}
+      {/* Crisp light scrim so poster wall images stay vivid & clearly visible edge to edge */}
       <div
         className="absolute inset-0 transition-all duration-500"
         style={{
           background: isDark
-            ? 'linear-gradient(180deg, rgba(8,8,10,0.52) 0%, rgba(8,8,10,0.28) 34%, rgba(8,8,10,0.34) 68%, rgba(6,6,8,0.82) 100%)'
-            : 'linear-gradient(180deg, rgba(245,235,216,0.38) 0%, rgba(245,235,216,0.22) 34%, rgba(235,222,197,0.30) 68%, rgba(224,209,182,0.68) 100%)',
+            ? 'rgba(8,8,10,0.18)'
+            : 'rgba(245,235,216,0.10)',
         }}
       />
 
-      {/* Soft edge vignette to keep focus centered & crisp in both themes */}
+      {/* Subtle corner vignette only — keeps bottom and center posters crisp and bright */}
       <div
         className="absolute inset-0 transition-opacity duration-500"
         style={{
           background: isDark
-            ? 'radial-gradient(ellipse 82% 76% at 50% 42%, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.38) 65%, rgba(0,0,0,0.72) 100%)'
-            : 'radial-gradient(ellipse 82% 76% at 50% 42%, rgba(255,255,255,0.04) 0%, rgba(241,245,249,0.28) 68%, rgba(226,232,240,0.58) 100%)',
-        }}
-      />
-
-      {/* Subtle warm amber cinema ambient horizon glow (echoes Netflix curve in SG ONE amber/orange) */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-28 sm:h-36 transition-opacity duration-500"
-        style={{
-          background: isDark
-            ? 'radial-gradient(ellipse 72% 95% at 50% 105%, rgba(249,115,22,0.28) 0%, rgba(234,88,12,0.08) 48%, transparent 78%)'
-            : 'radial-gradient(ellipse 72% 95% at 50% 105%, rgba(251,146,60,0.22) 0%, rgba(245,158,11,0.06) 48%, transparent 78%)',
+            ? 'radial-gradient(ellipse 92% 90% at 50% 50%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.28) 100%)'
+            : 'radial-gradient(ellipse 92% 90% at 50% 50%, rgba(255,255,255,0) 50%, rgba(48,30,14,0.12) 100%)',
         }}
       />
     </div>
