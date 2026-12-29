@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
+  Building2,
   CheckCircle2,
   Clapperboard,
   ExternalLink,
@@ -54,11 +55,20 @@ function computeWeightedScore(rating: number, votes: number): number {
   );
 }
 
+type ErodeFilterMode = 'erode' | 'showtimes' | 'unverified';
+
+function hasVerifiedErodeListing(movie: NowShowingMovie): boolean {
+  const url = movie.bookmyshow_url || '';
+  const hasExactBmsUrl = /bookmyshow\.com\/movies\/[^/]+\/[^/]+\/buytickets\//i.test(url);
+  return hasExactBmsUrl || (movie.theater_count ?? 0) > 0;
+}
+
 export const NowShowingErodeSection: React.FC = () => {
   const navigate = useNavigate();
   const [movies, setMovies] = useState<NowShowingMovie[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLang, setSelectedLang] = useState('All');
+  const [erodeMode, setErodeMode] = useState<ErodeFilterMode>('erode');
   const [failedPosters, setFailedPosters] = useState<Record<number, boolean>>({});
   const [editingMovie, setEditingMovie] = useState<NowShowingMovie | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -72,7 +82,7 @@ export const NowShowingErodeSection: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     moviesApi
-      .list()
+      .list({ include_inactive: true })
       .then((list) => {
         if (!cancelled) setMovies(list);
       })
@@ -101,11 +111,12 @@ export const NowShowingErodeSection: React.FC = () => {
     setSyncBanner(null);
     try {
       const res = await moviesApi.syncTmdb(8);
-      setMovies(Array.isArray(res.movies) ? res.movies : []);
+      const refreshed = await moviesApi.list({ include_inactive: true });
+      setMovies(refreshed);
       setFailedPosters({});
       setSyncBanner({
         type: 'success',
-        message: `Synced ${res.created} new · Updated ${res.updated} from TMDB (${res.fetched} fetched). Existing BookMyShow links & showtimes preserved.`,
+        message: `Updated ${res.updated} Erode movies from TMDB · ${res.created} new India-wide releases saved to Unverified (hidden until confirmed in Erode theaters).`,
       });
     } catch (err: any) {
       const msg =
@@ -118,11 +129,33 @@ export const NowShowingErodeSection: React.FC = () => {
     }
   };
 
+  const modeCounts = useMemo(() => {
+    let erode = 0;
+    let showtimes = 0;
+    let unverified = 0;
+    for (const m of movies) {
+      const verified = hasVerifiedErodeListing(m);
+      const hasShowtimes = (m.theater_count ?? 0) > 0;
+      if (m.is_active && verified) erode += 1;
+      if (m.is_active && hasShowtimes) showtimes += 1;
+      if (!m.is_active || !verified) unverified += 1;
+    }
+    return { erode, showtimes, unverified };
+  }, [movies]);
+
   const filteredMovies = useMemo(() => {
+    const byMode = movies.filter((m) => {
+      const verified = hasVerifiedErodeListing(m);
+      const hasShowtimes = (m.theater_count ?? 0) > 0;
+      if (erodeMode === 'showtimes') return m.is_active && hasShowtimes;
+      if (erodeMode === 'unverified') return !m.is_active || !verified;
+      return m.is_active && verified;
+    });
+
     const base =
       selectedLang === 'All'
-        ? movies
-        : movies.filter((m) =>
+        ? byMode
+        : byMode.filter((m) =>
             (m.languages || '').toLowerCase().includes(selectedLang.toLowerCase())
           );
 
@@ -144,7 +177,7 @@ export const NowShowingErodeSection: React.FC = () => {
 
       return a.title.localeCompare(b.title);
     });
-  }, [movies, selectedLang]);
+  }, [movies, selectedLang, erodeMode]);
 
   const bmsBrowseUrl =
     selectedLang === 'All'
@@ -154,9 +187,6 @@ export const NowShowingErodeSection: React.FC = () => {
   const handleSaved = (saved: NowShowingMovie) => {
     setMovies((prev) => {
       const idx = prev.findIndex((m) => m.id === saved.id);
-      if (!saved.is_active) {
-        return idx >= 0 ? prev.filter((m) => m.id !== saved.id) : prev;
-      }
       if (idx >= 0) {
         const next = [...prev];
         next[idx] = saved;
@@ -263,28 +293,72 @@ export const NowShowingErodeSection: React.FC = () => {
         </div>
       )}
 
-      {/* Language Filter Chips */}
-      <div className="flex items-center gap-1.5 flex-wrap mb-4">
-        {LANGUAGE_FILTERS.map((lang) => {
-          const active = selectedLang === lang;
-          return (
+      {/* Erode Verification + Language Filter Chips */}
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-4">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {LANGUAGE_FILTERS.map((lang) => {
+            const active = selectedLang === lang;
+            return (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => setSelectedLang(lang)}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                  active
+                    ? 'bg-rose-500/90 border-rose-400/70 text-white keep-white shadow-sm'
+                    : 'bg-zinc-500/[0.08] border-white/[0.1] text-zinc-300 hover:border-rose-400/40 hover:text-white'
+                }`}
+              >
+                {lang}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap sm:ml-auto">
+          <button
+            type="button"
+            onClick={() => setErodeMode('erode')}
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
+              erodeMode === 'erode'
+                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                : 'bg-zinc-500/[0.06] border-white/[0.1] text-zinc-400 hover:text-zinc-200 hover:border-white/20'
+            }`}
+          >
+            <MapPin className="w-2.5 h-2.5" />
+            In Erode ({modeCounts.erode})
+          </button>
+          <button
+            type="button"
+            onClick={() => setErodeMode('showtimes')}
+            title="Show only movies with verified Erode theater showtimes saved"
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
+              erodeMode === 'showtimes'
+                ? 'bg-orange-500/20 border-orange-400/50 text-orange-300'
+                : 'bg-zinc-500/[0.06] border-white/[0.1] text-zinc-400 hover:text-zinc-200 hover:border-white/20'
+            }`}
+          >
+            <Building2 className="w-2.5 h-2.5" />
+            With Theaters ({modeCounts.showtimes})
+          </button>
+          {modeCounts.unverified > 0 && (
             <button
-              key={lang}
               type="button"
-              onClick={() => setSelectedLang(lang)}
-              className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
-                active
-                  ? 'bg-rose-500/90 border-rose-400/70 text-white keep-white shadow-sm'
-                  : 'bg-zinc-500/[0.08] border-white/[0.1] text-zinc-300 hover:border-rose-400/40 hover:text-white'
+              onClick={() => setErodeMode('unverified')}
+              title="Review India-wide TMDB movies not yet verified in Erode theaters"
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
+                erodeMode === 'unverified'
+                  ? 'bg-zinc-500/30 border-zinc-400/50 text-zinc-100'
+                  : 'bg-zinc-500/[0.06] border-white/[0.08] text-zinc-500 hover:text-zinc-300 hover:border-white/20'
               }`}
             >
-              {lang}
+              Unverified ({modeCounts.unverified})
             </button>
-          );
-        })}
-        <span className="ml-auto text-[10.5px] text-zinc-500 font-mono tabular-nums">
-          {filteredMovies.length} {filteredMovies.length === 1 ? 'movie' : 'movies'}
-        </span>
+          )}
+          <span className="text-[10.5px] text-zinc-500 font-mono tabular-nums pl-1">
+            {filteredMovies.length} {filteredMovies.length === 1 ? 'movie' : 'movies'}
+          </span>
+        </div>
       </div>
 
       {/* Poster Grid */}
@@ -357,6 +431,21 @@ export const NowShowingErodeSection: React.FC = () => {
                     </span>
                   )}
 
+                  {/* Verified Erode Theater Count Badge */}
+                  {(movie.theater_count ?? 0) > 0 && (
+                    <span className="absolute bottom-8 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-600/92 text-[8.5px] font-bold tracking-wide text-white keep-white shadow backdrop-blur-sm">
+                      <Building2 className="w-2.5 h-2.5 keep-white" />
+                      {movie.theater_count} {movie.theater_count === 1 ? 'Theater' : 'Theaters'}
+                    </span>
+                  )}
+
+                  {/* Unverified Badge (only visible in Unverified tab) */}
+                  {erodeMode === 'unverified' && (
+                    <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-zinc-800/90 border border-white/20 text-[8.5px] font-bold uppercase tracking-wider text-zinc-200 keep-white shadow">
+                      Not in Erode
+                    </span>
+                  )}
+
                   {/* Edit Shortcut (top-left on hover) */}
                   <button
                     type="button"
@@ -426,7 +515,7 @@ export const NowShowingErodeSection: React.FC = () => {
 
       <p className="text-[10.5px] text-zinc-500 mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
         <span>
-          Movie catalog &amp; posters can be synced live via TMDB API · Theater showtimes &amp; seat selection open on BookMyShow (Erode).
+          Only movies verified on BookMyShow (Erode) are shown by default · TMDB sync enriches metadata without adding unverified India-wide releases.
         </span>
         <span className="text-zinc-400">
           Hover any card &amp; click the pencil icon to paste its exact BookMyShow link.

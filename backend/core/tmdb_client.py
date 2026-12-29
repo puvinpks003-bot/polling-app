@@ -293,7 +293,10 @@ def sync_tmdb_movies_to_db(max_add: int = 12) -> dict:
             poster_url=item['poster_url'],
             bookmyshow_url=item['bookmyshow_url'],
             is_promoted=False,
-            is_active=True,
+            # TMDB only knows India-wide releases (not Erode city theaters).
+            # Keep newly discovered movies inactive/unverified until an admin
+            # confirms an Erode BookMyShow /buytickets/ link or theater showtime.
+            is_active=False,
             display_order=next_order,
         )
         next_order += 1
