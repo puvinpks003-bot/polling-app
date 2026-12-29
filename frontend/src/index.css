@@ -293,8 +293,11 @@ html.light .v32-topbar-mask {
   50% { transform: translate3d(-30px, -24px, 0) scale(1.07); }
 }
 
-.v32-shell {
+.v32-shell:not(.fixed) {
   position: relative;
+}
+
+.v32-shell {
   isolation: isolate;
   background-color: #0e0e10;
   background-image:

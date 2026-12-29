@@ -86,7 +86,7 @@ export const PollLoadingScreen: React.FC<PollLoadingScreenProps> = ({
         aria-live="polite"
         aria-label={`${title} ${subtitle}`}
         className={cn(
-          'fixed inset-0 z-50 v32-shell flex flex-col items-center justify-center px-6 select-none transition-colors duration-300',
+          'fixed inset-0 z-50 w-full h-[100dvh] v32-shell flex flex-col items-center justify-center px-6 select-none transition-colors duration-300',
           className
         )}
       >
