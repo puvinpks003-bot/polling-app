@@ -5,6 +5,7 @@ import { analyticsApi, pollApi } from '../../lib/api';
 import { formatIndiaDate } from '../../lib/date';
 import { DashboardAnalytics, Poll } from '../../types';
 import { Badge, Card, Pagination, PollLoadingScreen } from '../../components/ui';
+import { NowShowingErodeSection } from '../../components/movie/NowShowingErodeSection';
 import { useTheme } from '../../context/ThemeContext';
 import {
   Vote,
@@ -926,6 +927,9 @@ export const AdminDashboard: React.FC = () => {
           )}
         </Card>
       </div>
+
+      {/* Row 4: Running Movies in Erode (BookMyShow Integration) */}
+      <NowShowingErodeSection />
     </div>
   );
 };

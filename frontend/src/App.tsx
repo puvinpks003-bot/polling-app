@@ -33,6 +33,7 @@ const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage').then(m =>
 const NotificationsPage = lazy(() => import('./pages/admin/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then(m => ({ default: m.ReportsPage })));
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const MovieBookingPage = lazy(() => import('./pages/admin/MovieBookingPage').then(m => ({ default: m.MovieBookingPage })));
 
 // Employee Pages
 const EmployeeDashboard = lazy(() => import('./pages/employee/EmployeeDashboard').then(m => ({ default: m.EmployeeDashboard })));
@@ -116,6 +117,7 @@ export function App() {
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="movies/:id" element={<MovieBookingPage />} />
             </Route>
 
             {/* Employee Routes */}

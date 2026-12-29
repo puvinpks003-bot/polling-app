@@ -380,3 +380,33 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"[{self.timestamp}] {self.user_type.upper()}:{self.actor_name} -> {self.action}"
+
+
+class NowShowingMovie(models.Model):
+    """
+    Admin-curated running movies in Erode with verified BookMyShow deep-links.
+    BookMyShow blocks server-side scraping behind Cloudflare, so listings are
+    managed safely in the portal with auto-resolved posters and direct links
+    to BookMyShow for live showtimes, theater choice, and seat selection.
+    """
+    title = models.CharField(max_length=180)
+    city = models.CharField(max_length=60, default='Erode')
+    languages = models.CharField(max_length=180, default='Tamil')
+    certification = models.CharField(max_length=20, default='UA13+', blank=True)
+    rating = models.CharField(max_length=20, blank=True)
+    votes = models.CharField(max_length=40, blank=True)
+    genres = models.CharField(max_length=180, blank=True)
+    runtime = models.CharField(max_length=40, blank=True)
+    poster_url = models.URLField(max_length=600, blank=True)
+    bookmyshow_url = models.URLField(max_length=600, blank=True)
+    is_promoted = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True, db_index=True)
+    display_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['display_order', '-created_at']
+
+    def __str__(self):
+        return f"{self.title} ({self.city})"

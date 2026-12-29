@@ -5,7 +5,8 @@ from django.utils import timezone
 from .models import (
     AdminUser, Employee, Department, PollCategory, Poll,
     PollOption, PollTarget, Vote, VoteSelection,
-    AnonymousParticipation, Notification, PollComment, AuditLog
+    AnonymousParticipation, Notification, PollComment, AuditLog,
+    NowShowingMovie
 )
 
 
@@ -696,3 +697,46 @@ class AuditLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = AuditLog
         fields = ['id', 'action', 'user_type', 'actor_name', 'target_model', 'target_id', 'details', 'timestamp']
+
+
+class NowShowingMovieSerializer(serializers.ModelSerializer):
+    booking_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = NowShowingMovie
+        fields = [
+            'id', 'title', 'city', 'languages', 'certification', 'rating', 'votes',
+            'genres', 'runtime', 'poster_url', 'bookmyshow_url', 'booking_url',
+            'is_promoted', 'is_active', 'display_order', 'created_at', 'updated_at',
+        ]
+        read_only_fields = ['created_at', 'updated_at', 'booking_url']
+
+    def validate_bookmyshow_url(self, value):
+        url = (value or '').strip()
+        if not url:
+            return ''
+        if not re.match(r'^https://(?:in\.)?bookmyshow\.com/', url, flags=re.IGNORECASE):
+            raise serializers.ValidationError(
+                'BookMyShow URL must start with https://in.bookmyshow.com/'
+            )
+        return url
+
+    def validate_poster_url(self, value):
+        url = (value or '').strip()
+        if not url:
+            return ''
+        if not re.match(r'^https?://', url, flags=re.IGNORECASE):
+            raise serializers.ValidationError(
+                'Poster URL must start with https:// or http://'
+            )
+        return url
+
+    def get_booking_url(self, obj):
+        if obj.bookmyshow_url and re.match(r'^https://(?:in\.)?bookmyshow\.com/', obj.bookmyshow_url, flags=re.IGNORECASE):
+            return obj.bookmyshow_url
+        primary_lang = (obj.languages or '').split(',')[0].strip().lower()
+        city_slug = re.sub(r'[^a-z0-9]+', '-', (obj.city or 'erode').lower()).strip('-') or 'erode'
+        base = f'https://in.bookmyshow.com/explore/movies-{city_slug}'
+        if primary_lang in {'tamil', 'english', 'hindi', 'malayalam', 'telugu', 'kannada'}:
+            return f'{base}?languages={primary_lang}'
+        return base

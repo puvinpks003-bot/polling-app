@@ -228,3 +228,23 @@ export interface DashboardAnalytics {
     count: number;
   }[];
 }
+
+export interface NowShowingMovie {
+  id: number;
+  title: string;
+  city: string;
+  languages: string;
+  certification: string;
+  rating: string;
+  votes: string;
+  genres: string;
+  runtime: string;
+  poster_url: string;
+  bookmyshow_url: string;
+  booking_url: string;
+  is_promoted: boolean;
+  is_active: boolean;
+  display_order: number;
+  created_at: string;
+  updated_at: string;
+}

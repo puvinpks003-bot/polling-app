@@ -5,7 +5,7 @@ from .views import (
     CompanyPulseTokenRefreshView, CurrentUserView,
     EmployeeViewSet, DepartmentViewSet, PollCategoryViewSet, PollViewSet,
     PollCommentViewSet, VotingHistoryView, DashboardAnalyticsView, ExportReportView,
-    NotificationViewSet, AuditLogViewSet, PublicPosterWallView
+    NotificationViewSet, AuditLogViewSet, PublicPosterWallView, NowShowingMovieViewSet
 )
 
 router = DefaultRouter()
@@ -17,6 +17,7 @@ router.register(r'polls', PollViewSet, basename='poll')
 router.register(r'comments', PollCommentViewSet, basename='comment')
 router.register(r'notifications', NotificationViewSet, basename='notification')
 router.register(r'audit-logs', AuditLogViewSet, basename='audit-log')
+router.register(r'movies', NowShowingMovieViewSet, basename='now-showing-movie')
 
 urlpatterns = [
     # Auth endpoints

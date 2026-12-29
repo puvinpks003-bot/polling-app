@@ -18,12 +18,12 @@ from .models import (
     AdminUser, Employee, Department, PollCategory, Poll,
     PollOption, PollTarget, Vote, VoteSelection,
     AnonymousParticipation, OTPVerification, Notification,
-    PollComment, AuditLog
+    PollComment, AuditLog, NowShowingMovie
 )
 from .serializers import (
     AdminUserSerializer, DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
     PollSerializer, PollOptionSerializer, PollCommentSerializer,
-    NotificationSerializer, AuditLogSerializer,
+    NotificationSerializer, AuditLogSerializer, NowShowingMovieSerializer,
     get_eligible_employees_queryset, is_employee_eligible_for_poll
 )
 from .auth import (
@@ -2091,3 +2091,81 @@ class PublicPosterWallView(views.APIView):
         _POSTER_WALL_CACHE['expires_at'] = now + _POSTER_WALL_TTL_SECONDS
         _POSTER_WALL_CACHE['images'] = resolved_urls
         return Response({'images': resolved_urls}, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# NOW SHOWING IN ERODE (BOOKMYSHOW)
+# ==========================================
+
+class NowShowingMovieViewSet(viewsets.ModelViewSet):
+    serializer_class = NowShowingMovieSerializer
+    pagination_class = None
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [permissions.IsAuthenticated()]
+        return [IsAdminRole()]
+
+    def get_queryset(self):
+        qs = NowShowingMovie.objects.all()
+        user = self.request.user
+        is_admin = getattr(user, 'role', None) == 'admin' or getattr(user, 'is_staff', False)
+        include_inactive = self.request.query_params.get('include_inactive') in ('1', 'true', 'True')
+        if not (is_admin and include_inactive):
+            qs = qs.filter(is_active=True)
+
+        language = (self.request.query_params.get('language') or '').strip()
+        if language and language.lower() != 'all':
+            qs = qs.filter(languages__icontains=language)
+
+        city = (self.request.query_params.get('city') or '').strip()
+        if city:
+            qs = qs.filter(city__iexact=city)
+
+        return qs
+
+    def _auto_resolve_poster(self, movie: NowShowingMovie, force: bool = False):
+        if movie.poster_url and not force:
+            return
+        try:
+            batch = resolve_option_images_batch([movie.title], 'movie')
+            url = str(batch.get(movie.title) or '').strip()
+            if url.startswith(('https://', 'http://')):
+                movie.poster_url = url
+                movie.save(update_fields=['poster_url', 'updated_at'])
+        except Exception:
+            pass
+
+    def perform_create(self, serializer):
+        movie = serializer.save()
+        self._auto_resolve_poster(movie, force=False)
+
+    def perform_update(self, serializer):
+        movie = serializer.save()
+        if not movie.poster_url:
+            self._auto_resolve_poster(movie, force=False)
+
+    @action(detail=True, methods=['post'], url_path='resolve-poster')
+    def resolve_poster(self, request, pk=None):
+        movie = self.get_object()
+        self._auto_resolve_poster(movie, force=True)
+        return Response(self.get_serializer(movie).data, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=['post'], url_path='resolve-missing-posters')
+    def resolve_missing_posters(self, request):
+        missing = list(NowShowingMovie.objects.filter(poster_url=''))
+        if missing:
+            titles = [m.title for m in missing]
+            try:
+                batch = resolve_option_images_batch(titles, 'movie')
+                for m in missing:
+                    url = str(batch.get(m.title) or '').strip()
+                    if url.startswith(('https://', 'http://')):
+                        m.poster_url = url
+                        m.save(update_fields=['poster_url', 'updated_at'])
+            except Exception:
+                pass
+        return Response(
+            self.get_serializer(self.get_queryset(), many=True).data,
+            status=status.HTTP_200_OK,
+        )

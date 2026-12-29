@@ -2,7 +2,7 @@ import axios, { AxiosRequestConfig } from 'axios';
 import {
   AdminUser, Employee, Department, PollCategory, Poll,
   PollResults, PollComment, Notification, AuditLog,
-  DashboardAnalytics, MovieTrailer
+  DashboardAnalytics, MovieTrailer, NowShowingMovie
 } from '../types';
 
 export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -464,5 +464,39 @@ export const publicApi = {
     return Array.isArray(list)
       ? list.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u))
       : [];
+  },
+};
+
+// Now Showing in Erode (BookMyShow Integration) Services
+export const moviesApi = {
+  list: async (params?: { language?: string; include_inactive?: boolean; city?: string }) => {
+    const res = await apiClient.get<NowShowingMovie[] | { results: NowShowingMovie[] }>('/movies/', {
+      params,
+    });
+    return Array.isArray(res.data) ? res.data : (res.data.results || []);
+  },
+  get: async (id: number) => {
+    const res = await apiClient.get<NowShowingMovie>(`/movies/${id}/`);
+    return res.data;
+  },
+  create: async (data: Partial<NowShowingMovie>) => {
+    const res = await apiClient.post<NowShowingMovie>('/movies/', data);
+    return res.data;
+  },
+  update: async (id: number, data: Partial<NowShowingMovie>) => {
+    const res = await apiClient.patch<NowShowingMovie>(`/movies/${id}/`, data);
+    return res.data;
+  },
+  delete: async (id: number) => {
+    const res = await apiClient.delete(`/movies/${id}/`);
+    return res.data;
+  },
+  resolvePoster: async (id: number) => {
+    const res = await apiClient.post<NowShowingMovie>(`/movies/${id}/resolve-poster/`);
+    return res.data;
+  },
+  resolveMissingPosters: async () => {
+    const res = await apiClient.post<NowShowingMovie[]>('/movies/resolve-missing-posters/');
+    return Array.isArray(res.data) ? res.data : [];
   },
 };
