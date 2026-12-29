@@ -12,7 +12,7 @@ load_dotenv(BASE_DIR / '.env')
 load_dotenv()
 
 SECRET_KEY = os.getenv('SECRET_KEY', 'companypulse-super-secret-key-prod-2026')
-DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
+DEBUG = os.getenv('DEBUG', 'False' if os.getenv('VERCEL') else 'True').lower() == 'true'
 
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
 
@@ -70,13 +70,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # ==============================================================================
 # Database Configuration & Strict Local vs Production Separation
 # ==============================================================================
-# Production Neon PostgreSQL fallback for Vercel deployment
-DEFAULT_PROD_DATABASE_URL = (
-    'postgresql://neondb_owner:npg_DoZeLr9iEG6q@ep-little-butterfly-bdxutz4q-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require'
-)
-
-# Load DATABASE_URL from environment or fallback to production Neon DB on Vercel deployment
-DATABASE_URL = os.getenv('DATABASE_URL') or (DEFAULT_PROD_DATABASE_URL if os.getenv('VERCEL') else None)
+# Load DATABASE_URL strictly from environment (no hardcoded credentials in source).
+# On Vercel, set DATABASE_URL as a sensitive project environment variable.
+DATABASE_URL = os.getenv('DATABASE_URL')
 
 # Deployment indicator:
 # - VERCEL is automatically set by the Vercel hosting platform
@@ -88,6 +84,12 @@ IS_PRODUCTION_DEPLOYMENT = bool(
     or os.getenv('ENVIRONMENT', '').lower() == 'production'
     or (os.getenv('USE_PROD_DB', '').lower() in ('true', '1') and DATABASE_URL)
 )
+
+if os.getenv('VERCEL') and not DATABASE_URL and 'test' not in sys.argv and not os.getenv('FORCE_SQLITE'):
+    raise RuntimeError(
+        'DATABASE_URL environment variable is required on Vercel. '
+        'Configure it as a sensitive env var in Vercel Project Settings.'
+    )
 
 if 'test' in sys.argv or os.getenv('FORCE_SQLITE') or not IS_PRODUCTION_DEPLOYMENT or not DATABASE_URL:
     # --------------------------------------------------------------------------
