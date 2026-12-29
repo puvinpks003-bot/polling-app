@@ -16,6 +16,28 @@ interface TrailerPreviewModalProps {
   onRetry?: () => void;
 }
 
+const IPV4_LITERAL_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
+const YOUTUBE_EMBED_RE = /^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[A-Za-z0-9_-]{11}(?:\?.*)?$/;
+const YOUTUBE_EXTERNAL_RE = /^https:\/\/(?:www\.)?youtube\.com\/(?:watch\?v=[A-Za-z0-9_-]{11}|results\?search_query=)/;
+
+function getSafeOriginState(): {
+  isIpLiteral: boolean;
+  isLoopbackIp: boolean;
+  localhostUrl: string | null;
+  hostname: string;
+} {
+  if (typeof window === 'undefined') {
+    return { isIpLiteral: false, isLoopbackIp: false, localhostUrl: null, hostname: '' };
+  }
+  const hostname = window.location.hostname;
+  const isLoopbackIp = hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]';
+  const isIpLiteral = isLoopbackIp || IPV4_LITERAL_RE.test(hostname);
+  const localhostUrl = isLoopbackIp
+    ? `${window.location.protocol}//localhost${window.location.port ? `:${window.location.port}` : ''}${window.location.pathname}${window.location.search}${window.location.hash}`
+    : null;
+  return { isIpLiteral, isLoopbackIp, localhostUrl, hostname };
+}
+
 export const TrailerPreviewModal: React.FC<TrailerPreviewModalProps> = ({
   isOpen,
   movieName,
@@ -40,9 +62,16 @@ export const TrailerPreviewModal: React.FC<TrailerPreviewModalProps> = ({
   if (!isOpen || typeof document === 'undefined') return null;
 
   const fallbackSearchUrl =
-    trailer?.search_url ||
-    `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movieName} official trailer`)}`;
-  const externalYouTubeUrl = trailer?.watch_url || fallbackSearchUrl;
+    trailer?.search_url && YOUTUBE_EXTERNAL_RE.test(trailer.search_url)
+      ? trailer.search_url
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movieName} official trailer`)}`;
+  const externalYouTubeUrl =
+    trailer?.watch_url && YOUTUBE_EXTERNAL_RE.test(trailer.watch_url)
+      ? trailer.watch_url
+      : fallbackSearchUrl;
+  const safeEmbedUrl =
+    trailer?.embed_url && YOUTUBE_EMBED_RE.test(trailer.embed_url) ? trailer.embed_url : null;
+  const { isIpLiteral, isLoopbackIp, localhostUrl, hostname } = getSafeOriginState();
 
   return createPortal(
     <div
@@ -115,11 +144,58 @@ export const TrailerPreviewModal: React.FC<TrailerPreviewModalProps> = ({
                   <p className="text-xs text-zinc-400 mt-0.5">Fetching YouTube preview for {movieName}</p>
                 </div>
               </div>
-            ) : trailer?.embed_url ? (
+            ) : safeEmbedUrl && isIpLiteral ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center bg-black overflow-hidden">
+                {posterSrc && (
+                  <img
+                    src={posterSrc}
+                    alt=""
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover opacity-20 blur-xl scale-110 pointer-events-none"
+                  />
+                )}
+                <div className="relative z-10 flex flex-col items-center gap-3 max-w-md">
+                  <div className="w-12 h-12 rounded-full bg-rose-500/15 border border-rose-400/35 flex items-center justify-center text-rose-400">
+                    <PlayCircle className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-white keep-white">
+                      Inline YouTube preview requires a hostname
+                    </p>
+                    <p className="text-xs text-zinc-300 leading-relaxed">
+                      YouTube blocks embedded trailers when the app is opened via an IP address ({hostname}).
+                      {isLoopbackIp
+                        ? ' Switch to localhost to watch inline, or open the verified trailer on YouTube.'
+                        : ' Open the verified official trailer directly on YouTube.'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2.5 flex-wrap justify-center pt-1">
+                    {isLoopbackIp && localhostUrl && (
+                      <a
+                        href={localhostUrl}
+                        className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold bg-gradient-to-b from-[#fb923c] to-[#ea580c] hover:brightness-110 text-white keep-white transition-all shadow-sm"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 keep-white" />
+                        Open on localhost
+                      </a>
+                    )}
+                    <a
+                      href={externalYouTubeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white keep-white transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 keep-white" />
+                      Watch on YouTube
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : safeEmbedUrl ? (
               <iframe
-                key={trailer.video_id || trailer.embed_url}
-                src={trailer.embed_url}
-                title={trailer.title || `${movieName} Official Trailer`}
+                key={trailer?.video_id || safeEmbedUrl}
+                src={safeEmbedUrl}
+                title={trailer?.title || `${movieName} Official Trailer`}
                 className="absolute inset-0 w-full h-full border-0 block bg-black"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
