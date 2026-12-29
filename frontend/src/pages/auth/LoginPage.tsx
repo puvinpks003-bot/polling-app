@@ -4,8 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import { ThemeToggleButton } from '../../components/ui';
 import { PollPosterWallBackdrop } from '../../components/auth/PollPosterWallBackdrop';
-import { RiveLoginCharacter } from '../../components/auth/RiveLoginCharacter';
 import { useTheme } from '../../context/ThemeContext';
+import mascotThinking from '../../assets/login/mascot-thinking.webp';
+import mascotHiding from '../../assets/login/mascot-hiding.webp';
+import mascotWaving from '../../assets/login/mascot-waving.webp';
+import mascotHappy from '../../assets/login/mascot-happy.webp';
 import {
   Vote,
   User,
@@ -24,9 +27,24 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
+type MascotPose = 'thinking' | 'hiding' | 'waving' | 'happy';
 type FocusedField = 'name' | 'mobile' | 'otp' | null;
 
 const CURRENT_YEAR = new Date().getFullYear();
+
+const MASCOT_ASSETS: Record<MascotPose, string> = {
+  thinking: mascotThinking,
+  hiding: mascotHiding,
+  waving: mascotWaving,
+  happy: mascotHappy,
+};
+
+const MASCOT_ALTS: Record<MascotPose, string> = {
+  thinking: 'SG ONE assistant looking down curiously',
+  hiding: 'SG ONE assistant covering eyes for privacy',
+  waving: 'SG ONE assistant waving warmly',
+  happy: 'SG ONE assistant smiling happily',
+};
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -43,8 +61,6 @@ export const LoginPage: React.FC = () => {
   const [employeeMobile, setEmployeeMobile] = useState('');
   const [showMobile, setShowMobile] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
-  const [successTriggerKey, setSuccessTriggerKey] = useState(0);
-  const [failTriggerKey, setFailTriggerKey] = useState(0);
   const [otpStep, setOtpStep] = useState(false);
   const [otpValue, setOtpValue] = useState('');
   const [devOtp, setDevOtp] = useState<string | null>(null);
@@ -68,21 +84,15 @@ export const LoginPage: React.FC = () => {
     setEmployeeMobile(digitsOnly);
   };
 
-  const triggerError = (message: string) => {
-    setError(message);
-    setFailTriggerKey((k) => k + 1);
-  };
-
   const navigateWithCelebration = (targetPath: string) => {
     setLoginSuccess(true);
-    setSuccessTriggerKey((k) => k + 1);
     setError(null);
     if (navTimerRef.current !== null) {
       window.clearTimeout(navTimerRef.current);
     }
     navTimerRef.current = window.setTimeout(() => {
       navigate(targetPath);
-    }, 950);
+    }, 650);
   };
 
   // Unified Portal Login Submission
@@ -93,15 +103,15 @@ export const LoginPage: React.FC = () => {
 
     const digits = employeeMobile.replace(/\D/g, '');
     if (!employeeName.trim()) {
-      triggerError('Please enter your Full Name or Employee ID.');
+      setError('Please enter your Full Name or Employee ID.');
       return;
     }
     if (!digits) {
-      triggerError('Please enter your 10-digit registered mobile number.');
+      setError('Please enter your 10-digit registered mobile number.');
       return;
     }
     if (!/^[6-9]\d{9}$/.test(digits)) {
-      triggerError('Please enter a valid 10-digit mobile number (starts with 6, 7, 8, or 9).');
+      setError('Please enter a valid 10-digit mobile number (starts with 6, 7, 8, or 9).');
       return;
     }
 
@@ -113,7 +123,7 @@ export const LoginPage: React.FC = () => {
         mobile_number: finalMobile,
       });
 
-      // Direct login when OTP is disabled: play Rive success state briefly then route
+      // Direct login when OTP is disabled: celebrate briefly then route based on resolved role
       if (res.access) {
         navigateWithCelebration(res.role === 'admin' ? '/admin' : '/employee');
         return;
@@ -143,7 +153,7 @@ export const LoginPage: React.FC = () => {
         });
       }, 1000);
     } catch (err: any) {
-      triggerError(err.response?.data?.error || 'Authentication failed. Please verify your details.');
+      setError(err.response?.data?.error || 'Authentication failed. Please verify your details.');
     } finally {
       setLoading(false);
     }
@@ -161,67 +171,62 @@ export const LoginPage: React.FC = () => {
       });
       navigateWithCelebration(res?.role === 'admin' ? '/admin' : '/employee');
     } catch (err: any) {
-      triggerError(err.response?.data?.error || 'Verification failed. Please re-check code.');
+      setError(err.response?.data?.error || 'Verification failed. Please re-check code.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Derived validation & Rive State Machine inputs
+  // Derived validation & interactive mascot states
   const trimmedName = employeeName.trim();
   const isNameReady = trimmedName.length >= 3;
   const isMobileValid = /^[6-9]\d{9}$/.test(employeeMobile);
 
-  const isChecking =
-    !loginSuccess &&
-    (focusedField === 'name' || (focusedField === 'mobile' && showMobile));
-  const isHandsUp =
-    !loginSuccess &&
-    ((focusedField === 'mobile' && !showMobile) ||
-      (otpStep && otpValue.trim().length < 6));
-  const lookValue =
-    focusedField === 'mobile' && showMobile
-      ? Math.min(100, employeeMobile.length * 10)
-      : Math.min(100, employeeName.length * 4.2);
-
-  // Floating speech bubble copy synced with live Rive state
+  let mascotPose: MascotPose = 'thinking';
   let bubbleText = 'Who are we saying hi to?';
   let bubbleSide: 'left' | 'right' = 'right';
   let bubbleTone: 'neutral' | 'success' | 'privacy' | 'error' = 'neutral';
   let BubbleIcon: React.FC<{ className?: string }> = MessageCircle;
 
   if (loginSuccess) {
+    mascotPose = 'waving';
     bubbleText = "You're in — welcome!";
     bubbleSide = 'right';
     bubbleTone = 'success';
     BubbleIcon = Sparkles;
   } else if (loading) {
+    mascotPose = 'happy';
     bubbleText = 'Checking your pass...';
     bubbleSide = 'right';
     bubbleTone = 'neutral';
     BubbleIcon = Sparkles;
   } else if (error) {
+    mascotPose = 'thinking';
     bubbleText = 'Oops, check your details!';
     bubbleSide = 'left';
     bubbleTone = 'error';
     BubbleIcon = AlertCircle;
   } else if (otpStep) {
+    mascotPose = otpValue.trim().length === 6 ? 'happy' : 'hiding';
     bubbleText = otpValue.trim().length === 6 ? 'Code ready — tap verify!' : 'Your code is safe!';
     bubbleSide = otpValue.trim().length === 6 ? 'right' : 'left';
     bubbleTone = otpValue.trim().length === 6 ? 'success' : 'privacy';
     BubbleIcon = otpValue.trim().length === 6 ? CheckCircle2 : Lock;
   } else if (focusedField === 'mobile') {
     if (showMobile) {
-      bubbleText = 'Number visible — peeking!';
+      mascotPose = 'waving';
+      bubbleText = 'Number visible — hi there!';
       bubbleSide = 'right';
       bubbleTone = 'neutral';
       BubbleIcon = Eye;
     } else if (isMobileValid) {
+      mascotPose = 'hiding';
       bubbleText = 'All set — ready to go!';
       bubbleSide = 'left';
       bubbleTone = 'success';
       BubbleIcon = ShieldCheck;
     } else {
+      mascotPose = 'hiding';
       bubbleText = 'Your number is safe!';
       bubbleSide = 'left';
       bubbleTone = 'privacy';
@@ -229,27 +234,32 @@ export const LoginPage: React.FC = () => {
     }
   } else if (focusedField === 'name') {
     if (isNameReady) {
+      mascotPose = 'happy';
       bubbleText = 'Found you — lovely!';
       bubbleSide = 'right';
       bubbleTone = 'success';
       BubbleIcon = CheckCircle2;
     } else if (trimmedName.length > 0) {
+      mascotPose = 'thinking';
       bubbleText = 'Nice start... keep going!';
       bubbleSide = 'right';
       bubbleTone = 'neutral';
       BubbleIcon = Sparkles;
     } else {
+      mascotPose = 'thinking';
       bubbleText = 'Enter your name or ID';
       bubbleSide = 'right';
       bubbleTone = 'neutral';
       BubbleIcon = MessageCircle;
     }
   } else if (isNameReady && isMobileValid) {
+    mascotPose = 'happy';
     bubbleText = 'Ready when you are!';
     bubbleSide = 'right';
     bubbleTone = 'success';
     BubbleIcon = CheckCircle2;
   } else if (isNameReady) {
+    mascotPose = 'happy';
     bubbleText = 'Now add your mobile!';
     bubbleSide = 'right';
     bubbleTone = 'success';
@@ -275,7 +285,7 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="v32-shell min-h-[100dvh] flex flex-col items-center justify-center relative overflow-hidden px-4 py-14 sm:py-10 transition-colors duration-300">
-      {/* Crisp Netflix-style tilted poll poster wall backdrop */}
+      {/* Subtle Netflix-style angled poll poster wall backdrop */}
       <PollPosterWallBackdrop />
 
       {/* Top-Left Brand Pill */}
@@ -307,7 +317,7 @@ export const LoginPage: React.FC = () => {
         <ThemeToggleButton variant="segmented" />
       </div>
 
-      {/* Centered Cozy Interactive Rive Login Card */}
+      {/* Centered Cozy Interactive Login Card (inspired by animated mascot video) */}
       <motion.main
         initial={{ opacity: 0, y: 22, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -372,8 +382,8 @@ export const LoginPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Real-Time Rigged Rive Character Stage */}
-        <div className="relative z-10 flex items-end justify-center mt-3 mb-2 select-none">
+        {/* Interactive Mascot Stage (peeks snugly over the form card's top edge) */}
+        <div className="relative z-10 h-[176px] sm:h-[192px] w-full flex items-end justify-center mt-1 -mb-[10px] sm:-mb-[12px] pointer-events-none select-none">
           {/* Dynamic Floating Speech Bubble */}
           <AnimatePresence mode="wait">
             <motion.div
@@ -381,8 +391,8 @@ export const LoginPage: React.FC = () => {
               initial={{ opacity: 0, y: 8, scale: 0.92 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.94 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className={`absolute top-2 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border text-[11px] font-bold whitespace-nowrap backdrop-blur-md pointer-events-none ${bubbleClasses} ${
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className={`absolute top-3 sm:top-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl border text-[11px] font-bold whitespace-nowrap backdrop-blur-md ${bubbleClasses} ${
                 bubbleSide === 'left'
                   ? 'left-1 sm:left-0'
                   : 'right-1 sm:right-0'
@@ -390,6 +400,7 @@ export const LoginPage: React.FC = () => {
             >
               <BubbleIcon className="w-3.5 h-3.5 shrink-0" />
               <span>{bubbleText}</span>
+              {/* Bubble tail pointer */}
               <span
                 aria-hidden="true"
                 className={`absolute -bottom-[5px] w-2.5 h-2.5 rotate-45 border-b border-r ${
@@ -415,23 +426,48 @@ export const LoginPage: React.FC = () => {
             </motion.div>
           </AnimatePresence>
 
-          {/* Framed Rive Canvas (real skeletal eye tracking, blinking, hands up/down, success/fail) */}
+          {/* Subtle warm halo directly behind mascot */}
           <div
-            className={`relative w-[224px] h-[182px] sm:w-[244px] sm:h-[196px] rounded-[26px] overflow-hidden border shadow-[0_14px_34px_rgba(0,0,0,0.28)] ${
-              isDark
-                ? 'border-white/[0.12] bg-[#d6e2ea]'
-                : 'border-[#6e4a24]/15 bg-[#d6e2ea]'
-            }`}
+            aria-hidden="true"
+            className={`absolute bottom-4 w-44 h-44 rounded-full blur-2xl ${
+              mascotPose === 'hiding'
+                ? isDark
+                  ? 'bg-amber-500/20'
+                  : 'bg-amber-400/28'
+                : mascotPose === 'waving'
+                ? isDark
+                  ? 'bg-orange-400/22'
+                  : 'bg-orange-300/35'
+                : isDark
+                ? 'bg-orange-500/14'
+                : 'bg-orange-300/25'
+            } transition-colors duration-300`}
+          />
+
+          {/* Preloaded Stacked Mascot Poses (instant 0ms switch, gentle breathing motion) */}
+          <motion.div
+            animate={{ y: [0, -3, 0] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+            className="relative w-[186px] h-[186px] sm:w-[202px] sm:h-[202px]"
           >
-            <RiveLoginCharacter
-              isChecking={isChecking}
-              isHandsUp={isHandsUp}
-              lookValue={lookValue}
-              successTriggerKey={successTriggerKey}
-              failTriggerKey={failTriggerKey}
-              className="w-full h-full"
-            />
-          </div>
+            {(['thinking', 'hiding', 'waving', 'happy'] as MascotPose[]).map((pose) => {
+              const active = mascotPose === pose;
+              return (
+                <img
+                  key={pose}
+                  src={MASCOT_ASSETS[pose]}
+                  alt={MASCOT_ALTS[pose]}
+                  aria-hidden={!active}
+                  draggable={false}
+                  className={`absolute inset-0 w-full h-full object-contain object-bottom transition-all duration-300 ease-out drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
+                    active
+                      ? 'opacity-100 scale-100 translate-y-0'
+                      : 'opacity-0 scale-[0.96] translate-y-1.5'
+                  }`}
+                />
+              );
+            })}
+          </motion.div>
         </div>
 
         {/* Inner Soft Rounded Form Card */}
@@ -535,7 +571,7 @@ export const LoginPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Field 2: Registered Mobile Number (masked by default so Rive covers eyes!) */}
+              {/* Field 2: Registered Mobile Number (masked by default for privacy animation!) */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between pl-0.5">
                   <label
