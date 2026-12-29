@@ -232,10 +232,27 @@ export const MovieBookingPage: React.FC = () => {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const safeBookingUrl =
+  const baseBookingUrl =
     movie.booking_url && /^https:\/\/(?:in\.)?bookmyshow\.com\//i.test(movie.booking_url)
       ? movie.booking_url
       : 'https://in.bookmyshow.com/explore/movies-erode?languages=tamil';
+
+  const buildDatedBookingUrl = (url: string, isoDate?: string): string => {
+    const match = url.match(/^(https:\/\/(?:in\.)?bookmyshow\.com\/movies\/[^/]+\/[^/]+\/buytickets\/(ET\d+))(?:\/\d{8})?(?:\?.*)?$/i);
+    if (!match) return url;
+    const base = match[1];
+    const etCode = match[2];
+    const dateSlug = (isoDate || '').replace(/-/g, '');
+    const primaryLang = languagesList[0]?.toLowerCase() || '';
+    const params = new URLSearchParams();
+    params.set('etCodes', etCode);
+    if (primaryLang) params.set('language', primaryLang);
+    return dateSlug && /^\d{8}$/.test(dateSlug)
+      ? `${base}/${dateSlug}?${params.toString()}`
+      : `${base}?${params.toString()}`;
+  };
+
+  const safeBookingUrl = buildDatedBookingUrl(baseBookingUrl, activeDate);
 
   return (
     <div className="space-y-5">
@@ -581,10 +598,11 @@ export const MovieBookingPage: React.FC = () => {
                   {/* Showtime Pills Grid */}
                   <div className="flex-1 flex flex-wrap gap-2.5">
                     {theater.shows.map((show) => {
-                      const targetUrl =
+                      const rawShowUrl =
                         show.booking_url && /^https:\/\/(?:in\.)?bookmyshow\.com\//i.test(show.booking_url)
                           ? show.booking_url
-                          : safeBookingUrl;
+                          : baseBookingUrl;
+                      const targetUrl = buildDatedBookingUrl(rawShowUrl, show.show_date || activeDate);
                       return (
                         <div key={show.id} className="relative group/pill">
                           <a
