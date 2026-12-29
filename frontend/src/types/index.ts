@@ -229,6 +229,26 @@ export interface DashboardAnalytics {
   }[];
 }
 
+export type ShowtimeAvailability = 'available' | 'fast_filling' | 'almost_full' | 'sold_out';
+
+export interface MovieShowtime {
+  id: number;
+  movie: number;
+  theater_name: string;
+  theater_area: string;
+  is_non_cancellable: boolean;
+  has_m_ticket: boolean;
+  has_food: boolean;
+  show_date: string;
+  time_label: string;
+  format_label: string;
+  availability: ShowtimeAvailability;
+  bookmyshow_url: string;
+  booking_url: string;
+  display_order: number;
+  updated_at: string;
+}
+
 export interface NowShowingMovie {
   id: number;
   title: string;
@@ -245,6 +265,8 @@ export interface NowShowingMovie {
   is_promoted: boolean;
   is_active: boolean;
   display_order: number;
+  theater_count?: number;
+  showtimes?: MovieShowtime[];
   created_at: string;
   updated_at: string;
 }

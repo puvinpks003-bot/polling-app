@@ -6,7 +6,7 @@ from .models import (
     AdminUser, Employee, Department, PollCategory, Poll,
     PollOption, PollTarget, Vote, VoteSelection,
     AnonymousParticipation, Notification, PollComment, AuditLog,
-    NowShowingMovie
+    NowShowingMovie, MovieShowtime
 )
 
 
@@ -699,17 +699,58 @@ class AuditLogSerializer(serializers.ModelSerializer):
         fields = ['id', 'action', 'user_type', 'actor_name', 'target_model', 'target_id', 'details', 'timestamp']
 
 
+class MovieShowtimeSerializer(serializers.ModelSerializer):
+    booking_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MovieShowtime
+        fields = [
+            'id', 'movie', 'theater_name', 'theater_area', 'is_non_cancellable',
+            'has_m_ticket', 'has_food', 'show_date', 'time_label', 'format_label',
+            'availability', 'bookmyshow_url', 'booking_url', 'display_order', 'updated_at',
+        ]
+        read_only_fields = ['booking_url', 'updated_at']
+
+    def validate_bookmyshow_url(self, value):
+        url = (value or '').strip()
+        if not url:
+            return ''
+        if not re.match(r'^https://(?:in\.)?bookmyshow\.com/', url, flags=re.IGNORECASE):
+            raise serializers.ValidationError(
+                'BookMyShow URL must start with https://in.bookmyshow.com/'
+            )
+        return url
+
+    def get_booking_url(self, obj):
+        if obj.bookmyshow_url and re.match(r'^https://(?:in\.)?bookmyshow\.com/', obj.bookmyshow_url, flags=re.IGNORECASE):
+            return obj.bookmyshow_url
+        if obj.movie.bookmyshow_url and re.match(r'^https://(?:in\.)?bookmyshow\.com/', obj.movie.bookmyshow_url, flags=re.IGNORECASE):
+            return obj.movie.bookmyshow_url
+        primary_lang = (obj.movie.languages or '').split(',')[0].strip().lower()
+        city_slug = re.sub(r'[^a-z0-9]+', '-', (obj.movie.city or 'erode').lower()).strip('-') or 'erode'
+        base = f'https://in.bookmyshow.com/explore/movies-{city_slug}'
+        if primary_lang in {'tamil', 'english', 'hindi', 'malayalam', 'telugu', 'kannada'}:
+            return f'{base}?languages={primary_lang}'
+        return base
+
+
 class NowShowingMovieSerializer(serializers.ModelSerializer):
     booking_url = serializers.SerializerMethodField()
+    showtimes = MovieShowtimeSerializer(many=True, read_only=True)
+    theater_count = serializers.SerializerMethodField()
 
     class Meta:
         model = NowShowingMovie
         fields = [
             'id', 'title', 'city', 'languages', 'certification', 'rating', 'votes',
             'genres', 'runtime', 'poster_url', 'bookmyshow_url', 'booking_url',
-            'is_promoted', 'is_active', 'display_order', 'created_at', 'updated_at',
+            'is_promoted', 'is_active', 'display_order', 'theater_count', 'showtimes',
+            'created_at', 'updated_at',
         ]
-        read_only_fields = ['created_at', 'updated_at', 'booking_url']
+        read_only_fields = ['created_at', 'updated_at', 'booking_url', 'showtimes', 'theater_count']
+
+    def get_theater_count(self, obj):
+        return obj.showtimes.values('theater_name').distinct().count()
 
     def validate_bookmyshow_url(self, value):
         url = (value or '').strip()

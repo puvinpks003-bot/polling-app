@@ -2,7 +2,7 @@ import axios, { AxiosRequestConfig } from 'axios';
 import {
   AdminUser, Employee, Department, PollCategory, Poll,
   PollResults, PollComment, Notification, AuditLog,
-  DashboardAnalytics, MovieTrailer, NowShowingMovie
+  DashboardAnalytics, MovieTrailer, NowShowingMovie, MovieShowtime
 } from '../types';
 
 export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -498,5 +498,26 @@ export const moviesApi = {
   resolveMissingPosters: async () => {
     const res = await apiClient.post<NowShowingMovie[]>('/movies/resolve-missing-posters/');
     return Array.isArray(res.data) ? res.data : [];
+  },
+};
+
+export const showtimesApi = {
+  list: async (params?: { movie?: number; show_date?: string }) => {
+    const res = await apiClient.get<MovieShowtime[] | { results: MovieShowtime[] }>('/showtimes/', {
+      params,
+    });
+    return Array.isArray(res.data) ? res.data : (res.data.results || []);
+  },
+  create: async (data: Partial<MovieShowtime>) => {
+    const res = await apiClient.post<MovieShowtime>('/showtimes/', data);
+    return res.data;
+  },
+  update: async (id: number, data: Partial<MovieShowtime>) => {
+    const res = await apiClient.patch<MovieShowtime>(`/showtimes/${id}/`, data);
+    return res.data;
+  },
+  delete: async (id: number) => {
+    const res = await apiClient.delete(`/showtimes/${id}/`);
+    return res.data;
   },
 };

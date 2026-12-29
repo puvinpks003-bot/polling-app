@@ -18,12 +18,13 @@ from .models import (
     AdminUser, Employee, Department, PollCategory, Poll,
     PollOption, PollTarget, Vote, VoteSelection,
     AnonymousParticipation, OTPVerification, Notification,
-    PollComment, AuditLog, NowShowingMovie
+    PollComment, AuditLog, NowShowingMovie, MovieShowtime
 )
 from .serializers import (
     AdminUserSerializer, DepartmentSerializer, EmployeeSerializer, PollCategorySerializer,
     PollSerializer, PollOptionSerializer, PollCommentSerializer,
     NotificationSerializer, AuditLogSerializer, NowShowingMovieSerializer,
+    MovieShowtimeSerializer,
     get_eligible_employees_queryset, is_employee_eligible_for_poll
 )
 from .auth import (
@@ -2169,3 +2170,23 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             self.get_serializer(self.get_queryset(), many=True).data,
             status=status.HTTP_200_OK,
         )
+
+
+class MovieShowtimeViewSet(viewsets.ModelViewSet):
+    serializer_class = MovieShowtimeSerializer
+    pagination_class = None
+
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [permissions.IsAuthenticated()]
+        return [IsAdminRole()]
+
+    def get_queryset(self):
+        qs = MovieShowtime.objects.select_related('movie').all()
+        movie_id = self.request.query_params.get('movie')
+        if movie_id:
+            qs = qs.filter(movie_id=movie_id)
+        show_date = (self.request.query_params.get('show_date') or '').strip()
+        if show_date:
+            qs = qs.filter(show_date=show_date)
+        return qs

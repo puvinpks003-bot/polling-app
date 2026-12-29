@@ -410,3 +410,43 @@ class NowShowingMovie(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.city})"
+
+
+class MovieShowtime(models.Model):
+    AVAILABILITY_CHOICES = [
+        ('available', 'Available'),
+        ('fast_filling', 'Fast Filling'),
+        ('almost_full', 'Almost Full'),
+        ('sold_out', 'Sold Out'),
+    ]
+
+    movie = models.ForeignKey(
+        NowShowingMovie,
+        on_delete=models.CASCADE,
+        related_name='showtimes',
+    )
+    theater_name = models.CharField(max_length=180)
+    theater_area = models.CharField(max_length=180, blank=True)
+    is_non_cancellable = models.BooleanField(default=True)
+    has_m_ticket = models.BooleanField(default=True)
+    has_food = models.BooleanField(default=False)
+    show_date = models.DateField(db_index=True)
+    time_label = models.CharField(max_length=20)
+    format_label = models.CharField(max_length=60, blank=True)
+    availability = models.CharField(
+        max_length=20,
+        choices=AVAILABILITY_CHOICES,
+        default='available',
+    )
+    bookmyshow_url = models.URLField(max_length=600, blank=True)
+    display_order = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['show_date', 'theater_name', 'display_order', 'id']
+        indexes = [
+            models.Index(fields=['movie', 'show_date']),
+        ]
+
+    def __str__(self):
+        return f"{self.movie.title} @ {self.theater_name} ({self.show_date} {self.time_label})"
