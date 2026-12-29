@@ -5,7 +5,7 @@ from .views import (
     CompanyPulseTokenRefreshView, CurrentUserView,
     EmployeeViewSet, DepartmentViewSet, PollCategoryViewSet, PollViewSet,
     PollCommentViewSet, VotingHistoryView, DashboardAnalyticsView, ExportReportView,
-    NotificationViewSet, AuditLogViewSet
+    NotificationViewSet, AuditLogViewSet, PublicPosterWallView
 )
 
 router = DefaultRouter()
@@ -31,6 +31,9 @@ urlpatterns = [
     path('voting/history/', VotingHistoryView.as_view(), name='voting-history'),
     path('analytics/dashboard/', DashboardAnalyticsView.as_view(), name='analytics-dashboard'),
     path('reports/export/', ExportReportView.as_view(), name='reports-export'),
+
+    # Public login poster wall (strictly image URLs, zero PII)
+    path('public/poster-wall/', PublicPosterWallView.as_view(), name='public-poster-wall'),
 
     # Router endpoints
     path('', include(router.urls)),

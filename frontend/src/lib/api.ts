@@ -455,3 +455,14 @@ export const auditLogApi = {
     return Array.isArray(res.data) ? res.data : (res.data.results || []);
   },
 };
+
+// Public Login Poster Wall Services (zero PII — movie poster URLs only)
+export const publicApi = {
+  getPosterWall: async (): Promise<string[]> => {
+    const res = await apiClient.get<{ images?: string[] }>('/public/poster-wall/');
+    const list = res.data?.images;
+    return Array.isArray(list)
+      ? list.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u))
+      : [];
+  },
+};

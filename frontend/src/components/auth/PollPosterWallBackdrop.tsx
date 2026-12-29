@@ -1,57 +1,113 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTheme } from '../../context/ThemeContext';
+import { publicApi } from '../../lib/api';
 
-// Cinema & movie posters
-import movieHero from '../../assets/cinema/movie-hero.jpg';
-import foodDinner from '../../assets/cinema/food-dinner.jpg';
-import posterEpic from '../../assets/cinema/poster-epic.jpg';
-import posterEspionage from '../../assets/cinema/poster-espionage.jpg';
-import posterFriends from '../../assets/cinema/poster-friends.jpg';
-import posterRomance from '../../assets/cinema/poster-romance.jpg';
-import posterStarlight from '../../assets/cinema/poster-starlight.jpg';
-import posterTrain from '../../assets/cinema/poster-train.jpg';
-import posterVillage from '../../assets/cinema/poster-village.jpg';
-import posterWarrior from '../../assets/cinema/poster-warrior.jpg';
-import theatreDusk from '../../assets/cinema/theatre-dusk.jpg';
-import theatreFoyer from '../../assets/cinema/theatre-foyer.jpg';
-import theatreImax from '../../assets/cinema/theatre-imax.jpg';
-import theatreMarquee from '../../assets/cinema/theatre-marquee.jpg';
-import theatreRecliners from '../../assets/cinema/theatre-recliners.jpg';
-import theatreVipLounge from '../../assets/cinema/theatre-vip-lounge.jpg';
+// Local theater options
+import annaTheater from '../../assets/theaters/anna_theater.jpeg';
+import annapooraniTheater from '../../assets/theaters/annapoorani_theater.jpeg';
+import sangeethaTheater from '../../assets/theaters/sangeetha_theater.jpeg';
+import sriSakthiCinemas from '../../assets/theaters/sri_sakthi_cinemas.jpeg';
 
-// Dining & hotel options
+// Local hotel & dining options
 import ammayiVeedu from '../../assets/hotel/ammayi_veedu.jpeg';
 import marinaaHotel from '../../assets/hotel/marinaa_hotel.jpeg';
 import streetArabiya from '../../assets/hotel/street_arabiya.jpeg';
 import tajRestaurant from '../../assets/hotel/taj_restaurant.jpeg';
 import thindalPunjabi from '../../assets/hotel/thindal_punjabi.jpeg';
 
-// Local theatre options
-import annaTheater from '../../assets/theaters/anna_theater.jpeg';
-import annapooraniTheater from '../../assets/theaters/annapoorani_theater.jpeg';
-import sangeethaTheater from '../../assets/theaters/sangeetha_theater.jpeg';
-import sriSakthiCinemas from '../../assets/theaters/sri_sakthi_cinemas.jpeg';
+interface WallTile {
+  src: string;
+  kind: 'theater' | 'hotel' | 'movie';
+}
 
-// Dense 7-row tilted masonry wall so both mobile & widescreen show many crisp, recognizable tiles
-const WALL_ROWS: string[][] = [
-  [posterEpic, theatreMarquee, tajRestaurant, posterStarlight, sriSakthiCinemas, posterFriends, marinaaHotel, theatreImax, posterWarrior],
-  [theatreRecliners, posterWarrior, foodDinner, annapooraniTheater, posterRomance, streetArabiya, movieHero, posterTrain, annaTheater],
-  [ammayiVeedu, posterEspionage, theatreVipLounge, posterVillage, sangeethaTheater, thindalPunjabi, theatreDusk, posterStarlight, posterEpic],
-  [posterTrain, annaTheater, theatreFoyer, posterEpic, tajRestaurant, posterFriends, theatreMarquee, posterWarrior, sriSakthiCinemas],
-  [foodDinner, posterRomance, sriSakthiCinemas, marinaaHotel, posterEspionage, theatreRecliners, posterVillage, movieHero, thindalPunjabi],
-  [posterStarlight, streetArabiya, theatreImax, posterFriends, ammayiVeedu, theatreVipLounge, posterTrain, annapooraniTheater, posterRomance],
-  [theatreMarquee, posterVillage, sangeethaTheater, posterEpic, theatreDusk, posterWarrior, tajRestaurant, foodDinner, posterEspionage],
+const LOCAL_THEATER_TILES: WallTile[] = [
+  { src: annaTheater, kind: 'theater' },
+  { src: annapooraniTheater, kind: 'theater' },
+  { src: sangeethaTheater, kind: 'theater' },
+  { src: sriSakthiCinemas, kind: 'theater' },
 ];
+
+const LOCAL_HOTEL_TILES: WallTile[] = [
+  { src: ammayiVeedu, kind: 'hotel' },
+  { src: marinaaHotel, kind: 'hotel' },
+  { src: streetArabiya, kind: 'hotel' },
+  { src: tajRestaurant, kind: 'hotel' },
+  { src: thindalPunjabi, kind: 'hotel' },
+];
+
+const FALLBACK_LOCAL_POOL: WallTile[] = [
+  ...LOCAL_THEATER_TILES,
+  ...LOCAL_HOTEL_TILES,
+];
+
+const ROW_COUNT = 7;
+const TILES_PER_ROW = 9;
+
+function buildBalancedRows(movieUrls: string[]): WallTile[][] {
+  const movieTiles: WallTile[] = movieUrls.map((src) => ({ src, kind: 'movie' }));
+
+  // Interleave strictly theaters, hotels, and user-uploaded movie poster images
+  const pool: WallTile[] = [];
+  const maxLen = Math.max(
+    LOCAL_THEATER_TILES.length,
+    LOCAL_HOTEL_TILES.length,
+    movieTiles.length
+  );
+
+  for (let i = 0; i < maxLen; i++) {
+    pool.push(LOCAL_THEATER_TILES[i % LOCAL_THEATER_TILES.length]);
+    pool.push(LOCAL_HOTEL_TILES[i % LOCAL_HOTEL_TILES.length]);
+    if (movieTiles.length > 0) {
+      pool.push(movieTiles[i % movieTiles.length]);
+    }
+  }
+
+  return Array.from({ length: ROW_COUNT }, (_, rowIdx) => {
+    const startOffset = (rowIdx * 3) % pool.length;
+    return Array.from({ length: TILES_PER_ROW }, (_, colIdx) => {
+      return pool[(startOffset + colIdx) % pool.length];
+    });
+  });
+}
 
 export const PollPosterWallBackdrop: React.FC = () => {
   const { isDark } = useTheme();
+  const [movieUrls, setMovieUrls] = useState<string[]>([]);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    publicApi
+      .getPosterWall()
+      .then((urls) => {
+        if (!cancelled && urls.length > 0) {
+          setMovieUrls(urls);
+        }
+      })
+      .catch(() => {
+        // Silently stick with local theaters & hotels if offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const validMovieUrls = useMemo(
+    () => movieUrls.filter((u) => !failedUrls[u]),
+    [movieUrls, failedUrls]
+  );
+
+  const wallRows = useMemo(
+    () => buildBalancedRows(validMovieUrls),
+    [validMovieUrls]
+  );
 
   return (
     <div
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* Sharp Netflix-style Tilted Poster Wall (zero muddy blur, vivid & crisp on mobile + desktop) */}
+      {/* Sharp tilted masonry wall: ONLY theaters, hotels, and user-uploaded movie images */}
       <div
         className={`absolute inset-[-22%] flex flex-col justify-center gap-2.5 sm:gap-3.5 transition-all duration-500 ${
           isDark
@@ -60,7 +116,7 @@ export const PollPosterWallBackdrop: React.FC = () => {
         }`}
         style={{ transform: 'rotate(-11deg) scale(1.12)' }}
       >
-        {WALL_ROWS.map((row, rowIndex) => {
+        {wallRows.map((row, rowIndex) => {
           const isReverse = rowIndex % 2 === 1;
           const tiles = [...row, ...row];
           return (
@@ -74,30 +130,51 @@ export const PollPosterWallBackdrop: React.FC = () => {
                 marginLeft: rowIndex % 2 === 0 ? '-8%' : '-16%',
               }}
             >
-              {tiles.map((src, idx) => (
-                <div
-                  key={`${rowIndex}-${idx}`}
-                  className={`relative shrink-0 w-[124px] sm:w-[175px] lg:w-[218px] aspect-[16/10] rounded-lg sm:rounded-xl overflow-hidden border ${
-                    isDark
-                      ? 'border-white/[0.14] shadow-[0_10px_24px_rgba(0,0,0,0.65)]'
-                      : 'border-white/85 shadow-[0_8px_20px_rgba(15,23,42,0.18)]'
-                  }`}
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    loading={rowIndex < 4 && idx < 9 ? 'eager' : 'lazy'}
-                    decoding="async"
-                    className="w-full h-full object-cover object-center"
-                  />
-                </div>
-              ))}
+              {tiles.map((tile, idx) => {
+                const fallbackTile =
+                  FALLBACK_LOCAL_POOL[(rowIndex * 5 + idx) % FALLBACK_LOCAL_POOL.length];
+                return (
+                  <div
+                    key={`${rowIndex}-${idx}-${tile.src}`}
+                    className={`relative shrink-0 w-[124px] sm:w-[175px] lg:w-[218px] aspect-[16/10] rounded-lg sm:rounded-xl overflow-hidden border ${
+                      isDark
+                        ? 'border-white/[0.14] shadow-[0_10px_24px_rgba(0,0,0,0.65)]'
+                        : 'border-white/85 shadow-[0_8px_20px_rgba(15,23,42,0.18)]'
+                    }`}
+                  >
+                    <img
+                      src={tile.src}
+                      alt=""
+                      loading={rowIndex < 4 && idx < 9 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      onError={() => {
+                        if (tile.kind === 'movie') {
+                          setFailedUrls((prev) =>
+                            prev[tile.src] ? prev : { ...prev, [tile.src]: true }
+                          );
+                        }
+                      }}
+                      className={`w-full h-full object-cover ${
+                        tile.kind === 'movie' ? 'object-[50%_22%]' : 'object-center'
+                      }`}
+                    />
+                    {/* Invisible safeguard: ensure movie failures never render blank before React re-renders */}
+                    {tile.kind === 'movie' && failedUrls[tile.src] && (
+                      <img
+                        src={fallbackTile.src}
+                        alt=""
+                        className="absolute inset-0 w-full h-full object-cover object-center"
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
           );
         })}
       </div>
 
-      {/* Crisp light scrim so poster wall images stay vivid & clearly visible edge to edge */}
+      {/* Crisp light scrim so theater, hotel & movie images stay vivid and clearly visible */}
       <div
         className="absolute inset-0 transition-all duration-500"
         style={{
@@ -107,7 +184,7 @@ export const PollPosterWallBackdrop: React.FC = () => {
         }}
       />
 
-      {/* Subtle corner vignette only — keeps bottom and center posters crisp and bright */}
+      {/* Subtle corner vignette only — keeps bottom and center images crisp and bright */}
       <div
         className="absolute inset-0 transition-opacity duration-500"
         style={{

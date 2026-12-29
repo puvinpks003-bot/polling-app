@@ -1997,3 +1997,97 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = AuditLog.objects.all()
     serializer_class = AuditLogSerializer
     permission_classes = [IsAdminRole]
+
+
+# ==========================================
+# PUBLIC LOGIN POSTER WALL (ZERO PII)
+# ==========================================
+
+_POSTER_WALL_CACHE: dict = {'key': None, 'expires_at': 0.0, 'images': []}
+_POSTER_WALL_TTL_SECONDS = 900  # 15 minutes
+_NON_MOVIE_POLL_KEYWORDS = (
+    'theatre', 'theater', 'hotel', 'restaurant', 'lunch', 'dinner',
+    'food', 'willing', 'join', 'confirm', 'attendance', 'date', 'time',
+)
+_GENERIC_OPTION_WORDS = {
+    'yes', 'no', 'maybe', 'na', 'n/a', 'none', 'other', 'skip', 'agree', 'disagree',
+}
+
+
+class PublicPosterWallView(views.APIView):
+    """
+    Returns strictly resolved movie poster URLs (no poll titles, names, IDs, or PII)
+    for the login page poster wall alongside local theater & hotel images.
+    """
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        import time
+
+        polls = (
+            Poll.objects.select_related('category')
+            .prefetch_related('options')
+            .exclude(voting_type__in=['yes_no', 'rating'])
+            .order_by('-created_at')[:30]
+        )
+
+        movie_names: list[str] = []
+        seen_names: set[str] = set()
+        cover_urls: list[str] = []
+
+        for poll in polls:
+            cat_name = (poll.category.name if poll.category else '').strip().lower()
+            title_lower = (poll.title or '').strip().lower()
+
+            is_movie_category = any(k in cat_name for k in ('movie', 'film', 'cinema'))
+            is_movie_title = (
+                any(k in title_lower for k in ('movie', 'film', 'cinema'))
+                and not any(bad in title_lower for bad in _NON_MOVIE_POLL_KEYWORDS)
+            )
+            if not (is_movie_category or is_movie_title):
+                continue
+
+            if poll.cover_image:
+                try:
+                    cover_url = request.build_absolute_uri(poll.cover_image.url)
+                    if cover_url.startswith(('http://', 'https://')) and cover_url not in cover_urls:
+                        cover_urls.append(cover_url)
+                except Exception:
+                    pass
+
+            for opt in poll.options.all():
+                raw = (opt.text or '').strip()
+                norm = raw.lower()
+                if not raw or norm in _GENERIC_OPTION_WORDS or norm in seen_names:
+                    continue
+                if re.match(r'^option\s*\d+$', raw, flags=re.IGNORECASE):
+                    continue
+                seen_names.add(norm)
+                movie_names.append(raw)
+                if len(movie_names) >= 16:
+                    break
+            if len(movie_names) >= 16:
+                break
+
+        cache_key = (tuple(sorted(n.lower() for n in movie_names)), tuple(cover_urls))
+        now = time.monotonic()
+        if _POSTER_WALL_CACHE['key'] == cache_key and now < _POSTER_WALL_CACHE['expires_at']:
+            return Response({'images': _POSTER_WALL_CACHE['images']}, status=status.HTTP_200_OK)
+
+        resolved_urls: list[str] = list(cover_urls)
+        seen_urls = set(resolved_urls)
+        if movie_names:
+            try:
+                batch = resolve_option_images_batch(movie_names, 'movie')
+                for name in movie_names:
+                    url = str(batch.get(name) or '').strip()
+                    if url.startswith(('https://', 'http://')) and url not in seen_urls:
+                        seen_urls.add(url)
+                        resolved_urls.append(url)
+            except Exception:
+                pass
+
+        _POSTER_WALL_CACHE['key'] = cache_key
+        _POSTER_WALL_CACHE['expires_at'] = now + _POSTER_WALL_TTL_SECONDS
+        _POSTER_WALL_CACHE['images'] = resolved_urls
+        return Response({'images': resolved_urls}, status=status.HTTP_200_OK)
