@@ -78,10 +78,6 @@ export const LoginPage: React.FC = () => {
   const [showMobile, setShowMobile] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
   const [isBlinking, setIsBlinking] = useState(false);
-  const [blinkPhase, setBlinkPhase] = useState<'open' | 'closing' | 'hold' | 'opening'>('open');
-  const [idlePosture, setIdlePosture] = useState<'center' | 'tilt-left' | 'tilt-right' | 'glance-down'>('center');
-  const [hasSettledWave, setHasSettledWave] = useState(false);
-  const [isTypingPauseNod, setIsTypingPauseNod] = useState(false);
   const [isButtonHovered, setIsButtonHovered] = useState(false);
   const [keystrokePulse, setKeystrokePulse] = useState(0);
   const [errorShakeKey, setErrorShakeKey] = useState(0);
@@ -91,186 +87,75 @@ export const LoginPage: React.FC = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const cooldownRef = useRef<number | null>(null);
   const navTimerRef = useRef<number | null>(null);
-  const blinkTimersRef = useRef<number[]>([]);
-  const typingPauseRef = useRef<number | null>(null);
-  const waveSettleRef = useRef<number | null>(null);
-  const prevFocusRef = useRef<FocusedField>(null);
-  const emotionModeRef = useRef<'calm' | 'focus' | 'happy' | 'shy'>('calm');
+  const blinkTimerRef = useRef<number | null>(null);
 
-  const clearBlinkTimers = () => {
-    blinkTimersRef.current.forEach((id) => window.clearTimeout(id));
-    blinkTimersRef.current = [];
-  };
+  useEffect(() => {
+    return () => {
+      if (cooldownRef.current !== null) {
+        window.clearInterval(cooldownRef.current);
+      }
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+      }
+      if (blinkTimerRef.current !== null) {
+        window.clearTimeout(blinkTimerRef.current);
+      }
+    };
+  }, []);
 
-  // Run one realistic asymmetric human blink (fast close -> soft hold -> gentler open)
-  const triggerNaturalBlink = (opts?: { double?: boolean; soft?: boolean; onDone?: () => void }) => {
-    const closeMs = opts?.soft ? 95 : 68;
-    const holdMs = opts?.soft ? 85 : 42;
-    const openMs = opts?.soft ? 165 : 135;
+  // Natural randomized eye-blink loop (with occasional playful double-blink)
+  useEffect(() => {
+    let cancelled = false;
 
-    setBlinkPhase('closing');
-    setIsBlinking(true);
-
-    const t1 = window.setTimeout(() => {
-      setBlinkPhase('hold');
-      const t2 = window.setTimeout(() => {
-        setBlinkPhase('opening');
-        setIsBlinking(false);
-        const t3 = window.setTimeout(() => {
-          setBlinkPhase('open');
-          if (opts?.double) {
-            const t4 = window.setTimeout(() => {
-              triggerNaturalBlink({ double: false, soft: false, onDone: opts.onDone });
-            }, 135 + Math.random() * 85);
-            blinkTimersRef.current.push(t4);
+    const scheduleNextBlink = () => {
+      const waitMs = 2400 + Math.random() * 2600;
+      blinkTimerRef.current = window.setTimeout(() => {
+        if (cancelled) return;
+        setIsBlinking(true);
+        const doDouble = Math.random() < 0.28;
+        blinkTimerRef.current = window.setTimeout(() => {
+          if (cancelled) return;
+          setIsBlinking(false);
+          if (doDouble) {
+            blinkTimerRef.current = window.setTimeout(() => {
+              if (cancelled) return;
+              setIsBlinking(true);
+              blinkTimerRef.current = window.setTimeout(() => {
+                if (cancelled) return;
+                setIsBlinking(false);
+                scheduleNextBlink();
+              }, 110);
+            }, 120);
           } else {
-            opts?.onDone?.();
+            scheduleNextBlink();
           }
-        }, openMs);
-        blinkTimersRef.current.push(t3);
-      }, holdMs);
-      blinkTimersRef.current.push(t2);
-    }, closeMs);
-    blinkTimersRef.current.push(t1);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (cooldownRef.current !== null) window.clearInterval(cooldownRef.current);
-      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
-      if (typingPauseRef.current !== null) window.clearTimeout(typingPauseRef.current);
-      if (waveSettleRef.current !== null) window.clearTimeout(waveSettleRef.current);
-      clearBlinkTimers();
-    };
-  }, []);
-
-  // Organic human blink scheduler — adapts rhythm to current emotional state & focus
-  useEffect(() => {
-    let cancelled = false;
-
-    const scheduleNext = () => {
-      const mode = emotionModeRef.current;
-      // Humans blink slower when concentrating, slightly warmer/softer when smiling
-      const minWait = mode === 'focus' ? 4200 : mode === 'happy' ? 2800 : 3200;
-      const spread = mode === 'focus' ? 3200 : mode === 'happy' ? 2600 : 3000;
-      const waitMs = minWait + Math.random() * spread;
-
-      const t = window.setTimeout(() => {
-        if (cancelled) return;
-        const m = emotionModeRef.current;
-        if (m === 'shy') {
-          scheduleNext();
-          return;
-        }
-        const doDouble = m !== 'focus' && Math.random() < 0.22;
-        const soft = m === 'happy' && Math.random() < 0.55;
-        triggerNaturalBlink({
-          double: doDouble,
-          soft,
-          onDone: () => {
-            if (!cancelled) scheduleNext();
-          },
-        });
-      }, waitMs);
-      blinkTimersRef.current.push(t);
-    };
-
-    scheduleNext();
-    return () => {
-      cancelled = true;
-      clearBlinkTimers();
-    };
-  }, []);
-
-  // Subtle spontaneous idle micro-postures (humans never freeze or loop like a metronome)
-  useEffect(() => {
-    let cancelled = false;
-    const postures: Array<'center' | 'tilt-left' | 'tilt-right' | 'glance-down'> = [
-      'center',
-      'glance-down',
-      'tilt-left',
-      'center',
-      'tilt-right',
-    ];
-    let idx = 0;
-    let timerId = 0;
-
-    const cycle = () => {
-      const waitMs = 3600 + Math.random() * 2800;
-      timerId = window.setTimeout(() => {
-        if (cancelled) return;
-        idx = (idx + 1) % postures.length;
-        setIdlePosture(postures[idx]);
-        cycle();
+        }, 135);
       }, waitMs);
     };
 
-    cycle();
+    scheduleNextBlink();
     return () => {
       cancelled = true;
-      window.clearTimeout(timerId);
+      if (blinkTimerRef.current !== null) {
+        window.clearTimeout(blinkTimerRef.current);
+      }
     };
   }, []);
-
-  // Natural "attention-shift blink" whenever gaze moves between fields
-  useEffect(() => {
-    const prev = prevFocusRef.current;
-    prevFocusRef.current = focusedField;
-    if (prev !== focusedField && focusedField !== 'mobile') {
-      const t = window.setTimeout(() => {
-        triggerNaturalBlink({ soft: focusedField === null });
-      }, 90);
-      blinkTimersRef.current.push(t);
-    }
-  }, [focusedField]);
-
-  // Natural greeting wave that waves warmly twice and then settles comfortably
-  useEffect(() => {
-    if (waveSettleRef.current !== null) {
-      window.clearTimeout(waveSettleRef.current);
-      waveSettleRef.current = null;
-    }
-    if (focusedField === 'mobile' && showMobile) {
-      setHasSettledWave(false);
-      waveSettleRef.current = window.setTimeout(() => {
-        setHasSettledWave(true);
-      }, 2200);
-    } else {
-      setHasSettledWave(false);
-    }
-  }, [focusedField, showMobile]);
-
-  const schedulePauseReadReaction = () => {
-    if (typingPauseRef.current !== null) {
-      window.clearTimeout(typingPauseRef.current);
-    }
-    setIsTypingPauseNod(false);
-    typingPauseRef.current = window.setTimeout(() => {
-      setIsTypingPauseNod(true);
-      triggerNaturalBlink({ soft: true });
-      typingPauseRef.current = window.setTimeout(() => {
-        setIsTypingPauseNod(false);
-      }, 650);
-    }, 520);
-  };
 
   const triggerErrorFeedback = (message: string) => {
     setError(message);
     setErrorShakeKey((k) => k + 1);
-    triggerNaturalBlink({ soft: false });
   };
 
   const handleEmployeeNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEmployeeName(e.target.value);
     setKeystrokePulse((k) => k + 1);
-    schedulePauseReadReaction();
   };
 
   const handleEmployeeMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
     setEmployeeMobile(digitsOnly);
     setKeystrokePulse((k) => k + 1);
-    if (showMobile) schedulePauseReadReaction();
   };
 
   const navigateWithCelebration = (targetPath: string) => {
@@ -461,130 +346,92 @@ export const LoginPage: React.FC = () => {
     BubbleIcon = CheckCircle2;
   }
 
-  // Keep emotionModeRef synced for the organic blink scheduler
-  useEffect(() => {
-    if (mascotPose === 'hiding') emotionModeRef.current = 'shy';
-    else if (loginSuccess || mascotPose === 'waving' || mascotPose === 'happy') emotionModeRef.current = 'happy';
-    else if (focusedField === 'name') emotionModeRef.current = 'focus';
-    else emotionModeRef.current = 'calm';
-  }, [mascotPose, loginSuccess, focusedField]);
-
-  // Human-natured head/body motion — gentle organic breathing, natural nod, never robotic!
-  const nameTrackX = Math.max(-5, Math.min(5, -5 + trimmedName.length * 0.7));
-  const nameTrackTilt = Math.max(-2.1, Math.min(2.1, -2.1 + trimmedName.length * 0.28));
-  const typingMicroLift = keystrokePulse % 2 === 0 ? 0 : -1.4;
-  const blinkDipY = blinkPhase === 'closing' || blinkPhase === 'hold' ? 1.5 : 0;
-  const blinkSquashY = blinkPhase === 'closing' || blinkPhase === 'hold' ? 0.992 : 1;
-  const idleShiftX = idlePosture === 'tilt-left' ? -2 : idlePosture === 'tilt-right' ? 2 : 0;
-  const idleTilt =
-    idlePosture === 'tilt-left'
-      ? -1.6
-      : idlePosture === 'tilt-right'
-      ? 1.6
-      : idlePosture === 'glance-down'
-      ? -0.5
-      : 0;
-  const idleGlanceY = idlePosture === 'glance-down' ? 2 : 0;
-
+  // Expressive head/body motion choreographed to current emotion & typing position
+  const nameTrackX = Math.max(-6, Math.min(6, -6 + trimmedName.length * 0.85));
+  const nameTrackTilt = Math.max(-2.6, Math.min(2.6, -2.6 + trimmedName.length * 0.36));
+  const typingBob = keystrokePulse % 2 === 0 ? 0 : -2.5;
   const shouldShowBlink = isBlinking && Boolean(MASCOT_BLINK_ASSETS[mascotPose]);
   const showSparkles =
     loginSuccess ||
-    (mascotPose === 'waving' && !hasSettledWave) ||
-    (mascotPose === 'happy' && (isButtonHovered || isTypingPauseNod));
+    mascotPose === 'waving' ||
+    (mascotPose === 'happy' && (isNameReady || isButtonHovered));
 
   const emotionAnimate = loginSuccess
     ? {
         x: 0,
-        y: [0, -7, 0, -4, 0],
-        rotate: [0, -2.8, 2.8, -1.5, 1.2, 0],
-        scale: 1.05,
-        scaleY: 1,
+        y: [0, -10, -2, -8, 0],
+        rotate: [0, -4, 4, -3, 3, 0],
+        scale: 1.06,
       }
     : loading
     ? {
         x: 0,
-        y: [0, -2.5, 0],
-        rotate: [-0.9, 0.9, -0.9],
-        scale: 1.02,
-        scaleY: blinkSquashY,
+        y: [0, -4, 0],
+        rotate: [-1.5, 1.5, -1.5],
+        scale: 1.03,
       }
     : error
     ? {
-        // Gentle empathetic human double-take (not a cartoon rattle)
-        x: [0, -5, 4.5, -3, 1.5, 0],
-        y: [0, 1.5, 0, 2, 0],
-        rotate: [0, -2.2, 1.8, -1.2, 0],
-        scale: 0.995,
-        scaleY: blinkSquashY,
+        x: [0, -8, 8, -6, 5, -2, 0],
+        y: 0,
+        rotate: [0, -2.5, 2.5, -1.5, 1, 0],
+        scale: 0.99,
       }
     : mascotPose === 'hiding'
     ? {
-        // Subtle shy duck-in with soft breathing shoulder rise
-        x: 0,
-        y: [3, 1.5, 3],
-        rotate: [-1.8, 1.2, -1.2],
-        scale: 1.015,
-        scaleY: 1,
+        x: [0, -1.5, 1.5, -1, 0],
+        y: 2 + typingBob * 0.45,
+        rotate: [-2.2, 2.2, -1.5, 0],
+        scale: 1.02,
       }
     : mascotPose === 'waving'
-    ? hasSettledWave
-      ? {
-          x: 0,
-          y: blinkDipY,
-          rotate: 0.6,
-          scale: 1.02,
-          scaleY: blinkSquashY,
-        }
-      : {
-          x: 0,
-          y: [0, -3.5, 0, -2.5, 0],
-          rotate: [0, 3.2, -2, 2.6, -1.2, 0.5],
-          scale: 1.035,
-          scaleY: blinkSquashY,
-        }
+    ? {
+        x: 0,
+        y: [0, -4, 0],
+        rotate: [-2.5, 3.8, -2, 3, -2.5],
+        scale: 1.04,
+      }
     : isButtonHovered
     ? {
         x: 0,
-        y: -4 + blinkDipY,
-        rotate: 1.1,
-        scale: 1.045,
-        scaleY: blinkSquashY,
+        y: -5,
+        rotate: 1.2,
+        scale: 1.05,
       }
     : focusedField === 'name'
     ? {
         x: nameTrackX,
-        y: (isTypingPauseNod ? 2.5 : -1.5 + typingMicroLift) + blinkDipY,
-        rotate: isTypingPauseNod ? nameTrackTilt + 0.8 : nameTrackTilt,
-        scale: isTypingPauseNod ? 1.035 : 1.025,
-        scaleY: blinkSquashY,
+        y: -2 + typingBob,
+        rotate: nameTrackTilt,
+        scale: 1.03,
       }
     : mascotPose === 'happy'
     ? {
-        x: idleShiftX * 0.6,
-        y: idleGlanceY + blinkDipY,
-        rotate: idleTilt * 0.75,
-        scale: 1.018,
-        scaleY: blinkSquashY,
+        x: 0,
+        y: [0, -4, 0],
+        rotate: [-1.2, 1.4, -1.2],
+        scale: 1.02,
       }
     : {
-        x: idleShiftX,
-        y: idleGlanceY + blinkDipY,
-        rotate: idleTilt,
+        x: 0,
+        y: [0, -3.5, 0],
+        rotate: [-1, 1, -1],
         scale: 1,
-        scaleY: blinkSquashY,
       };
 
   const emotionTransition = loginSuccess
-    ? { duration: 0.72, ease: [0.22, 1, 0.36, 1] as const }
+    ? { duration: 0.65, ease: 'easeInOut' as const }
     : loading
-    ? { duration: 1.35, repeat: Infinity, ease: 'easeInOut' as const }
+    ? { duration: 0.9, repeat: Infinity, ease: 'easeInOut' as const }
     : error
-    ? { duration: 0.55, ease: [0.36, 0.07, 0.19, 0.97] as const }
+    ? { duration: 0.45, ease: 'easeOut' as const }
+    : mascotPose === 'waving'
+    ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' as const }
     : mascotPose === 'hiding'
-    ? { duration: 2.8, repeat: Infinity, ease: 'easeInOut' as const }
-    : mascotPose === 'waving' && !hasSettledWave
-    ? { duration: 1.5, ease: [0.22, 1, 0.36, 1] as const }
-    : { type: 'spring' as const, stiffness: 120, damping: 18, mass: 0.9 };
+    ? { duration: 0.55, ease: 'easeOut' as const }
+    : focusedField === 'name' || isButtonHovered
+    ? { type: 'spring' as const, stiffness: 260, damping: 18 }
+    : { duration: 3.4, repeat: Infinity, ease: 'easeInOut' as const };
 
   const bubbleClasses =
     bubbleTone === 'success'
@@ -818,7 +665,7 @@ export const LoginPage: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Preloaded Stacked Mascot Poses + Organic Human Blink Layers */}
+          {/* Preloaded Stacked Mascot Poses + Blink Frames (reactive emotions & 60fps blink!) */}
           <motion.div
             key={error ? `shake-${errorShakeKey}` : 'mascot-stage'}
             animate={emotionAnimate}
@@ -826,57 +673,39 @@ export const LoginPage: React.FC = () => {
             style={{ transformOrigin: '50% 88%' }}
             className="relative w-[186px] h-[186px] sm:w-[202px] sm:h-[202px]"
           >
-            {/* Inner slow human breathing chest/head cycle (4.4s organic inhale/exhale) */}
-            <motion.div
-              animate={{
-                y: [0, -2.6, -2.2, 0.4, 0],
-                scaleY: [1, 1.008, 1.006, 0.997, 1],
-              }}
-              transition={{
-                duration: 4.4,
-                repeat: Infinity,
-                times: [0, 0.36, 0.46, 0.86, 1],
-                ease: 'easeInOut',
-              }}
-              style={{ transformOrigin: '50% 94%' }}
-              className="relative w-full h-full"
-            >
-              {(['thinking', 'hiding', 'waving', 'happy'] as MascotPose[]).map((pose) => {
-                const active = mascotPose === pose;
-                const blinkSrc = MASCOT_BLINK_ASSETS[pose];
-                const poseIsBlinking = active && shouldShowBlink && Boolean(blinkSrc);
-                const blinkOpacityDuration =
-                  blinkPhase === 'closing' ? 'duration-[68ms] ease-in' : 'duration-[135ms] ease-out';
-                return (
-                  <React.Fragment key={pose}>
+            {(['thinking', 'hiding', 'waving', 'happy'] as MascotPose[]).map((pose) => {
+              const active = mascotPose === pose;
+              const blinkSrc = MASCOT_BLINK_ASSETS[pose];
+              const poseIsBlinking = active && shouldShowBlink && Boolean(blinkSrc);
+              return (
+                <React.Fragment key={pose}>
+                  <img
+                    src={MASCOT_ASSETS[pose]}
+                    alt={MASCOT_ALTS[pose]}
+                    aria-hidden={!active || poseIsBlinking}
+                    draggable={false}
+                    className={`absolute inset-0 w-full h-full object-contain object-bottom transition-all duration-200 ease-out drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
+                      active && !poseIsBlinking
+                        ? 'opacity-100 scale-100'
+                        : active && poseIsBlinking
+                        ? 'opacity-0 scale-100 duration-[55ms]'
+                        : 'opacity-0 scale-[0.95] translate-y-1.5'
+                    }`}
+                  />
+                  {blinkSrc && (
                     <img
-                      src={MASCOT_ASSETS[pose]}
-                      alt={MASCOT_ALTS[pose]}
-                      aria-hidden={!active || poseIsBlinking}
+                      src={blinkSrc}
+                      alt=""
+                      aria-hidden="true"
                       draggable={false}
-                      className={`absolute inset-0 w-full h-full object-contain object-bottom drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
-                        active && !poseIsBlinking
-                          ? `opacity-100 scale-100 transition-all ${blinkOpacityDuration}`
-                          : active && poseIsBlinking
-                          ? `opacity-0 scale-100 transition-opacity ${blinkOpacityDuration}`
-                          : 'opacity-0 scale-[0.965] translate-y-1 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                      className={`absolute inset-0 w-full h-full object-contain object-bottom transition-opacity duration-[55ms] ease-out drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
+                        poseIsBlinking ? 'opacity-100 scale-100' : 'opacity-0 scale-100'
                       }`}
                     />
-                    {blinkSrc && (
-                      <img
-                        src={blinkSrc}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        className={`absolute inset-0 w-full h-full object-contain object-bottom transition-opacity drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${blinkOpacityDuration} ${
-                          poseIsBlinking ? 'opacity-100 scale-100' : 'opacity-0 scale-100'
-                        }`}
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </motion.div>
+                  )}
+                </React.Fragment>
+              );
+            })}
           </motion.div>
         </div>
 
