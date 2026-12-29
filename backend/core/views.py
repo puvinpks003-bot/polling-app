@@ -545,7 +545,12 @@ class CompanyPulseTokenRefreshView(views.APIView):
                 status=status.HTTP_401_UNAUTHORIZED
             )
 
-        data = {'access': str(refresh_token.access_token)}
+        access_token = refresh_token.access_token
+        refresh_exp = refresh_token.get('exp')
+        if refresh_exp and access_token.get('exp', refresh_exp) > refresh_exp:
+            access_token['exp'] = refresh_exp
+
+        data = {'access': str(access_token)}
         if settings.SIMPLE_JWT.get('ROTATE_REFRESH_TOKENS'):
             refresh_token.set_jti()
             refresh_token.set_exp()

@@ -29,6 +29,30 @@ export function getTokenExpirationMs(token: string | null): number | null {
   }
 }
 
+export function getStoredSessionExpiryMs(
+  accessToken: string | null = localStorage.getItem('cp_access_token')
+): number | null {
+  const candidates: number[] = [];
+  const stored = Number(localStorage.getItem('cp_session_expires_at'));
+  if (Number.isFinite(stored) && stored > 0) candidates.push(stored);
+
+  const accessExp = getTokenExpirationMs(accessToken);
+  if (accessExp) candidates.push(accessExp);
+
+  const refreshExp = getTokenExpirationMs(localStorage.getItem('cp_refresh_token'));
+  if (refreshExp) candidates.push(refreshExp);
+
+  return candidates.length > 0 ? Math.min(...candidates) : null;
+}
+
+export function isStoredSessionExpired(
+  accessToken: string | null = localStorage.getItem('cp_access_token')
+): boolean {
+  if (!accessToken) return true;
+  const expiresAt = getStoredSessionExpiryMs(accessToken);
+  return expiresAt !== null && Date.now() >= expiresAt;
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL
   ? `${import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '')}/api/v1`
   : '/api/v1';
@@ -50,11 +74,34 @@ const AUTH_SKIP_REFRESH_PATHS = [
 
 let refreshPromise: Promise<string | null> | null = null;
 
+function expireClientSession(): void {
+  clearAuthStorage();
+  window.dispatchEvent(new Event('cp-session-expired'));
+  if (!window.location.pathname.startsWith('/login')) {
+    window.location.href = '/login';
+  }
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   const refreshToken = localStorage.getItem('cp_refresh_token');
   if (!refreshToken) return null;
+
+  // Hard 24-hour cap: never refresh a session that has already expired
+  const refreshExp = getTokenExpirationMs(refreshToken);
+  const storedExp = Number(localStorage.getItem('cp_session_expires_at'));
+  const sessionCapMs = Math.min(
+    ...(
+      [
+        refreshExp,
+        Number.isFinite(storedExp) && storedExp > 0 ? storedExp : null,
+      ].filter((v): v is number => v !== null)
+    )
+  );
+  if (Number.isFinite(sessionCapMs) && Date.now() >= sessionCapMs) {
+    return null;
+  }
 
   refreshPromise = axios
     .post<{ access: string; refresh?: string }>(`${API_BASE}/auth/token/refresh/`, {
@@ -67,8 +114,9 @@ async function refreshAccessToken(): Promise<string | null> {
       if (res.data?.refresh) {
         localStorage.setItem('cp_refresh_token', res.data.refresh);
       }
-      const expMs = getTokenExpirationMs(newAccess) ?? Date.now() + SESSION_DURATION_MS;
-      localStorage.setItem('cp_session_expires_at', String(expMs));
+      const nextExp = getTokenExpirationMs(newAccess) ?? Date.now() + SESSION_DURATION_MS;
+      const cappedExp = Number.isFinite(sessionCapMs) ? Math.min(nextExp, sessionCapMs) : nextExp;
+      localStorage.setItem('cp_session_expires_at', String(cappedExp));
       window.dispatchEvent(new CustomEvent('cp-token-refreshed', { detail: { access: newAccess } }));
       return newAccess;
     })
@@ -80,10 +128,16 @@ async function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
-// Request interceptor to append JWT token
+// Request interceptor to append JWT token and immediately enforce 24-hour expiration
 apiClient.interceptors.request.use((config) => {
+  const requestUrl = config.url || '';
+  const isAuthAction = AUTH_SKIP_REFRESH_PATHS.some((path) => requestUrl.includes(path));
   const token = localStorage.getItem('cp_access_token');
   if (token) {
+    if (!isAuthAction && isStoredSessionExpired(token)) {
+      expireClientSession();
+      return Promise.reject(new axios.Cancel('Session expired after 24 hours. Please log in again.'));
+    }
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
@@ -108,11 +162,7 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       }
 
-      clearAuthStorage();
-      window.dispatchEvent(new Event('cp-session-expired'));
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.href = '/login';
-      }
+      expireClientSession();
     }
     return Promise.reject(error);
   }

@@ -2,7 +2,9 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import {
   authApi,
   clearAuthStorage,
+  getStoredSessionExpiryMs,
   getTokenExpirationMs,
+  isStoredSessionExpired,
   SESSION_DURATION_MS,
 } from '../lib/api';
 import { AdminUser, Employee, UserRole } from '../types';
@@ -23,20 +25,34 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('cp_access_token'));
-  const [role, setRole] = useState<UserRole | null>(() => (localStorage.getItem('cp_user_role') as UserRole) || null);
-  const [user, setUser] = useState<AdminUser | Employee | null>(() => {
-    const raw = localStorage.getItem('cp_user_data');
-    if (raw) {
-      try {
-        return JSON.parse(raw);
-      } catch {
-        return null;
-      }
+function getInitialSession(): {
+  token: string | null;
+  role: UserRole | null;
+  user: AdminUser | Employee | null;
+} {
+  const storedToken = localStorage.getItem('cp_access_token');
+  if (!storedToken || isStoredSessionExpired(storedToken)) {
+    if (storedToken) clearAuthStorage();
+    return { token: null, role: null, user: null };
+  }
+  const storedRole = (localStorage.getItem('cp_user_role') as UserRole) || null;
+  let storedUser: AdminUser | Employee | null = null;
+  const raw = localStorage.getItem('cp_user_data');
+  if (raw) {
+    try {
+      storedUser = JSON.parse(raw);
+    } catch {
+      storedUser = null;
     }
-    return null;
-  });
+  }
+  return { token: storedToken, role: storedRole, user: storedUser };
+}
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const initialSession = getInitialSession();
+  const [token, setToken] = useState<string | null>(initialSession.token);
+  const [role, setRole] = useState<UserRole | null>(initialSession.role);
+  const [user, setUser] = useState<AdminUser | Employee | null>(initialSession.user);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const logout = useCallback(() => {
@@ -51,7 +67,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const persistSession = useCallback(
     (access: string, refresh: string | undefined, userRole: UserRole, userData: AdminUser | Employee) => {
-      const expiresAt = getTokenExpirationMs(access) ?? Date.now() + SESSION_DURATION_MS;
+      const tokenExp = getTokenExpirationMs(access);
+      const refreshExp = getTokenExpirationMs(refresh || null);
+      const maxAllowedExp = Date.now() + SESSION_DURATION_MS;
+      const expiresAt = Math.min(
+        ...(
+          [tokenExp, refreshExp, maxAllowedExp].filter((v): v is number => v !== null)
+        )
+      );
       localStorage.setItem('cp_access_token', access);
       if (refresh) {
         localStorage.setItem('cp_refresh_token', refresh);
@@ -80,11 +103,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
     };
 
+    const handleStorageSync = (event: StorageEvent) => {
+      if (event.key === 'cp_access_token' && !event.newValue) {
+        setToken(null);
+        setRole(null);
+        setUser(null);
+        if (!window.location.pathname.startsWith('/login')) {
+          window.location.href = '/login';
+        }
+      }
+    };
+
     window.addEventListener('cp-token-refreshed', handleTokenRefreshed);
     window.addEventListener('cp-session-expired', handleSessionExpired);
+    window.addEventListener('storage', handleStorageSync);
     return () => {
       window.removeEventListener('cp-token-refreshed', handleTokenRefreshed);
       window.removeEventListener('cp-session-expired', handleSessionExpired);
+      window.removeEventListener('storage', handleStorageSync);
     };
   }, []);
 
@@ -92,6 +128,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const syncSessionWithServer = async () => {
       const storedToken = localStorage.getItem('cp_access_token');
       if (!storedToken) return;
+      if (isStoredSessionExpired(storedToken)) {
+        logout();
+        return;
+      }
 
       try {
         const res = await authApi.getMe();
@@ -115,17 +155,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     syncSessionWithServer();
-  }, []);
+  }, [logout]);
 
-  // Enforce 24-hour login session expiration on active/idle tabs and after device sleep
+  // Enforce strict 24-hour login session expiration on active/idle tabs and after device sleep
   useEffect(() => {
     if (!token) return;
 
-    const storedExpiry = Number(localStorage.getItem('cp_session_expires_at'));
-    const tokenExpiry = getTokenExpirationMs(token);
-    const expiresAt =
-      tokenExpiry || (Number.isFinite(storedExpiry) && storedExpiry > 0 ? storedExpiry : Date.now() + SESSION_DURATION_MS);
-
+    const expiresAt = getStoredSessionExpiryMs(token) ?? Date.now() + SESSION_DURATION_MS;
     const remainingMs = expiresAt - Date.now();
     if (remainingMs <= 0) {
       logout();
