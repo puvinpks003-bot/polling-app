@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { pollApi, analyticsApi } from '../../lib/api';
@@ -54,13 +54,59 @@ const CustomChartTooltip = ({ active, payload }: any) => {
   return null;
 };
 
+const truncateAxisLabel = (text: string, maxChars: number) =>
+  text.length > maxChars ? `${text.slice(0, maxChars - 1).trimEnd()}…` : text;
+
+const wrapAxisLabelLines = (text: string, maxChars: number, maxLines = 2): string[] => {
+  const clean = text.trim();
+  if (!clean) return [''];
+  if (clean.length <= maxChars) return [clean];
+
+  const words = clean.split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const candidate = current ? `${current} ${word}` : word;
+
+    if (candidate.length <= maxChars) {
+      current = candidate;
+      continue;
+    }
+
+    if (current) {
+      lines.push(current);
+      if (lines.length === maxLines - 1) {
+        const rest = words.slice(i).join(' ');
+        lines.push(truncateAxisLabel(rest, maxChars));
+        return lines;
+      }
+      current = word.length <= maxChars ? word : truncateAxisLabel(word, maxChars);
+    } else {
+      lines.push(truncateAxisLabel(word, maxChars));
+      if (lines.length === maxLines) return lines;
+      current = '';
+    }
+  }
+
+  if (current) {
+    lines.push(current.length <= maxChars ? current : truncateAxisLabel(current, maxChars));
+  }
+  return lines.slice(0, maxLines);
+};
+
 interface ClickableTickProps {
   x?: number;
   y?: number;
-  payload?: { value?: string };
+  payload?: { value?: string; index?: number };
   axis: 'x' | 'y';
   selectedValue: string;
   onSelect: (value: string) => void;
+  dotColor?: string;
+  angled?: boolean;
+  maxChars?: number;
+  isDark: boolean;
 }
 
 const ClickableAxisTick: React.FC<ClickableTickProps> = ({
@@ -70,13 +116,81 @@ const ClickableAxisTick: React.FC<ClickableTickProps> = ({
   axis,
   selectedValue,
   onSelect,
+  dotColor,
+  angled = false,
+  maxChars,
+  isDark,
 }) => {
-  const { isDark } = useTheme();
   const label = String(payload?.value || '');
   const isSelected = selectedValue === label;
-  const displayLabel =
-    axis === 'y' && label.length > 16 ? `${label.slice(0, 15)}…` : label;
+  const textFill = isSelected ? '#f97316' : isDark ? '#d4d4d8' : '#374151';
 
+  if (axis === 'y') {
+    const displayLabel = truncateAxisLabel(label, maxChars ?? 20);
+    return (
+      <g
+        transform={`translate(${x},${y})`}
+        onClick={() => label && onSelect(label)}
+        style={{ cursor: label ? 'pointer' : 'default' }}
+      >
+        <title>{label ? `Filter voters by "${label}"` : ''}</title>
+        <text
+          x={dotColor ? -16 : -6}
+          y={4}
+          textAnchor="end"
+          fill={textFill}
+          fontSize={11}
+          fontWeight={isSelected ? 700 : 500}
+        >
+          {displayLabel}
+        </text>
+        {dotColor && (
+          <circle
+            cx={-8}
+            cy={0}
+            r={3.25}
+            fill={dotColor}
+            opacity={selectedValue !== 'all' && !isSelected ? 0.35 : 1}
+          />
+        )}
+      </g>
+    );
+  }
+
+  if (angled) {
+    const displayLabel = truncateAxisLabel(label, maxChars ?? 16);
+    return (
+      <g
+        transform={`translate(${x},${y})`}
+        onClick={() => label && onSelect(label)}
+        style={{ cursor: label ? 'pointer' : 'default' }}
+      >
+        <title>{label ? `Filter voters by "${label}"` : ''}</title>
+        {dotColor && (
+          <circle
+            cx={0}
+            cy={7}
+            r={3.25}
+            fill={dotColor}
+            opacity={selectedValue !== 'all' && !isSelected ? 0.35 : 1}
+          />
+        )}
+        <text
+          x={0}
+          y={19}
+          textAnchor="end"
+          transform="rotate(-35 0 19)"
+          fill={textFill}
+          fontSize={10.5}
+          fontWeight={isSelected ? 700 : 500}
+        >
+          {displayLabel}
+        </text>
+      </g>
+    );
+  }
+
+  const lines = wrapAxisLabelLines(label, maxChars ?? 11, 2);
   return (
     <g
       transform={`translate(${x},${y})`}
@@ -84,16 +198,28 @@ const ClickableAxisTick: React.FC<ClickableTickProps> = ({
       style={{ cursor: label ? 'pointer' : 'default' }}
     >
       <title>{label ? `Filter voters by "${label}"` : ''}</title>
+      {dotColor && (
+        <circle
+          cx={0}
+          cy={8}
+          r={3.25}
+          fill={dotColor}
+          opacity={selectedValue !== 'all' && !isSelected ? 0.35 : 1}
+        />
+      )}
       <text
-        x={axis === 'y' ? -6 : 0}
-        y={axis === 'y' ? 4 : 12}
-        textAnchor={axis === 'y' ? 'end' : 'middle'}
-        fill={isSelected ? '#f97316' : isDark ? '#d4d4d8' : '#374151'}
-        fontSize={11}
+        x={0}
+        y={dotColor ? 22 : 13}
+        textAnchor="middle"
+        fill={textFill}
+        fontSize={10.5}
         fontWeight={isSelected ? 700 : 500}
-        textDecoration={isSelected ? 'underline' : undefined}
       >
-        {displayLabel}
+        {lines.map((line, lineIdx) => (
+          <tspan key={lineIdx} x={0} dy={lineIdx === 0 ? 0 : 13}>
+            {line}
+          </tspan>
+        ))}
       </text>
     </g>
   );
@@ -127,6 +253,24 @@ export const PollResultsPage: React.FC = () => {
   const [chartLayout, setChartLayout] = useState<'horizontal' | 'vertical'>('vertical');
   const [hoveredSlice, setHoveredSlice] = useState<any | null>(null);
   const resultsCaptureRef = useRef<HTMLDivElement>(null);
+  const barChartContainerRef = useRef<HTMLDivElement>(null);
+  const [barChartWidth, setBarChartWidth] = useState<number>(560);
+
+  useEffect(() => {
+    const el = barChartContainerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const nextWidth = Math.round(el.getBoundingClientRect().width);
+      if (nextWidth > 0) setBarChartWidth(nextWidth);
+    };
+
+    updateWidth();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [initialLoading, results?.poll_id, chartLayout]);
 
   const handleScreenshot = async () => {
     const node = resultsCaptureRef.current;
@@ -345,8 +489,30 @@ export const PollResultsPage: React.FC = () => {
     }
   };
 
-  const totalVotes = results?.options?.reduce((sum, o) => sum + o.vote_count, 0) || 0;
-  const maxVotes = results?.options ? Math.max(0, ...results.options.map((o) => o.vote_count)) : 0;
+  const chartOptions = useMemo(() => results?.options || [], [results?.options]);
+  const optionCount = Math.max(1, chartOptions.length);
+  const estimatedPlotWidth = Math.max(180, barChartWidth - 56);
+  const verticalSlotWidth = estimatedPlotWidth / optionCount;
+  const useAngledXLabels = verticalSlotWidth < 88;
+  const verticalMaxChars = useAngledXLabels
+    ? 16
+    : Math.max(9, Math.min(14, Math.floor((verticalSlotWidth - 10) / 6)));
+  const horizontalYAxisWidth = Math.min(175, Math.max(125, Math.round(barChartWidth * 0.31)));
+  const horizontalMaxChars = Math.max(13, Math.floor((horizontalYAxisWidth - 26) / 6.5));
+  const barChartMinHeight =
+    chartLayout === 'horizontal'
+      ? Math.max(340, chartOptions.length * 42 + 48)
+      : 340;
+  const getOptionDotColor = (index?: number, label?: string) => {
+    if (typeof index === 'number' && index >= 0 && index < chartOptions.length) {
+      return GRADIENTS[index % GRADIENTS.length].start;
+    }
+    const foundIdx = label ? chartOptions.findIndex((o) => o.text === label) : -1;
+    return GRADIENTS[(foundIdx >= 0 ? foundIdx : 0) % GRADIENTS.length].start;
+  };
+
+  const totalVotes = chartOptions.reduce((sum, o) => sum + o.vote_count, 0);
+  const maxVotes = chartOptions.length ? Math.max(0, ...chartOptions.map((o) => o.vote_count)) : 0;
   const leaders = results
     ? results.leaders && results.leaders.length > 0
       ? results.leaders
@@ -710,22 +876,22 @@ export const PollResultsPage: React.FC = () => {
           </Card>
 
           {/* Designer Charts Row */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* Options Bar Chart */}
-            <Card className="p-6 relative overflow-hidden flex flex-col justify-between bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <div>
+            <Card className="p-6 h-full relative overflow-hidden flex flex-col bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
+              <div className="flex-1 flex flex-col min-h-0">
+                <div className="flex items-start justify-between gap-3 mb-4 min-h-[44px]">
+                  <div className="min-w-0">
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-lg bg-amber-500/14 border border-amber-500/25 flex items-center justify-center text-amber-400">
+                      <span className="w-7 h-7 rounded-lg bg-amber-500/14 border border-amber-500/25 flex items-center justify-center text-amber-400 shrink-0">
                         <BarChart3 className="w-4 h-4" />
                       </span>
-                      <span>Option Vote Counts</span>
+                      <span className="truncate">Option Vote Counts</span>
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">Total votes recorded per selectable ballot option</p>
                   </div>
                   {/* Vertical / Horizontal Switcher */}
-                  <div data-no-capture="true" className="flex items-center bg-zinc-500/[0.08] p-1 rounded-xl border border-white/[0.08] text-[11px]">
+                  <div data-no-capture="true" className="flex items-center bg-zinc-500/[0.08] p-1 rounded-xl border border-white/[0.08] text-[11px] shrink-0">
                     <button
                       onClick={() => setChartLayout('vertical')}
                       className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
@@ -749,10 +915,19 @@ export const PollResultsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="h-68 w-full mt-2">
-                  <ResponsiveContainer width="100%" height="100%">
+                <div
+                  ref={barChartContainerRef}
+                  className="flex-1 w-full mt-1"
+                  style={{ minHeight: `${barChartMinHeight}px` }}
+                >
+                  <ResponsiveContainer width="100%" height="100%" minHeight={barChartMinHeight}>
                     {chartLayout === 'horizontal' ? (
-                      <BarChart data={results.options} layout="vertical" margin={{ left: 10, right: 30, top: 10, bottom: 10 }}>
+                      <BarChart
+                        data={chartOptions}
+                        layout="vertical"
+                        margin={{ left: 6, right: 24, top: 8, bottom: 12 }}
+                        barCategoryGap="24%"
+                      >
                         <defs>
                           {GRADIENTS.map((g) => (
                             <linearGradient key={g.id} id={g.id} x1="0" y1="0" x2="1" y2="0">
@@ -762,20 +937,32 @@ export const PollResultsPage: React.FC = () => {
                           ))}
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgba(96, 165, 250, 0.12)" horizontal={false} />
-                        <XAxis type="number" stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
+                        <XAxis
+                          type="number"
+                          stroke="#64748b"
+                          fontSize={11}
+                          tickLine={false}
+                          allowDecimals={false}
+                          axisLine={{ stroke: isDark ? 'rgba(148,163,184,0.24)' : 'rgba(15,23,42,0.18)' }}
+                        />
                         <YAxis
                           dataKey="text"
                           type="category"
                           stroke="#94a3b8"
                           fontSize={11}
-                          width={110}
+                          width={horizontalYAxisWidth}
+                          interval={0}
                           tickLine={false}
+                          axisLine={{ stroke: isDark ? 'rgba(148,163,184,0.24)' : 'rgba(15,23,42,0.18)' }}
                           tick={(props: any) => (
                             <ClickableAxisTick
                               {...props}
                               axis="y"
                               selectedValue={effectiveSelectionFilter}
                               onSelect={(val) => handleToggleSelectionFilter(val, true)}
+                              dotColor={getOptionDotColor(props?.payload?.index, props?.payload?.value)}
+                              maxChars={horizontalMaxChars}
+                              isDark={isDark}
                             />
                           )}
                         />
@@ -783,20 +970,24 @@ export const PollResultsPage: React.FC = () => {
                         <Bar
                           dataKey="vote_count"
                           radius={[0, 8, 8, 0]}
-                          barSize={22}
-                          animationDuration={1000}
+                          barSize={20}
+                          background={{
+                            fill: isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(15, 23, 42, 0.04)',
+                            radius: 8,
+                          }}
+                          animationDuration={500}
                           cursor="pointer"
                           onClick={(data: any) => {
                             const label = data?.text || data?.payload?.text;
                             if (label) handleToggleSelectionFilter(label, true);
                           }}
                         >
-                          {results.options.map((opt, index) => {
+                          {chartOptions.map((opt, index) => {
                             const isDimmed = effectiveSelectionFilter !== 'all' && effectiveSelectionFilter !== opt.text;
                             const isSelected = effectiveSelectionFilter === opt.text;
                             return (
                               <Cell
-                                key={`bar-${index}`}
+                                key={`bar-${opt.id ?? index}`}
                                 fill={`url(#${GRADIENTS[index % GRADIENTS.length].id})`}
                                 fillOpacity={isDimmed ? 0.3 : 1}
                                 stroke={isSelected ? '#ffffff' : 'none'}
@@ -808,7 +999,17 @@ export const PollResultsPage: React.FC = () => {
                         </Bar>
                       </BarChart>
                     ) : (
-                      <BarChart data={results.options} layout="horizontal" margin={{ left: -10, right: 10, top: 20, bottom: 25 }}>
+                      <BarChart
+                        data={chartOptions}
+                        layout="horizontal"
+                        margin={{
+                          left: useAngledXLabels ? 18 : 0,
+                          right: 14,
+                          top: 16,
+                          bottom: useAngledXLabels ? 10 : 8,
+                        }}
+                        barCategoryGap="24%"
+                      >
                         <defs>
                           {GRADIENTS.map((g) => (
                             <linearGradient key={`vert-${g.id}`} id={`vert-${g.id}`} x1="0" y1="0" x2="0" y2="1">
@@ -821,36 +1022,58 @@ export const PollResultsPage: React.FC = () => {
                         <XAxis
                           dataKey="text"
                           stroke="#94a3b8"
-                          fontSize={11}
+                          fontSize={10.5}
+                          interval={0}
                           tickLine={false}
+                          height={useAngledXLabels ? 86 : 56}
+                          padding={{
+                            left: useAngledXLabels ? 22 : 8,
+                            right: useAngledXLabels ? 12 : 8,
+                          }}
+                          axisLine={{ stroke: isDark ? 'rgba(148,163,184,0.24)' : 'rgba(15,23,42,0.18)' }}
                           tick={(props: any) => (
                             <ClickableAxisTick
                               {...props}
                               axis="x"
                               selectedValue={effectiveSelectionFilter}
                               onSelect={(val) => handleToggleSelectionFilter(val, true)}
+                              dotColor={getOptionDotColor(props?.payload?.index, props?.payload?.value)}
+                              angled={useAngledXLabels}
+                              maxChars={verticalMaxChars}
+                              isDark={isDark}
                             />
                           )}
                         />
-                        <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
+                        <YAxis
+                          stroke="#64748b"
+                          fontSize={11}
+                          width={32}
+                          tickLine={false}
+                          allowDecimals={false}
+                          axisLine={{ stroke: isDark ? 'rgba(148,163,184,0.24)' : 'rgba(15,23,42,0.18)' }}
+                        />
                         <Tooltip content={<CustomChartTooltip />} wrapperStyle={{ zIndex: 100, pointerEvents: 'none' }} offset={15} />
                         <Bar
                           dataKey="vote_count"
                           radius={[8, 8, 0, 0]}
-                          barSize={32}
-                          animationDuration={1000}
+                          maxBarSize={36}
+                          background={{
+                            fill: isDark ? 'rgba(255, 255, 255, 0.035)' : 'rgba(15, 23, 42, 0.04)',
+                            radius: 8,
+                          }}
+                          animationDuration={500}
                           cursor="pointer"
                           onClick={(data: any) => {
                             const label = data?.text || data?.payload?.text;
                             if (label) handleToggleSelectionFilter(label, true);
                           }}
                         >
-                          {results.options.map((opt, index) => {
+                          {chartOptions.map((opt, index) => {
                             const isDimmed = effectiveSelectionFilter !== 'all' && effectiveSelectionFilter !== opt.text;
                             const isSelected = effectiveSelectionFilter === opt.text;
                             return (
                               <Cell
-                                key={`vert-bar-${index}`}
+                                key={`vert-bar-${opt.id ?? index}`}
                                 fill={`url(#vert-${GRADIENTS[index % GRADIENTS.length].id})`}
                                 fillOpacity={isDimmed ? 0.3 : 1}
                                 stroke={isSelected ? '#ffffff' : 'none'}
@@ -867,45 +1090,45 @@ export const PollResultsPage: React.FC = () => {
               </div>
 
               {/* Quick Summary Pill Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-3 border-t border-blue-400/15 mt-2">
-                <span className="whitespace-nowrap shrink-0">Total Recorded: <strong className="text-white font-mono">{totalVotes}</strong></span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-3 border-t border-blue-400/15 mt-3 min-h-[34px]">
+                <span className="whitespace-nowrap shrink-0">Total Recorded: <strong className="text-white font-mono tabular-nums">{totalVotes}</strong></span>
                 {effectiveSelectionFilter !== 'all' ? (
                   <button
                     type="button"
                     onClick={() => setSelectionFilter('all')}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/14 border border-amber-500/30 text-amber-400 hover:bg-amber-500/22 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/14 border border-amber-500/30 text-amber-400 hover:bg-amber-500/22 cursor-pointer transition-colors max-w-[200px]"
                     title="Click to clear filter"
                   >
-                    <span>Filtered: <strong>{effectiveSelectionFilter}</strong></span>
-                    <span className="text-xs leading-none">✕</span>
+                    <span className="truncate">Filtered: <strong>{effectiveSelectionFilter}</strong></span>
+                    <span className="text-xs leading-none shrink-0">✕</span>
                   </button>
                 ) : (
                   <span className="text-slate-500">Click any bar or label to filter voters</span>
                 )}
-                <span className="whitespace-nowrap shrink-0">Active Choices: <strong className="text-orange-400 font-mono">{results.options.length}</strong></span>
+                <span className="whitespace-nowrap shrink-0">Active Choices: <strong className="text-orange-400 font-mono tabular-nums">{chartOptions.length}</strong></span>
               </div>
             </Card>
 
             {/* Options Donut Chart with Centerpiece Stat Hub */}
-            <Card className="p-6 relative flex flex-col justify-between bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <div>
+            <Card className="p-6 h-full relative flex flex-col bg-gradient-to-br from-[#0c1636]/95 via-[#0a122c]/95 to-[#15113a]/95 border-blue-400/20">
+              <div className="flex-1 flex flex-col min-h-0">
+                <div className="flex items-start justify-between gap-3 mb-4 min-h-[44px]">
+                  <div className="min-w-0">
                     <h3 className="text-base font-bold text-white flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-lg bg-orange-500/14 border border-orange-500/25 flex items-center justify-center text-orange-400">
+                      <span className="w-7 h-7 rounded-lg bg-orange-500/14 border border-orange-500/25 flex items-center justify-center text-orange-400 shrink-0">
                         <Sparkles className="w-4 h-4" />
                       </span>
-                      <span>Vote Percentage Distribution</span>
+                      <span className="truncate">Vote Percentage Distribution</span>
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">Relative ballot share percentage per candidate</p>
                   </div>
-                  <span className="text-[11px] font-mono text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-400/30 font-bold whitespace-nowrap shrink-0">
+                  <span className="text-[11px] font-mono tabular-nums text-emerald-300 bg-emerald-500/15 px-3 py-1 rounded-full border border-emerald-400/30 font-bold whitespace-nowrap shrink-0">
                     {results.participation_rate}% Turnout
                   </span>
                 </div>
 
-                <div className="relative h-72 w-full flex items-center justify-center">
-                  <ResponsiveContainer width="100%" height="100%">
+                <div className="relative flex-1 min-h-[280px] w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%" minHeight={280}>
                     <PieChart>
                       <defs>
                         {GRADIENTS.map((g) => (
@@ -916,7 +1139,7 @@ export const PollResultsPage: React.FC = () => {
                         ))}
                       </defs>
                       <Pie
-                        data={results.options}
+                        data={chartOptions}
                         dataKey="vote_count"
                         nameKey="text"
                         cx="50%"
@@ -925,7 +1148,7 @@ export const PollResultsPage: React.FC = () => {
                         outerRadius={105}
                         paddingAngle={4}
                         cornerRadius={6}
-                        animationDuration={1000}
+                        animationDuration={500}
                         onMouseEnter={(entry) => setHoveredSlice(entry)}
                         onMouseLeave={() => setHoveredSlice(null)}
                         onClick={(entry: any) => {
@@ -933,13 +1156,13 @@ export const PollResultsPage: React.FC = () => {
                           if (label) handleToggleSelectionFilter(label, true);
                         }}
                       >
-                        {results.options.map((opt, index) => {
+                        {chartOptions.map((opt, index) => {
                           const isHovered = hoveredSlice && (hoveredSlice.id === opt.id || hoveredSlice.text === opt.text);
                           const isSelected = effectiveSelectionFilter === opt.text;
                           const isDimmed = effectiveSelectionFilter !== 'all' && !isSelected;
                           return (
                             <Cell
-                              key={`pie-cell-${index}`}
+                              key={`pie-cell-${opt.id ?? index}`}
                               fill={`url(#pie-${GRADIENTS[index % GRADIENTS.length].id})`}
                               fillOpacity={isDimmed ? 0.3 : 1}
                               stroke={isHovered || isSelected ? '#ffffff' : '#070d23'}
@@ -958,28 +1181,28 @@ export const PollResultsPage: React.FC = () => {
 
                   {/* Centerpiece Stat Hub (Dynamic on Hover - Zero Collision) */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
-                    <div className="w-28 h-28 rounded-full bg-[#060b1d]/95 border border-blue-400/25 shadow-[0_0_24px_rgba(37,99,235,0.2)] flex flex-col items-center justify-center backdrop-blur-md px-2 text-center transition-all duration-200">
+                    <div className="w-[116px] h-[116px] rounded-full bg-[#060b1d]/95 border border-blue-400/25 shadow-[0_0_24px_rgba(37,99,235,0.2)] flex flex-col items-center justify-center backdrop-blur-md px-2 text-center transition-colors duration-200">
                       {hoveredSlice ? (
                         <>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400 truncate max-w-[85px]" title={hoveredSlice.text}>
+                          <span className="text-[10px] leading-4 font-bold uppercase tracking-wider text-sky-400 truncate max-w-[90px]" title={hoveredSlice.text}>
                             {hoveredSlice.text}
                           </span>
-                          <span className="text-2xl font-black text-white font-mono leading-none my-0.5">
+                          <span className="text-2xl font-black text-white font-mono tabular-nums leading-7 my-0.5">
                             {hoveredSlice.vote_count}
                           </span>
-                          <span className="text-[10px] font-bold text-sky-400">
+                          <span className="text-[10px] leading-4 font-bold text-sky-400 tabular-nums">
                             {hoveredSlice.percentage}% Share
                           </span>
                         </>
                       ) : (
                         <>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <span className="text-[10px] leading-4 font-bold uppercase tracking-wider text-slate-400">
                             Total Votes
                           </span>
-                          <span className="text-2xl font-black text-white font-mono leading-none my-0.5">
+                          <span className="text-2xl font-black text-white font-mono tabular-nums leading-7 my-0.5">
                             {totalVotes}
                           </span>
-                          <span className="text-[10px] font-semibold text-emerald-400">
+                          <span className="text-[10px] leading-4 font-semibold text-emerald-400 tabular-nums">
                             {results.participation_rate}% Cast
                           </span>
                         </>
@@ -987,50 +1210,52 @@ export const PollResultsPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+              </div>
 
-                {/* Styled Legend Cards (Click to Filter Voters) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2 pt-3 border-t border-blue-400/15">
-                  {results.options.map((opt, index) => {
-                    const grad = GRADIENTS[index % GRADIENTS.length];
-                    const isSelected = effectiveSelectionFilter === opt.text;
-                    return (
-                      <button
-                        type="button"
-                        key={opt.id}
-                        onClick={() => handleToggleSelectionFilter(opt.text, true)}
-                        title={isSelected ? `Clear "${opt.text}" filter` : `Filter voters who chose "${opt.text}"`}
-                        className={`px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-2 text-left cursor-pointer ${
-                          isSelected
-                            ? 'bg-amber-500/18 border-orange-500/65 ring-1 ring-orange-500/35'
-                            : 'bg-zinc-500/[0.06] border-white/[0.08] hover:border-orange-500/40 hover:bg-zinc-500/[0.1]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
-                            style={{ backgroundColor: grad.start, boxShadow: `0 0 8px ${grad.start}80` }}
-                          />
-                          <OptionThumbnail
-                            src={getOptionImage(opt.id)}
-                            alt={opt.text}
-                            size="xs"
-                            isSelected={isSelected}
-                            onError={() => markImageFailed(opt.id)}
-                          />
-                          <span className={`text-xs font-medium truncate ${isSelected ? 'text-white font-semibold' : 'text-slate-200'}`} title={opt.text}>
-                            {opt.text}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs font-mono font-bold text-white">{opt.vote_count}</span>
-                          <span className={`text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-slate-900 border ${grad.border} ${grad.text}`}>
-                            {opt.percentage}%
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+              {/* Styled Legend Cards (Click to Filter Voters) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3 pt-3 border-t border-blue-400/15">
+                {chartOptions.map((opt, index) => {
+                  const grad = GRADIENTS[index % GRADIENTS.length];
+                  const isSelected = effectiveSelectionFilter === opt.text;
+                  return (
+                    <button
+                      type="button"
+                      key={opt.id}
+                      onClick={() => handleToggleSelectionFilter(opt.text, true)}
+                      title={isSelected ? `Clear "${opt.text}" filter` : `Filter voters who chose "${opt.text}"`}
+                      className={`h-[44px] px-3 rounded-xl border transition-all flex items-center justify-between gap-2 text-left cursor-pointer ${
+                        isSelected
+                          ? 'bg-amber-500/18 border-orange-500/65 ring-1 ring-orange-500/35'
+                          : 'bg-zinc-500/[0.06] border-white/[0.08] hover:border-orange-500/40 hover:bg-zinc-500/[0.1]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+                          style={{ backgroundColor: grad.start, boxShadow: `0 0 8px ${grad.start}80` }}
+                        />
+                        <OptionThumbnail
+                          src={getOptionImage(opt.id)}
+                          alt={opt.text}
+                          size="xs"
+                          isSelected={isSelected}
+                          onError={() => markImageFailed(opt.id)}
+                        />
+                        <span className={`text-xs font-medium truncate ${isSelected ? 'text-white' : 'text-slate-200'}`} title={opt.text}>
+                          {opt.text}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-mono font-bold text-white tabular-nums min-w-[1.25rem] text-right">
+                          {opt.vote_count}
+                        </span>
+                        <span className={`text-[11px] font-mono font-bold tabular-nums min-w-[3.4rem] text-center px-1.5 py-0.5 rounded-md bg-slate-900 border ${grad.border} ${grad.text}`}>
+                          {opt.percentage}%
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </Card>
           </div>
