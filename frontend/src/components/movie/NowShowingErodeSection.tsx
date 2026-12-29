@@ -23,9 +23,12 @@ import { MovieEditorModal } from './MovieEditorModal';
 const LANGUAGE_FILTERS = ['All', 'Tamil', 'English', 'Hindi', 'Malayalam'];
 const BMS_ERODE_BASE = 'https://in.bookmyshow.com/explore/movies-erode';
 
+const BAYESIAN_MIN_VOTES = 1000;
+const BAYESIAN_BASE_RATING = 7.0;
+
 function parseNumericRating(rating?: string): number {
   const match = (rating || '').match(/(\d+(?:\.\d+)?)/);
-  return match ? parseFloat(match[1]) : -1;
+  return match ? parseFloat(match[1]) : 0;
 }
 
 function parseNumericVotes(votes?: string): number {
@@ -36,6 +39,19 @@ function parseNumericVotes(votes?: string): number {
   if (match[2] === 'M') return num * 1_000_000;
   if (match[2] === 'K') return num * 1_000;
   return num;
+}
+
+/**
+ * IMDb-style Bayesian weighted score combining rating (R) and vote count (v)
+ * so high ratings with very few votes (e.g., 10/10 with 5 votes) don't outrank
+ * widely voted top movies (e.g., 9.7/10 with 59.9K+ votes).
+ */
+function computeWeightedScore(rating: number, votes: number): number {
+  if (rating <= 0) return -1;
+  return (
+    (votes / (votes + BAYESIAN_MIN_VOTES)) * rating +
+    (BAYESIAN_MIN_VOTES / (votes + BAYESIAN_MIN_VOTES)) * BAYESIAN_BASE_RATING
+  );
 }
 
 export const NowShowingErodeSection: React.FC = () => {
@@ -111,10 +127,21 @@ export const NowShowingErodeSection: React.FC = () => {
           );
 
     return [...base].sort((a, b) => {
-      const ratingDiff = parseNumericRating(b.rating) - parseNumericRating(a.rating);
-      if (ratingDiff !== 0) return ratingDiff;
-      const votesDiff = parseNumericVotes(b.votes) - parseNumericVotes(a.votes);
+      const aRating = parseNumericRating(a.rating);
+      const bRating = parseNumericRating(b.rating);
+      const aVotes = parseNumericVotes(a.votes);
+      const bVotes = parseNumericVotes(b.votes);
+
+      const scoreDiff =
+        computeWeightedScore(bRating, bVotes) - computeWeightedScore(aRating, aVotes);
+      if (scoreDiff !== 0) return scoreDiff;
+
+      const votesDiff = bVotes - aVotes;
       if (votesDiff !== 0) return votesDiff;
+
+      const ratingDiff = bRating - aRating;
+      if (ratingDiff !== 0) return ratingDiff;
+
       return a.title.localeCompare(b.title);
     });
   }, [movies, selectedLang]);
