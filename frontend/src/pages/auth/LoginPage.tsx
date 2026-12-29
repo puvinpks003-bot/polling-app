@@ -547,7 +547,7 @@ export const LoginPage: React.FC = () => {
                     onFocus={() => setFocusedField('name')}
                     onBlur={() => setFocusedField((f) => (f === 'name' ? null : f))}
                     required
-                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                    className={`login-input w-full bg-transparent text-sm font-medium focus:outline-none ${
                       isDark
                         ? 'text-white placeholder:text-zinc-500'
                         : 'text-[#2b1f14] placeholder:text-[#9c8977]'
@@ -643,7 +643,7 @@ export const LoginPage: React.FC = () => {
                     onBlur={() => setFocusedField((f) => (f === 'mobile' ? null : f))}
                     maxLength={10}
                     required
-                    className={`w-full bg-transparent text-sm font-semibold tracking-wider focus:outline-none ${
+                    className={`login-input w-full bg-transparent text-sm font-semibold tracking-wider focus:outline-none ${
                       isDark
                         ? 'text-white placeholder:text-zinc-500'
                         : 'text-[#2b1f14] placeholder:text-[#9c8977]'
@@ -658,8 +658,8 @@ export const LoginPage: React.FC = () => {
                     title={showMobile ? 'Hide mobile number' : 'Show mobile number'}
                     className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                       isDark
-                        ? 'text-zinc-400 hover:text-orange-400 hover:bg-white/[0.06]'
-                        : 'text-[#7a6552] hover:text-orange-600 hover:bg-orange-500/10'
+                        ? 'text-zinc-300 hover:text-orange-400 hover:bg-white/[0.08]'
+                        : 'text-[#6e5640] hover:text-orange-600 hover:bg-[#eadbc4]/85'
                     }`}
                   >
                     {showMobile ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
