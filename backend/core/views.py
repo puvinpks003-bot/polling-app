@@ -2018,21 +2018,51 @@ _GENERIC_OPTION_WORDS = {
 
 class PublicPosterWallView(views.APIView):
     """
-    Returns strictly resolved movie poster URLs (no poll titles, names, IDs, or PII)
-    for the login page poster wall alongside local theater & hotel images.
+    Returns strictly poster URLs of active movies running in Erode
+    (no poll titles, names, IDs, or PII) for the login page poster wall.
     """
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
         import time
 
+        movies_qs = (
+            NowShowingMovie.objects.filter(is_active=True)
+            .exclude(poster_url='')
+            .order_by('display_order', '-updated_at')
+        )
+
+        # Prefer strictly Erode-verified movies (/buytickets/ link or saved Erode theaters)
+        verified_urls: list[str] = []
+        fallback_urls: list[str] = []
+        seen_urls: set[str] = set()
+
+        for movie in movies_qs:
+            url = (movie.poster_url or '').strip()
+            if not url.startswith(('https://', 'http://')) or url in seen_urls:
+                continue
+            seen_urls.add(url)
+            bms_url = (movie.bookmyshow_url or '').strip()
+            is_verified = bool(
+                re.search(r'bookmyshow\.com/movies/[^/]+/[^/]+/buytickets/', bms_url, flags=re.IGNORECASE)
+                or movie.showtimes.exists()
+            )
+            if is_verified:
+                verified_urls.append(url)
+            else:
+                fallback_urls.append(url)
+
+        movie_urls = verified_urls if verified_urls else fallback_urls
+        if movie_urls:
+            return Response({'images': movie_urls}, status=status.HTTP_200_OK)
+
+        # Safety fallback: only if no NowShowingMovie posters exist in DB yet
         polls = (
             Poll.objects.select_related('category')
             .prefetch_related('options')
             .exclude(voting_type__in=['yes_no', 'rating'])
-            .order_by('-created_at')[:30]
+            .order_by('-created_at')[:20]
         )
-
         movie_names: list[str] = []
         seen_names: set[str] = set()
         cover_urls: list[str] = []
@@ -2040,7 +2070,6 @@ class PublicPosterWallView(views.APIView):
         for poll in polls:
             cat_name = (poll.category.name if poll.category else '').strip().lower()
             title_lower = (poll.title or '').strip().lower()
-
             is_movie_category = any(k in cat_name for k in ('movie', 'film', 'cinema'))
             is_movie_title = (
                 any(k in title_lower for k in ('movie', 'film', 'cinema'))
@@ -2066,25 +2095,25 @@ class PublicPosterWallView(views.APIView):
                     continue
                 seen_names.add(norm)
                 movie_names.append(raw)
-                if len(movie_names) >= 16:
+                if len(movie_names) >= 12:
                     break
-            if len(movie_names) >= 16:
+            if len(movie_names) >= 12:
                 break
 
-        cache_key = (tuple(sorted(n.lower() for n in movie_names)), tuple(cover_urls))
+        cache_key = ('fallback', tuple(sorted(n.lower() for n in movie_names)), tuple(cover_urls))
         now = time.monotonic()
         if _POSTER_WALL_CACHE['key'] == cache_key and now < _POSTER_WALL_CACHE['expires_at']:
             return Response({'images': _POSTER_WALL_CACHE['images']}, status=status.HTTP_200_OK)
 
         resolved_urls: list[str] = list(cover_urls)
-        seen_urls = set(resolved_urls)
+        seen_resolved = set(resolved_urls)
         if movie_names:
             try:
                 batch = resolve_option_images_batch(movie_names, 'movie')
                 for name in movie_names:
                     url = str(batch.get(name) or '').strip()
-                    if url.startswith(('https://', 'http://')) and url not in seen_urls:
-                        seen_urls.add(url)
+                    if url.startswith(('https://', 'http://')) and url not in seen_resolved:
+                        seen_resolved.add(url)
                         resolved_urls.append(url)
             except Exception:
                 pass
