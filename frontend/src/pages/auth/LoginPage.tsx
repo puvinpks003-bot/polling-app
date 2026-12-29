@@ -6,12 +6,9 @@ import { ThemeToggleButton } from '../../components/ui';
 import { PollPosterWallBackdrop } from '../../components/auth/PollPosterWallBackdrop';
 import { useTheme } from '../../context/ThemeContext';
 import mascotThinking from '../../assets/login/mascot-thinking.webp';
-import mascotThinkingBlink from '../../assets/login/mascot-thinking-blink.webp';
 import mascotHiding from '../../assets/login/mascot-hiding.webp';
 import mascotWaving from '../../assets/login/mascot-waving.webp';
-import mascotWavingBlink from '../../assets/login/mascot-waving-blink.webp';
 import mascotHappy from '../../assets/login/mascot-happy.webp';
-import mascotHappyBlink from '../../assets/login/mascot-happy-blink.webp';
 import {
   Vote,
   User,
@@ -42,25 +39,12 @@ const MASCOT_ASSETS: Record<MascotPose, string> = {
   happy: mascotHappy,
 };
 
-const MASCOT_BLINK_ASSETS: Partial<Record<MascotPose, string>> = {
-  thinking: mascotThinkingBlink,
-  waving: mascotWavingBlink,
-  happy: mascotHappyBlink,
-};
-
 const MASCOT_ALTS: Record<MascotPose, string> = {
   thinking: 'SG ONE assistant looking down curiously',
   hiding: 'SG ONE assistant covering eyes for privacy',
   waving: 'SG ONE assistant waving warmly',
   happy: 'SG ONE assistant smiling happily',
 };
-
-const EMOTION_PARTICLES: Array<{ id: number; x: number; y: number; delay: number; size: number }> = [
-  { id: 0, x: -78, y: -12, delay: 0, size: 11 },
-  { id: 1, x: 76, y: -18, delay: 0.35, size: 12 },
-  { id: 2, x: -62, y: -56, delay: 0.7, size: 9 },
-  { id: 3, x: 64, y: -58, delay: 0.2, size: 10 },
-];
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -77,17 +61,12 @@ export const LoginPage: React.FC = () => {
   const [employeeMobile, setEmployeeMobile] = useState('');
   const [showMobile, setShowMobile] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
-  const [isBlinking, setIsBlinking] = useState(false);
-  const [isButtonHovered, setIsButtonHovered] = useState(false);
-  const [keystrokePulse, setKeystrokePulse] = useState(0);
-  const [errorShakeKey, setErrorShakeKey] = useState(0);
   const [otpStep, setOtpStep] = useState(false);
   const [otpValue, setOtpValue] = useState('');
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const cooldownRef = useRef<number | null>(null);
   const navTimerRef = useRef<number | null>(null);
-  const blinkTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -97,65 +76,12 @@ export const LoginPage: React.FC = () => {
       if (navTimerRef.current !== null) {
         window.clearTimeout(navTimerRef.current);
       }
-      if (blinkTimerRef.current !== null) {
-        window.clearTimeout(blinkTimerRef.current);
-      }
     };
   }, []);
-
-  // Natural randomized eye-blink loop (with occasional playful double-blink)
-  useEffect(() => {
-    let cancelled = false;
-
-    const scheduleNextBlink = () => {
-      const waitMs = 2400 + Math.random() * 2600;
-      blinkTimerRef.current = window.setTimeout(() => {
-        if (cancelled) return;
-        setIsBlinking(true);
-        const doDouble = Math.random() < 0.28;
-        blinkTimerRef.current = window.setTimeout(() => {
-          if (cancelled) return;
-          setIsBlinking(false);
-          if (doDouble) {
-            blinkTimerRef.current = window.setTimeout(() => {
-              if (cancelled) return;
-              setIsBlinking(true);
-              blinkTimerRef.current = window.setTimeout(() => {
-                if (cancelled) return;
-                setIsBlinking(false);
-                scheduleNextBlink();
-              }, 110);
-            }, 120);
-          } else {
-            scheduleNextBlink();
-          }
-        }, 135);
-      }, waitMs);
-    };
-
-    scheduleNextBlink();
-    return () => {
-      cancelled = true;
-      if (blinkTimerRef.current !== null) {
-        window.clearTimeout(blinkTimerRef.current);
-      }
-    };
-  }, []);
-
-  const triggerErrorFeedback = (message: string) => {
-    setError(message);
-    setErrorShakeKey((k) => k + 1);
-  };
-
-  const handleEmployeeNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmployeeName(e.target.value);
-    setKeystrokePulse((k) => k + 1);
-  };
 
   const handleEmployeeMobileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
     setEmployeeMobile(digitsOnly);
-    setKeystrokePulse((k) => k + 1);
   };
 
   const navigateWithCelebration = (targetPath: string) => {
@@ -177,15 +103,15 @@ export const LoginPage: React.FC = () => {
 
     const digits = employeeMobile.replace(/\D/g, '');
     if (!employeeName.trim()) {
-      triggerErrorFeedback('Please enter your Full Name or Employee ID.');
+      setError('Please enter your Full Name or Employee ID.');
       return;
     }
     if (!digits) {
-      triggerErrorFeedback('Please enter your 10-digit registered mobile number.');
+      setError('Please enter your 10-digit registered mobile number.');
       return;
     }
     if (!/^[6-9]\d{9}$/.test(digits)) {
-      triggerErrorFeedback('Please enter a valid 10-digit mobile number (starts with 6, 7, 8, or 9).');
+      setError('Please enter a valid 10-digit mobile number (starts with 6, 7, 8, or 9).');
       return;
     }
 
@@ -227,7 +153,7 @@ export const LoginPage: React.FC = () => {
         });
       }, 1000);
     } catch (err: any) {
-      triggerErrorFeedback(err.response?.data?.error || 'Authentication failed. Please verify your details.');
+      setError(err.response?.data?.error || 'Authentication failed. Please verify your details.');
     } finally {
       setLoading(false);
     }
@@ -245,7 +171,7 @@ export const LoginPage: React.FC = () => {
       });
       navigateWithCelebration(res?.role === 'admin' ? '/admin' : '/employee');
     } catch (err: any) {
-      triggerErrorFeedback(err.response?.data?.error || 'Verification failed. Please re-check code.');
+      setError(err.response?.data?.error || 'Verification failed. Please re-check code.');
     } finally {
       setLoading(false);
     }
@@ -326,12 +252,6 @@ export const LoginPage: React.FC = () => {
       bubbleTone = 'neutral';
       BubbleIcon = MessageCircle;
     }
-  } else if (isButtonHovered && isNameReady && isMobileValid) {
-    mascotPose = 'happy';
-    bubbleText = "Let's go — tap in!";
-    bubbleSide = 'right';
-    bubbleTone = 'success';
-    BubbleIcon = Sparkles;
   } else if (isNameReady && isMobileValid) {
     mascotPose = 'happy';
     bubbleText = 'Ready when you are!';
@@ -345,93 +265,6 @@ export const LoginPage: React.FC = () => {
     bubbleTone = 'success';
     BubbleIcon = CheckCircle2;
   }
-
-  // Expressive head/body motion choreographed to current emotion & typing position
-  const nameTrackX = Math.max(-6, Math.min(6, -6 + trimmedName.length * 0.85));
-  const nameTrackTilt = Math.max(-2.6, Math.min(2.6, -2.6 + trimmedName.length * 0.36));
-  const typingBob = keystrokePulse % 2 === 0 ? 0 : -2.5;
-  const shouldShowBlink = isBlinking && Boolean(MASCOT_BLINK_ASSETS[mascotPose]);
-  const showSparkles =
-    loginSuccess ||
-    mascotPose === 'waving' ||
-    (mascotPose === 'happy' && (isNameReady || isButtonHovered));
-
-  const emotionAnimate = loginSuccess
-    ? {
-        x: 0,
-        y: [0, -10, -2, -8, 0],
-        rotate: [0, -4, 4, -3, 3, 0],
-        scale: 1.06,
-      }
-    : loading
-    ? {
-        x: 0,
-        y: [0, -4, 0],
-        rotate: [-1.5, 1.5, -1.5],
-        scale: 1.03,
-      }
-    : error
-    ? {
-        x: [0, -8, 8, -6, 5, -2, 0],
-        y: 0,
-        rotate: [0, -2.5, 2.5, -1.5, 1, 0],
-        scale: 0.99,
-      }
-    : mascotPose === 'hiding'
-    ? {
-        x: [0, -1.5, 1.5, -1, 0],
-        y: 2 + typingBob * 0.45,
-        rotate: [-2.2, 2.2, -1.5, 0],
-        scale: 1.02,
-      }
-    : mascotPose === 'waving'
-    ? {
-        x: 0,
-        y: [0, -4, 0],
-        rotate: [-2.5, 3.8, -2, 3, -2.5],
-        scale: 1.04,
-      }
-    : isButtonHovered
-    ? {
-        x: 0,
-        y: -5,
-        rotate: 1.2,
-        scale: 1.05,
-      }
-    : focusedField === 'name'
-    ? {
-        x: nameTrackX,
-        y: -2 + typingBob,
-        rotate: nameTrackTilt,
-        scale: 1.03,
-      }
-    : mascotPose === 'happy'
-    ? {
-        x: 0,
-        y: [0, -4, 0],
-        rotate: [-1.2, 1.4, -1.2],
-        scale: 1.02,
-      }
-    : {
-        x: 0,
-        y: [0, -3.5, 0],
-        rotate: [-1, 1, -1],
-        scale: 1,
-      };
-
-  const emotionTransition = loginSuccess
-    ? { duration: 0.65, ease: 'easeInOut' as const }
-    : loading
-    ? { duration: 0.9, repeat: Infinity, ease: 'easeInOut' as const }
-    : error
-    ? { duration: 0.45, ease: 'easeOut' as const }
-    : mascotPose === 'waving'
-    ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' as const }
-    : mascotPose === 'hiding'
-    ? { duration: 0.55, ease: 'easeOut' as const }
-    : focusedField === 'name' || isButtonHovered
-    ? { type: 'spring' as const, stiffness: 260, damping: 18 }
-    : { duration: 3.4, repeat: Infinity, ease: 'easeInOut' as const };
 
   const bubbleClasses =
     bubbleTone === 'success'
@@ -611,99 +444,27 @@ export const LoginPage: React.FC = () => {
             } transition-colors duration-300`}
           />
 
-          {/* Floating Emotion Sparkles */}
-          <AnimatePresence>
-            {showSparkles &&
-              EMOTION_PARTICLES.map((p) => (
-                <motion.span
-                  key={`${loginSuccess ? 'win' : mascotPose}-${p.id}`}
-                  aria-hidden="true"
-                  initial={{ opacity: 0, scale: 0, x: p.x * 0.55, y: p.y * 0.5 }}
-                  animate={{
-                    opacity: [0, 1, 0],
-                    scale: loginSuccess ? [0.5, 1.35, 0.4] : [0.4, 1, 0.4],
-                    x: p.x,
-                    y: [p.y + 8, p.y - (loginSuccess ? 26 : 12)],
-                    rotate: [0, 90, 180],
-                  }}
-                  exit={{ opacity: 0, scale: 0 }}
-                  transition={{
-                    duration: loginSuccess ? 0.75 : 2.1,
-                    delay: loginSuccess ? p.id * 0.06 : p.delay,
-                    repeat: loginSuccess ? 0 : Infinity,
-                    ease: 'easeInOut',
-                  }}
-                  style={{ fontSize: `${p.size}px` }}
-                  className={`absolute bottom-[82px] left-1/2 z-10 pointer-events-none select-none font-black ${
-                    loginSuccess || bubbleTone === 'success'
-                      ? 'text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.75)]'
-                      : 'text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]'
-                  }`}
-                >
-                  ✦
-                </motion.span>
-              ))}
-          </AnimatePresence>
-
-          {/* Subtle Shy Lock Glint when covering eyes */}
-          <AnimatePresence>
-            {mascotPose === 'hiding' && (
-              <motion.span
-                aria-hidden="true"
-                initial={{ opacity: 0, scale: 0.5, y: 8 }}
-                animate={{ opacity: [0.65, 1, 0.65], scale: [0.95, 1.08, 0.95], y: [0, -5, 0] }}
-                exit={{ opacity: 0, scale: 0.5 }}
-                transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                className={`absolute bottom-[98px] right-[68px] sm:right-[78px] z-20 w-6 h-6 rounded-full flex items-center justify-center border shadow-md ${
-                  isDark
-                    ? 'bg-[#2a1f12]/90 border-amber-400/40 text-amber-300'
-                    : 'bg-white/95 border-amber-300 text-amber-600'
-                }`}
-              >
-                <Lock className="w-3 h-3" />
-              </motion.span>
-            )}
-          </AnimatePresence>
-
-          {/* Preloaded Stacked Mascot Poses + Blink Frames (reactive emotions & 60fps blink!) */}
+          {/* Preloaded Stacked Mascot Poses (instant 0ms switch, gentle breathing motion) */}
           <motion.div
-            key={error ? `shake-${errorShakeKey}` : 'mascot-stage'}
-            animate={emotionAnimate}
-            transition={emotionTransition}
-            style={{ transformOrigin: '50% 88%' }}
+            animate={{ y: [0, -3, 0] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
             className="relative w-[186px] h-[186px] sm:w-[202px] sm:h-[202px]"
           >
             {(['thinking', 'hiding', 'waving', 'happy'] as MascotPose[]).map((pose) => {
               const active = mascotPose === pose;
-              const blinkSrc = MASCOT_BLINK_ASSETS[pose];
-              const poseIsBlinking = active && shouldShowBlink && Boolean(blinkSrc);
               return (
-                <React.Fragment key={pose}>
-                  <img
-                    src={MASCOT_ASSETS[pose]}
-                    alt={MASCOT_ALTS[pose]}
-                    aria-hidden={!active || poseIsBlinking}
-                    draggable={false}
-                    className={`absolute inset-0 w-full h-full object-contain object-bottom transition-all duration-200 ease-out drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
-                      active && !poseIsBlinking
-                        ? 'opacity-100 scale-100'
-                        : active && poseIsBlinking
-                        ? 'opacity-0 scale-100 duration-[55ms]'
-                        : 'opacity-0 scale-[0.95] translate-y-1.5'
-                    }`}
-                  />
-                  {blinkSrc && (
-                    <img
-                      src={blinkSrc}
-                      alt=""
-                      aria-hidden="true"
-                      draggable={false}
-                      className={`absolute inset-0 w-full h-full object-contain object-bottom transition-opacity duration-[55ms] ease-out drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
-                        poseIsBlinking ? 'opacity-100 scale-100' : 'opacity-0 scale-100'
-                      }`}
-                    />
-                  )}
-                </React.Fragment>
+                <img
+                  key={pose}
+                  src={MASCOT_ASSETS[pose]}
+                  alt={MASCOT_ALTS[pose]}
+                  aria-hidden={!active}
+                  draggable={false}
+                  className={`absolute inset-0 w-full h-full object-contain object-bottom transition-all duration-300 ease-out drop-shadow-[0_10px_22px_rgba(0,0,0,0.22)] ${
+                    active
+                      ? 'opacity-100 scale-100 translate-y-0'
+                      : 'opacity-0 scale-[0.96] translate-y-1.5'
+                  }`}
+                />
               );
             })}
           </motion.div>
@@ -782,7 +543,7 @@ export const LoginPage: React.FC = () => {
                     autoComplete="username"
                     placeholder="e.g. Selvakumar or admin"
                     value={employeeName}
-                    onChange={handleEmployeeNameChange}
+                    onChange={(e) => setEmployeeName(e.target.value)}
                     onFocus={() => setFocusedField('name')}
                     onBlur={() => setFocusedField((f) => (f === 'name' ? null : f))}
                     required
@@ -910,8 +671,6 @@ export const LoginPage: React.FC = () => {
               <motion.button
                 type="submit"
                 disabled={loading || loginSuccess}
-                onHoverStart={() => setIsButtonHovered(true)}
-                onHoverEnd={() => setIsButtonHovered(false)}
                 whileHover={{ scale: loading || loginSuccess ? 1 : 1.015 }}
                 whileTap={{ scale: loading || loginSuccess ? 1 : 0.985 }}
                 className={`w-full h-[50px] rounded-2xl text-sm font-bold text-white keep-white flex items-center justify-center gap-2 transition-all cursor-pointer mt-2 shadow-[0_10px_24px_-6px_rgba(234,88,12,0.5)] disabled:cursor-default ${
