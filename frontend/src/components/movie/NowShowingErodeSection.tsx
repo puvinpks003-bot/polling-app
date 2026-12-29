@@ -2,14 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  AlertCircle,
+  CheckCircle2,
   Clapperboard,
   ExternalLink,
   Film,
   MapPin,
   Pencil,
   Plus,
+  RefreshCw,
   Star,
   Ticket,
+  X,
 } from 'lucide-react';
 import { moviesApi } from '../../lib/api';
 import { NowShowingMovie } from '../../types';
@@ -42,6 +46,12 @@ export const NowShowingErodeSection: React.FC = () => {
   const [failedPosters, setFailedPosters] = useState<Record<number, boolean>>({});
   const [editingMovie, setEditingMovie] = useState<NowShowingMovie | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [tmdbConfigured, setTmdbConfigured] = useState<boolean | null>(null);
+  const [syncingTmdb, setSyncingTmdb] = useState(false);
+  const [syncBanner, setSyncBanner] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,10 +66,41 @@ export const NowShowingErodeSection: React.FC = () => {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+    moviesApi
+      .tmdbStatus()
+      .then((res) => {
+        if (!cancelled) setTmdbConfigured(Boolean(res?.configured));
+      })
+      .catch(() => {
+        if (!cancelled) setTmdbConfigured(false);
+      });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const handleSyncTmdb = async () => {
+    if (syncingTmdb) return;
+    setSyncingTmdb(true);
+    setSyncBanner(null);
+    try {
+      const res = await moviesApi.syncTmdb(8);
+      setMovies(Array.isArray(res.movies) ? res.movies : []);
+      setFailedPosters({});
+      setSyncBanner({
+        type: 'success',
+        message: `Synced ${res.created} new · Updated ${res.updated} from TMDB (${res.fetched} fetched). Existing BookMyShow links & showtimes preserved.`,
+      });
+    } catch (err: any) {
+      const msg =
+        err?.response?.data?.error ||
+        err?.message ||
+        'Could not sync movies from TMDB.';
+      setSyncBanner({ type: 'error', message: msg });
+    } finally {
+      setSyncingTmdb(false);
+    }
+  };
 
   const filteredMovies = useMemo(() => {
     const base =
@@ -130,6 +171,20 @@ export const NowShowingErodeSection: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <button
             type="button"
+            onClick={handleSyncTmdb}
+            disabled={syncingTmdb || tmdbConfigured === false}
+            title={
+              tmdbConfigured === false
+                ? 'Configure TMDB_API_KEY in backend/.env to enable live sync'
+                : 'Fetch latest India Now Playing movies from TMDB without overwriting BookMyShow links'
+            }
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-semibold bg-emerald-500/12 hover:bg-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-500/35 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingTmdb ? 'animate-spin' : ''}`} />
+            {syncingTmdb ? 'Syncing...' : 'Sync Live TMDB'}
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setEditingMovie(null);
               setEditorOpen(true);
@@ -151,6 +206,35 @@ export const NowShowingErodeSection: React.FC = () => {
           </a>
         </div>
       </div>
+
+      {/* TMDB Sync Status Banner */}
+      {syncBanner && (
+        <div
+          role="status"
+          className={`mb-3.5 px-3 py-2 rounded-xl border text-[11.5px] font-medium flex items-center justify-between gap-2 ${
+            syncBanner.type === 'success'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          }`}
+        >
+          <span className="inline-flex items-center gap-2 min-w-0">
+            {syncBanner.type === 'success' ? (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span className="truncate">{syncBanner.message}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setSyncBanner(null)}
+            aria-label="Dismiss sync status"
+            className="p-0.5 rounded hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Language Filter Chips */}
       <div className="flex items-center gap-1.5 flex-wrap mb-4">
@@ -315,7 +399,7 @@ export const NowShowingErodeSection: React.FC = () => {
 
       <p className="text-[10.5px] text-zinc-500 mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
         <span>
-          Live theater showtimes &amp; seat selection open directly on BookMyShow (Erode).
+          Movie catalog &amp; posters can be synced live via TMDB API · Theater showtimes &amp; seat selection open on BookMyShow (Erode).
         </span>
         <span className="text-zinc-400">
           Hover any card &amp; click the pencil icon to paste its exact BookMyShow link.

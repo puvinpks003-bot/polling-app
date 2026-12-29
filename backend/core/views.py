@@ -34,6 +34,7 @@ from .auth import (
 )
 from .image_resolver import resolve_option_images_batch
 from .trailer_resolver import resolve_movie_trailer
+from .tmdb_client import is_tmdb_configured, fetch_now_playing_india, sync_tmdb_movies_to_db
 
 
 # ==========================================
@@ -2170,6 +2171,47 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             self.get_serializer(self.get_queryset(), many=True).data,
             status=status.HTTP_200_OK,
         )
+
+    @action(detail=False, methods=['get'], url_path='tmdb-status')
+    def tmdb_status(self, request):
+        return Response({'configured': is_tmdb_configured()}, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=['get'], url_path='tmdb-discover')
+    def tmdb_discover(self, request):
+        if not is_tmdb_configured():
+            return Response(
+                {'error': 'TMDB credentials are not configured on the server.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        try:
+            items = fetch_now_playing_india(limit=16)
+            return Response({'movies': items}, status=status.HTTP_200_OK)
+        except Exception as exc:
+            return Response(
+                {'error': f'Could not fetch live TMDB listings: {exc}'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+    @action(detail=False, methods=['post'], url_path='sync-tmdb')
+    def sync_tmdb(self, request):
+        if not is_tmdb_configured():
+            return Response(
+                {'error': 'TMDB credentials are not configured on the server.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        try:
+            max_add = max(1, min(20, int(request.data.get('max_add', 8))))
+        except (TypeError, ValueError):
+            max_add = 8
+        try:
+            summary = sync_tmdb_movies_to_db(max_add=max_add)
+        except Exception as exc:
+            return Response(
+                {'error': f'TMDB sync failed: {exc}'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+        movies = self.get_serializer(self.get_queryset(), many=True).data
+        return Response({**summary, 'movies': movies}, status=status.HTTP_200_OK)
 
 
 class MovieShowtimeViewSet(viewsets.ModelViewSet):

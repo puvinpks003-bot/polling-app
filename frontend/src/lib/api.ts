@@ -499,6 +499,24 @@ export const moviesApi = {
     const res = await apiClient.post<NowShowingMovie[]>('/movies/resolve-missing-posters/');
     return Array.isArray(res.data) ? res.data : [];
   },
+  tmdbStatus: async () => {
+    const res = await apiClient.get<{ configured: boolean }>('/movies/tmdb-status/');
+    return res.data;
+  },
+  tmdbDiscover: async () => {
+    const res = await apiClient.get<{ movies: Partial<NowShowingMovie>[] }>('/movies/tmdb-discover/');
+    return res.data;
+  },
+  syncTmdb: async (maxAdd = 8) => {
+    const res = await apiClient.post<{
+      created: number;
+      updated: number;
+      skipped: number;
+      fetched: number;
+      movies: NowShowingMovie[];
+    }>('/movies/sync-tmdb/', { max_add: maxAdd });
+    return res.data;
+  },
 };
 
 export const showtimesApi = {
