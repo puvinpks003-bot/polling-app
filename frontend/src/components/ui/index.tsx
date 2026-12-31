@@ -25,11 +25,11 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const base =
-    'inline-flex items-center justify-center font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 disabled:pointer-events-none disabled:opacity-50 rounded-xl cursor-pointer';
+    'inline-flex items-center justify-center font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 dark:focus-visible:ring-teal-400/60 disabled:pointer-events-none disabled:opacity-50 rounded-xl cursor-pointer';
 
   const variants = {
     primary:
-      'bg-gradient-to-b from-[#fb923c] to-[#ea580c] hover:from-[#fdba74] hover:to-[#f97316] text-white shadow-[0_6px_18px_rgba(234,88,12,0.32)] ring-1 ring-white/20 active:scale-[0.98]',
+      'v32-btn-primary text-white active:scale-[0.98]',
     secondary:
       'v32-btn-secondary bg-[#24252a] hover:bg-[#2d2f35] text-zinc-100 border border-white/[0.09]',
     outline:

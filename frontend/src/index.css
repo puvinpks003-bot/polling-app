@@ -464,6 +464,23 @@ html.dark .v32-input::placeholder {
   color: #94a3b8 !important;
 }
 
+.v32-btn-primary {
+  background: linear-gradient(180deg, #0f766e 0%, #115e59 100%);
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(153, 246, 228, 0.3),
+    0 6px 20px rgba(20, 184, 166, 0.28);
+}
+
+.v32-btn-primary:hover {
+  background: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+  border-color: rgba(94, 234, 212, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(204, 251, 241, 0.4),
+    0 8px 24px rgba(45, 212, 191, 0.36);
+}
+
 html.dark .v32-btn-secondary {
   background-color: #0e2228;
   border-color: rgba(45, 212, 191, 0.22);
@@ -512,6 +529,23 @@ html.light .v32-input {
 
 html.light .v32-input::placeholder {
   color: #52525b !important;
+}
+
+html.light .v32-btn-primary {
+  background: linear-gradient(180deg, #ea580c 0%, #c2410c 100%);
+  border: 1px solid rgba(154, 52, 18, 0.45);
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 237, 213, 0.35),
+    0 6px 18px rgba(194, 65, 12, 0.28);
+}
+
+html.light .v32-btn-primary:hover {
+  background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+  border-color: rgba(154, 52, 18, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 237, 213, 0.45),
+    0 8px 22px rgba(194, 65, 12, 0.34);
 }
 
 html.light .v32-btn-secondary {
