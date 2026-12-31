@@ -180,7 +180,8 @@ html.light .v32-nav-tray {
 .v32-pill-btn:hover {
   background: linear-gradient(180deg, rgba(20, 52, 60, 0.95) 0%, rgba(14, 36, 43, 0.98) 100%);
   border-color: rgba(45, 212, 191, 0.42);
-  color: #f0fdfa;
+  color: #ffffff;
+  text-shadow: 0 0 10px rgba(94, 234, 212, 0.35);
 }
 
 html.light .v32-pill-btn {
@@ -699,6 +700,34 @@ html.dark label.text-slate-300 {
   color: #f1f5f9;
 }
 
+/* Hover Title Brightening — Dark Mode (Teal Abyss) */
+html.dark .v32-card:hover .kpi-title,
+html.dark .group:hover .kpi-title,
+html.dark .group:hover [class*="group-hover:text-zinc-100"],
+html.dark .group:hover [class*="group-hover:text-zinc-200"],
+html.dark .group:hover [class*="group-hover:text-slate-200"],
+html.dark .group:hover [class*="group-hover:text-white"],
+html.dark [class*="hover:text-white"]:hover,
+html.dark [class*="hover:text-zinc-100"]:hover,
+html.dark [class*="hover:text-zinc-200"]:hover {
+  color: #ffffff !important;
+  text-shadow: 0 0 12px rgba(94, 234, 212, 0.38);
+}
+
+html.dark .v32-card:hover h2,
+html.dark .v32-card:hover h3,
+html.dark .v32-card:hover .kpi-title {
+  color: #ffffff !important;
+  text-shadow: 0 0 12px rgba(94, 234, 212, 0.32);
+}
+
+html.dark .group:hover [class*="group-hover:text-orange-400"],
+html.dark .group:hover [class*="group-hover:text-teal-300"],
+html.dark [class*="hover:text-orange-400"]:hover {
+  color: #5eead4 !important;
+  text-shadow: 0 0 10px rgba(45, 212, 191, 0.42);
+}
+
 /* Protect dark hero/spotlight cards from Light Mode text/surface flips */
 html.light .keep-dark-surface .text-white,
 html.light .keep-dark-surface h1,
@@ -896,6 +925,25 @@ html.light textarea::placeholder {
 
 html.light label:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="text-emerald-"]):not([class*="text-amber-"]):not([class*="text-orange-"]):not([class*="text-rose-"]):not([class*="text-teal-"]):not([class*="text-sky-"]):not([class*="text-blue-"]):not([class*="text-purple-"]) {
   color: #18181b;
+}
+
+/* Hover Title Brightening — Light Mode (Warm Sand) */
+html.light .v32-card:hover .kpi-title,
+html.light .group:hover .kpi-title,
+html.light .v32-card:hover h3:not(.keep-white) {
+  color: #c2410c !important;
+}
+
+html.light .group:hover [class*="group-hover:text-zinc-200"]:not(.v32-wood-sidebar *):not(.keep-dark-surface *),
+html.light .group:hover [class*="group-hover:text-slate-200"]:not(.v32-wood-sidebar *):not(.keep-dark-surface *),
+html.light .group:hover [class*="group-hover:text-white"]:not(.v32-wood-sidebar *):not(.keep-dark-surface *) {
+  color: #09090b !important;
+}
+
+html.light .group:hover [class*="group-hover:text-orange-400"]:not(.v32-wood-sidebar *):not(.keep-dark-surface *),
+html.light .group:hover [class*="group-hover:text-orange-600"]:not(.v32-wood-sidebar *):not(.keep-dark-surface *),
+html.light [class*="hover:text-orange-400"]:not(.v32-wood-sidebar *):not(.keep-dark-surface *):hover {
+  color: #c2410c !important;
 }
 
 /* Deepen accents slightly for WCAG AA in Light Mode */

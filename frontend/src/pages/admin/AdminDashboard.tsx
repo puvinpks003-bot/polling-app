@@ -186,10 +186,10 @@ const KpiStatCard: React.FC<KpiCardProps> = ({
           onClick();
         }
       }}
-      className="mobile-snap-item w-[178px] sm:w-auto h-full v32-card group rounded-2xl p-3.5 sm:p-5 border flex flex-col justify-between cursor-pointer transition-all hover:border-orange-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
+      className="mobile-snap-item w-[178px] sm:w-auto h-full v32-card group rounded-2xl p-3.5 sm:p-5 border flex flex-col justify-between cursor-pointer transition-all hover:border-orange-500/45 dark:hover:border-teal-400/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 dark:focus-visible:ring-teal-400/50"
     >
       <div className="flex items-start justify-between gap-2 sm:gap-3">
-        <p className="text-xs sm:text-[13px] font-medium text-zinc-400 group-hover:text-zinc-200 transition-colors leading-snug">
+        <p className="kpi-title text-xs sm:text-[13px] font-medium text-zinc-400 group-hover:text-orange-600 dark:group-hover:text-white transition-all leading-snug">
           {title}
         </p>
         <div
@@ -215,7 +215,7 @@ const KpiStatCard: React.FC<KpiCardProps> = ({
         </div>
       </div>
 
-      <div className="hidden sm:flex mt-4 pt-3 border-t border-white/[0.06] items-center justify-between text-[11px] font-semibold text-zinc-400 group-hover:text-orange-400 transition-colors">
+      <div className="hidden sm:flex mt-4 pt-3 border-t border-white/[0.06] items-center justify-between text-[11px] font-semibold text-zinc-400 group-hover:text-orange-600 dark:group-hover:text-teal-300 transition-colors">
         <span>View more</span>
         <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
       </div>
@@ -744,10 +744,10 @@ export const AdminDashboard: React.FC = () => {
                   key={row.label}
                   type="button"
                   onClick={() => navigate(row.path)}
-                  className="text-left group cursor-pointer rounded-xl p-3.5 bg-zinc-500/[0.06] border border-white/[0.08] hover:border-orange-500/40 hover:bg-zinc-500/[0.1] transition-all flex flex-col justify-between min-h-[104px]"
+                  className="text-left group cursor-pointer rounded-xl p-3.5 bg-zinc-500/[0.06] border border-white/[0.08] hover:border-orange-500/40 dark:hover:border-teal-400/50 hover:bg-zinc-500/[0.1] transition-all flex flex-col justify-between min-h-[104px]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-xs font-semibold text-zinc-200 group-hover:text-orange-400 transition-colors min-w-0">
+                    <span className="flex items-center gap-2 text-xs font-semibold text-zinc-200 group-hover:text-orange-600 dark:group-hover:text-teal-300 transition-colors min-w-0">
                       <span className={`w-2 h-2 rounded-full shrink-0 ${row.dot}`} />
                       <span className="truncate">{row.shortLabel}</span>
                     </span>
@@ -878,7 +878,7 @@ export const AdminDashboard: React.FC = () => {
                         >
                           <td className="py-3 pl-2.5 pr-3 max-w-[260px]">
                             <p
-                              className="text-[13px] font-semibold text-white group-hover:text-orange-400 transition-colors truncate"
+                              className="text-[13px] font-semibold text-white group-hover:text-orange-600 dark:group-hover:text-teal-300 transition-colors truncate"
                               title={poll.title}
                             >
                               {poll.title}
