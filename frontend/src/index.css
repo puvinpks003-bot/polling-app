@@ -587,65 +587,65 @@ html.dark [class*="divide-blue-400/"] > :not(:first-child) {
   border-color: rgba(45, 212, 191, 0.12) !important;
 }
 
-/* Teal Abyss Dark Mode — Crisp High-Contrast Typography & Inputs (Light Mode untouched) */
+/* Teal Abyss Dark Mode — Bright Crisp White Typography & Inputs (Light Mode untouched) */
 html.dark .text-white:not(.keep-white) {
-  color: #f0fdfa;
+  color: #ffffff;
 }
 
 html.dark .text-zinc-100,
 html.dark .text-slate-100 {
-  color: #e6fffb;
+  color: #ffffff;
 }
 
 html.dark .text-zinc-200,
 html.dark .text-slate-200 {
-  color: #ccf7f0;
+  color: rgba(255, 255, 255, 0.94);
 }
 
 html.dark .text-zinc-300,
 html.dark .text-slate-300 {
-  color: #b2eae1;
+  color: rgba(255, 255, 255, 0.88);
 }
 
 html.dark .text-zinc-400,
 html.dark .text-slate-400 {
-  color: #8fd6cb;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 html.dark .text-zinc-500,
 html.dark .text-slate-500 {
-  color: #6fbfb4;
+  color: rgba(255, 255, 255, 0.68);
 }
 
 html.dark .text-zinc-600,
 html.dark .text-slate-600 {
-  color: #59a89d;
+  color: rgba(255, 255, 255, 0.58);
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html.dark select,
 html.dark textarea {
-  color: #ecfffc;
-  border-color: rgba(45, 212, 191, 0.22);
+  color: #ffffff;
+  border-color: rgba(45, 212, 191, 0.24);
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: rgba(153, 246, 228, 0.56);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
 html.dark select:focus,
 html.dark textarea:focus {
   border-color: #2dd4bf;
-  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.18);
+  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.2);
 }
 
 html.dark label.text-zinc-400,
 html.dark label.text-slate-400,
 html.dark label.text-zinc-300,
 html.dark label.text-slate-300 {
-  color: #a9e5dc;
+  color: rgba(255, 255, 255, 0.92);
 }
 
 /* Protect dark hero/spotlight cards from Light Mode text/surface flips */
