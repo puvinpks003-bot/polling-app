@@ -768,7 +768,7 @@ export const PollResultsPage: React.FC = () => {
         <div ref={resultsCaptureRef} className="space-y-6">
           {/* Header Summary Banner (V32 warm walnut-espresso dark banner — crisp in BOTH themes) */}
           <Card className="keep-dark-surface relative overflow-hidden p-6 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-[#2b1a10] via-[#1c1816] to-[#261810] shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
-            <div className="pointer-events-none absolute -top-24 right-16 w-64 h-64 rounded-full bg-orange-500/18 blur-3xl" />
+            <div className="pointer-events-none absolute -top-24 right-16 w-64 h-64 rounded-full bg-orange-500/18 dark:bg-teal-400/15 blur-3xl" />
             <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-2">

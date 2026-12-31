@@ -608,21 +608,29 @@ html.dark [class*="bg-[#070f24]"],
 html.dark [class*="bg-[#09101E]"],
 html.dark [class*="bg-[#060d24]"],
 html.dark [class*="bg-[#121316]"],
+html.dark [class*="bg-[#121318]"],
+html.dark [class*="bg-[#121319]"],
 html.dark [class*="bg-[#18191d]"],
 html.dark [class*="bg-[#24252a]"],
-html.dark [class*="bg-slate-950"]:not([class*="bg-slate-950/90"]),
-html.dark [class*="bg-slate-900"]:not(.keep-dark-surface) {
+html.dark [class*="bg-slate-950"]:not([class*="bg-slate-950/90"]):not([class*="bg-gradient-to-t"]),
+html.dark [class*="bg-slate-900"]:not(.keep-dark-surface):not([class*="bg-gradient-to-t"]),
+html.dark [class*="bg-zinc-950"]:not([class*="bg-gradient-to-t"]),
+html.dark [class*="bg-zinc-900"]:not(.keep-dark-surface):not([class*="bg-gradient-to-t"]) {
   background-color: #071418 !important;
 }
 
-html.dark [class*="from-[#0c1636]"][class*="to-[#15113a]"],
-html.dark [class*="from-[#0c1636]"][class*="to-[#17123b]"],
-html.dark [class*="from-[#0b1536]"][class*="to-[#060b1d]"],
-html.dark [class*="from-[#0d183b]"][class*="to-[#050a18]"],
-html.dark [class*="from-[#0d183b]"][class*="to-[#070f24]"],
-html.dark [class*="from-[#0b1533]"][class*="to-[#09122d]"],
-html.dark [class*="from-[#0d183b]"][class*="to-[#09122d]"] {
-  background-image: linear-gradient(180deg, #0e2228 0%, #09181d 100%) !important;
+html.dark [class*="bg-slate-800"]:not(.keep-dark-surface):not([class*="bg-gradient-to-t"]),
+html.dark [class*="bg-zinc-800"]:not(.keep-dark-surface):not([class*="bg-gradient-to-t"]) {
+  background-color: #0e2228 !important;
+}
+
+/* Harmonize ALL legacy deep-navy card gradients (including /95 & via-* variants) to Teal Abyss */
+html.dark [class*="from-[#0c1636]"],
+html.dark [class*="from-[#0b1536]"],
+html.dark [class*="from-[#0d183b]"],
+html.dark [class*="from-[#0b1533]"],
+html.dark [class*="from-[#09122b]"] {
+  background-image: linear-gradient(180deg, rgba(14, 34, 40, 0.88) 0%, rgba(9, 24, 29, 0.92) 100%) !important;
 }
 
 html.dark [class*="from-[#091538]"][class*="to-[#1a1246]"] {
@@ -630,12 +638,66 @@ html.dark [class*="from-[#091538]"][class*="to-[#1a1246]"] {
   border-color: rgba(45, 212, 191, 0.28) !important;
 }
 
-html.dark [class*="border-blue-400/"]:not(.v32-keep-border) {
+html.dark [class*="border-blue-400/"]:not(.v32-keep-border),
+html.dark [class*="border-slate-800"]:not(.v32-keep-border),
+html.dark [class*="border-slate-700"]:not(.v32-keep-border),
+html.dark [class*="border-zinc-800"]:not(.v32-keep-border),
+html.dark [class*="border-zinc-700"]:not(.v32-keep-border) {
   border-color: rgba(45, 212, 191, 0.16) !important;
 }
 
-html.dark [class*="divide-blue-400/"] > :not(:first-child) {
+html.dark [class*="divide-blue-400/"] > :not(:first-child),
+html.dark [class*="divide-slate-800"] > :not(:first-child),
+html.dark [class*="divide-zinc-800"] > :not(:first-child) {
   border-color: rgba(45, 212, 191, 0.12) !important;
+}
+
+/* Harmonize remaining orange primary pill/tab buttons to Teal Abyss in Dark Mode */
+html.dark button[class*="from-[#fb923c]"][class*="to-[#ea580c]"],
+html.dark a[class*="from-[#fb923c]"][class*="to-[#ea580c]"] {
+  background-image: linear-gradient(180deg, #0f766e 0%, #115e59 100%) !important;
+  border: 1px solid rgba(45, 212, 191, 0.38) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(153, 246, 228, 0.3), 0 6px 20px rgba(20, 184, 166, 0.26) !important;
+}
+
+html.dark button[class*="from-[#fb923c]"][class*="to-[#ea580c]"]:hover,
+html.dark a[class*="from-[#fb923c]"][class*="to-[#ea580c]"]:hover {
+  background-image: linear-gradient(180deg, #0d9488 0%, #0f766e 100%) !important;
+  border-color: rgba(94, 234, 212, 0.55) !important;
+}
+
+html.dark button[class*="bg-orange-600"],
+html.dark button[class*="bg-orange-500"]:not(.w-11):not(.w-10):not(.rounded-full) {
+  background-color: #0f766e !important;
+  border-color: rgba(45, 212, 191, 0.38) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(20, 184, 166, 0.24) !important;
+}
+
+html.dark button[class*="bg-orange-600"]:hover {
+  background-color: #0d9488 !important;
+}
+
+/* Native select dropdown options in Dark Mode */
+html.dark select option {
+  background-color: #0b1d22;
+  color: #f1f5f9;
+}
+
+/* Recharts axes, grids, and tooltips in Dark Mode */
+html.dark .recharts-cartesian-axis-tick-value tspan {
+  fill: #cbd5e1 !important;
+}
+
+html.dark .recharts-cartesian-grid line {
+  stroke: rgba(45, 212, 191, 0.1) !important;
+}
+
+html.dark .recharts-tooltip-wrapper [class*="bg-[#121316]"] {
+  background-color: #08171b !important;
+  border-color: rgba(45, 212, 191, 0.28) !important;
+  color: #ffffff !important;
 }
 
 /* Teal Abyss Dark Mode — D1 Pure Crisp White Typography & Inputs */
