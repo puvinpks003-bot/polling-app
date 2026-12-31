@@ -55,7 +55,7 @@ export const NowShowingErodeSection: React.FC = () => {
   const [editingMovie, setEditingMovie] = useState<NowShowingMovie | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [scheduleLabel, setScheduleLabel] = useState<string>('Daily at 6:00 AM IST');
+  const [scheduleLabel, setScheduleLabel] = useState<string>('Daily at 9:00 AM IST');
   const [syncing, setSyncing] = useState(false);
   const [syncBanner, setSyncBanner] = useState<{
     type: 'success' | 'error';
@@ -425,7 +425,7 @@ export const NowShowingErodeSection: React.FC = () => {
 
       <p className="text-[10.5px] text-zinc-500 mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
         <span>
-          Combines all Erode theaters (BookMyShow &amp; District) via seats.movie · Syncs daily at 6:00 AM IST.
+          Combines all Erode theaters (BookMyShow &amp; District) via seats.movie · Syncs daily at 9:00 AM IST.
         </span>
         <span className="text-zinc-400">
           Click any movie poster to open live showtimes &amp; best seats.

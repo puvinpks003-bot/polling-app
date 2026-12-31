@@ -2220,9 +2220,9 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             'tmdb_configured': is_tmdb_configured(),
             'apify_configured': is_apify_configured(),
             **info,
-            'schedule': '0 6 * * *',
+            'schedule': '0 9 * * *',
             'timezone': 'Asia/Kolkata',
-            'schedule_label': 'Daily at 6:00 AM IST',
+            'schedule_label': 'Daily at 9:00 AM IST',
         }, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=['get'], url_path='sync-status', permission_classes=[permissions.IsAuthenticated])
@@ -2234,9 +2234,9 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             'tmdb_configured': is_tmdb_configured(),
             'apify_configured': is_apify_configured(),
             **info,
-            'schedule': '0 6 * * *',
+            'schedule': '0 9 * * *',
             'timezone': 'Asia/Kolkata',
-            'schedule_label': 'Daily at 6:00 AM IST',
+            'schedule_label': 'Daily at 9:00 AM IST',
         }, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=['get'], url_path='tmdb-discover')

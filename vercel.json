@@ -10,7 +10,7 @@
   },
   "schedules": {
     "daily-movie-sync": {
-      "schedule": "0 6 * * *",
+      "schedule": "0 9 * * *",
       "timezone": "Asia/Kolkata",
       "path": "/api/v1/movies/daily-sync/",
       "requestMethod": "POST"
