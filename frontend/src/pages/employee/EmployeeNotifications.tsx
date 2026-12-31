@@ -39,8 +39,8 @@ export const EmployeeNotifications: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 w-full">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-black tracking-tight text-white">Notifications</h1>
           <p className="text-sm text-slate-400">Updates regarding new surveys and voting confirmations</p>

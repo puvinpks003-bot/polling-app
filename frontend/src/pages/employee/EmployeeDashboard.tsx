@@ -381,8 +381,8 @@ export const EmployeeDashboard: React.FC = () => {
       </motion.section>
 
       {/* Compact 4-Card Metric Strip (horizontal snap strip on phones; 2x2 / 4-col grid on sm:+) */}
-      <div className="mobile-snap-row gap-3 pb-0.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3.5 sm:overflow-visible">
-        <Card className="mobile-snap-item w-[138px] sm:w-auto p-3.5 sm:p-5 hover:border-orange-500/30 transition-colors">
+      <div className="mobile-snap-row gap-3 pb-0.5 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3.5 sm:overflow-visible items-stretch">
+        <Card className="mobile-snap-item w-[138px] sm:w-auto h-full flex flex-col justify-between p-3.5 sm:p-5 hover:border-orange-500/30 transition-colors">
           <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Open Polls</p>
           <p
             className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${
@@ -393,7 +393,7 @@ export const EmployeeDashboard: React.FC = () => {
           </p>
         </Card>
 
-        <Card className="mobile-snap-item w-[138px] sm:w-auto p-3.5 sm:p-5 hover:border-emerald-500/30 transition-colors">
+        <Card className="mobile-snap-item w-[138px] sm:w-auto h-full flex flex-col justify-between p-3.5 sm:p-5 hover:border-emerald-500/30 transition-colors">
           <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Votes Cast</p>
           <p
             className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${
@@ -404,7 +404,7 @@ export const EmployeeDashboard: React.FC = () => {
           </p>
         </Card>
 
-        <Card className="mobile-snap-item w-[138px] sm:w-auto p-3.5 sm:p-5 hover:border-amber-500/30 transition-colors">
+        <Card className="mobile-snap-item w-[138px] sm:w-auto h-full flex flex-col justify-between p-3.5 sm:p-5 hover:border-amber-500/30 transition-colors">
           <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Completed</p>
           <p
             className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${
@@ -415,7 +415,7 @@ export const EmployeeDashboard: React.FC = () => {
           </p>
         </Card>
 
-        <Card className="mobile-snap-item w-[156px] sm:w-auto p-3.5 sm:p-5 hover:border-orange-500/30 transition-colors">
+        <Card className="mobile-snap-item w-[156px] sm:w-auto h-full flex flex-col justify-between p-3.5 sm:p-5 hover:border-orange-500/30 transition-colors">
           <p className="text-[11px] sm:text-xs font-medium text-zinc-400">Participation</p>
           <p
             className={`text-2xl sm:text-[28px] font-black tracking-tight tabular-nums leading-none mt-1.5 sm:mt-2 ${

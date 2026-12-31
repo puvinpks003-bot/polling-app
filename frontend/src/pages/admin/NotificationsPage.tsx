@@ -39,7 +39,7 @@ export const NotificationsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4 w-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-black tracking-tight text-white">Notifications</h1>

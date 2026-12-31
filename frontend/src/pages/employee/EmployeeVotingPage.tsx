@@ -351,14 +351,14 @@ export const EmployeeVotingPage: React.FC = () => {
                 .filter((i): i is { id: number; text: string; src: string } => Boolean(i.src));
               if (carouselItems.length >= 2) {
                 return (
-                  <div className="mobile-snap-row gap-2.5 px-3 pt-3 pb-1">
+                  <div className="mobile-snap-row flex overflow-x-auto snap-x snap-mandatory gap-2.5 px-3 pt-3 pb-1">
                     {carouselItems.map((item) => {
                       const isPicked = selectedOptionIds.includes(item.id) || (poll.my_selections || []).includes(item.id);
                       return (
                         <div
                           key={item.id}
                           onClick={() => !hasVoted && !isClosed && handleOptionToggle(item.id)}
-                          className={`mobile-snap-item relative w-[76%] h-48 rounded-2xl overflow-hidden border transition-colors ${
+                          className={`mobile-snap-item shrink-0 snap-start relative w-[76%] h-48 rounded-2xl overflow-hidden border transition-colors ${
                             isPicked ? 'border-orange-500 ring-2 ring-orange-500/35' : isDark ? 'border-white/[0.08]' : 'border-zinc-200'
                           }`}
                         >

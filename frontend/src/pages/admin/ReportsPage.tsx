@@ -44,7 +44,7 @@ export const ReportsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 max-w-5xl">
+    <div className="space-y-4 w-full">
       <div>
         <h1 className="text-2xl font-black tracking-tight text-white">Reports &amp; Exports</h1>
         <p className="text-xs text-zinc-400 mt-0.5">

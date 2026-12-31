@@ -23,7 +23,7 @@ export const EmployeeVotingHistory: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-4 w-full">
       <div>
         <h1 className="text-2xl font-black tracking-tight text-white">Your Voting History</h1>
         <p className="text-sm text-slate-400">All surveys and company ballots you have participated in</p>

@@ -283,7 +283,7 @@ export const NowShowingErodeSection: React.FC = () => {
 
       {/* Poster Grid — Direct Redirect to seats.movie */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-8 gap-3.5">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
             <div key={i} className="space-y-2">
               <div className="v32-shimmer aspect-[2/3] w-full rounded-xl" />
@@ -303,7 +303,7 @@ export const NowShowingErodeSection: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-8 gap-3.5">
           {filteredMovies.map((movie, idx) => {
             const hasPoster = Boolean(movie.poster_url) && !failedPosters[movie.id];
             const targetUrl = getMovieSeatsUrl(movie);

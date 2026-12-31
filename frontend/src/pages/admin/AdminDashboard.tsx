@@ -180,7 +180,7 @@ const KpiStatCard: React.FC<KpiCardProps> = ({
           onClick();
         }
       }}
-      className="mobile-snap-item w-[178px] sm:w-auto v32-card group rounded-2xl p-3.5 sm:p-5 border flex flex-col justify-between cursor-pointer transition-all hover:border-orange-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
+      className="mobile-snap-item w-[178px] sm:w-auto h-full v32-card group rounded-2xl p-3.5 sm:p-5 border flex flex-col justify-between cursor-pointer transition-all hover:border-orange-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
     >
       <div className="flex items-start justify-between gap-2 sm:gap-3">
         <p className="text-xs sm:text-[13px] font-medium text-zinc-400 group-hover:text-zinc-200 transition-colors leading-snug">
@@ -429,7 +429,7 @@ export const AdminDashboard: React.FC = () => {
   return (
     <div className="space-y-4">
       {/* Row 1: 4 Equal KPI Stat Cards (horizontal snap strip on phones; 2x2 / 4-col grid on sm:+) */}
-      <div className="mobile-snap-row gap-3 pb-0.5 sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-4 sm:overflow-visible">
+      <div className="mobile-snap-row gap-3 pb-0.5 sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-4 sm:overflow-visible items-stretch">
         <KpiStatCard
           title="Total Votes"
           value={data.total_votes}
