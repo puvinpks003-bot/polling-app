@@ -36,7 +36,6 @@ export const CreateEditPoll: React.FC = () => {
   const [votingType, setVotingType] = useState<
     'single_choice' | 'multiple_choice' | 'yes_no' | 'rating'
   >('single_choice');
-  const [allowComments, setAllowComments] = useState(true);
   const [resultsVisibility, setResultsVisibility] = useState<
     'always' | 'after_voting' | 'after_closing' | 'admin_only'
   >('after_voting');
@@ -150,7 +149,7 @@ export const CreateEditPoll: React.FC = () => {
             ? targetedEmployeeIds
             : [],
         anonymous_voting: false,
-        allow_comments: allowComments,
+        allow_comments: false,
         results_visibility: resultsVisibility,
         start_datetime: toKolkataIsoString(startDatetime),
         end_datetime: toKolkataIsoString(endDatetime),
@@ -288,31 +287,6 @@ export const CreateEditPoll: React.FC = () => {
               onChange={(e) => setEndDatetime(e.target.value)}
               className="[color-scheme:dark]"
             />
-          </div>
-
-          {/* Allow Comments Toggle (styled like Status toggle in V32) */}
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-zinc-500/[0.06] border border-white/[0.07]">
-            <div>
-              <p className="text-xs font-bold text-white">Allow employee comments</p>
-              <p className="text-[11px] text-zinc-400 mt-0.5">
-                Let voters share quick feedback under the poll.
-              </p>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={allowComments}
-              onClick={() => setAllowComments((v) => !v)}
-              className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
-                allowComments ? 'bg-orange-500' : 'bg-zinc-600'
-              }`}
-            >
-              <span
-                className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                  allowComments ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
           </div>
 
           {/* Audience Targeting */}
