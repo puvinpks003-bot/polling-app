@@ -367,6 +367,14 @@ html.light .glass-capture-solid .v32-card {
     0 1px 0 rgba(153, 246, 228, 0.12);
 }
 
+html.light .v32-clock-panel {
+  background: linear-gradient(180deg, #120d0a 0%, #1a130e 100%);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 220, 180, 0.14);
+}
+
 /* Tactile deep crimson Log Out button (rich contrast against walnut wood) */
 .v32-logout-btn {
   background: linear-gradient(180deg, #b91c1c 0%, #8f1d1d 55%, #731616 100%);
@@ -396,6 +404,14 @@ html.light .glass-capture-solid .v32-card {
   color: #042f2e;
   box-shadow:
     inset 0 1px 0 rgba(204, 251, 241, 0.72),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+html.light .v32-section-badge {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  color: #1c1008;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 220, 0.7),
     0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
@@ -805,32 +821,41 @@ html.light .v32-topbar .text-zinc-200 {
 }
 
 html.light .v32-topbar .text-zinc-400 {
-  color: #6b7280;
+  color: #4f3c2a;
 }
 
 html.light .text-slate-100:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
 html.light .text-zinc-100:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
-  color: #111827 !important;
+  color: #140d07 !important;
 }
 
 html.light .text-slate-200:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
 html.light .text-zinc-200:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
-  color: #1f2937 !important;
+  color: #1f160d !important;
 }
 
 html.light .text-slate-300:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
 html.light .text-zinc-300:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
-  color: #374151 !important;
+  color: #2f2216 !important;
 }
 
 html.light .text-slate-400:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
 html.light .text-zinc-400:not(.v32-wood-sidebar *) {
-  color: #6b7280 !important;
+  color: #4a3726 !important;
 }
 
 html.light .text-slate-500:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
 html.light .text-zinc-500:not(.v32-wood-sidebar *) {
-  color: #6b7280 !important;
+  color: #56412d !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #6b533b !important;
+}
+
+html.light label {
+  color: #2b1f14;
 }
 
 /* Deepen accents slightly for WCAG AA in Light Mode */
