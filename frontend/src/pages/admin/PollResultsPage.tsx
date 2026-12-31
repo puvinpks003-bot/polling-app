@@ -21,13 +21,13 @@ import {
 
 // Extraordinary Designer Color Tokens & Gradients
 const GRADIENTS = [
-  { id: 'grad-orange', start: '#fb923c', end: '#ea580c', text: 'text-orange-400', border: 'border-orange-500/30' },
-  { id: 'grad-emerald', start: '#34d399', end: '#059669', text: 'text-emerald-400', border: 'border-emerald-500/30' },
-  { id: 'grad-amber', start: '#fbbf24', end: '#d97706', text: 'text-amber-400', border: 'border-amber-500/30' },
-  { id: 'grad-rose', start: '#fb7185', end: '#e11d48', text: 'text-rose-400', border: 'border-rose-500/30' },
-  { id: 'grad-stone', start: '#a8a29e', end: '#57534e', text: 'text-stone-400', border: 'border-stone-500/30' },
-  { id: 'grad-gold', start: '#f59e0b', end: '#b45309', text: 'text-amber-400', border: 'border-amber-500/30' },
-  { id: 'grad-teal', start: '#2dd4bf', end: '#0d9488', text: 'text-teal-400', border: 'border-teal-500/30' },
+  { id: 'grad-orange', start: '#fb923c', end: '#ea580c', text: 'text-orange-400', border: 'border-orange-500/30', rgb: '251, 146, 60', chipDarkText: '#fdba74', chipLightText: '#c2410c' },
+  { id: 'grad-emerald', start: '#34d399', end: '#059669', text: 'text-emerald-400', border: 'border-emerald-500/30', rgb: '52, 211, 153', chipDarkText: '#6ee7b7', chipLightText: '#047857' },
+  { id: 'grad-amber', start: '#fbbf24', end: '#d97706', text: 'text-amber-400', border: 'border-amber-500/30', rgb: '251, 191, 36', chipDarkText: '#fde68a', chipLightText: '#b45309' },
+  { id: 'grad-rose', start: '#fb7185', end: '#e11d48', text: 'text-rose-400', border: 'border-rose-500/30', rgb: '251, 113, 133', chipDarkText: '#fda4af', chipLightText: '#be123c' },
+  { id: 'grad-stone', start: '#a8a29e', end: '#57534e', text: 'text-stone-400', border: 'border-stone-500/30', rgb: '168, 162, 158', chipDarkText: '#e7e5e4', chipLightText: '#44403c' },
+  { id: 'grad-gold', start: '#f59e0b', end: '#b45309', text: 'text-amber-400', border: 'border-amber-500/30', rgb: '245, 158, 11', chipDarkText: '#fcd34d', chipLightText: '#92400e' },
+  { id: 'grad-teal', start: '#2dd4bf', end: '#0d9488', text: 'text-teal-400', border: 'border-teal-500/30', rgb: '45, 212, 191', chipDarkText: '#5eead4', chipLightText: '#0f766e' },
 ];
 
 const CustomChartTooltip = ({ active, payload }: any) => {
@@ -509,6 +509,21 @@ export const PollResultsPage: React.FC = () => {
     }
     const foundIdx = label ? chartOptions.findIndex((o) => o.text === label) : -1;
     return GRADIENTS[(foundIdx >= 0 ? foundIdx : 0) % GRADIENTS.length].start;
+  };
+  const getSelectionChartToken = (label: string) => {
+    const normalized = label.trim().toLowerCase();
+    const foundIdx = chartOptions.findIndex(
+      (o) => o.text.trim().toLowerCase() === normalized
+    );
+    return GRADIENTS[(foundIdx >= 0 ? foundIdx : 0) % GRADIENTS.length];
+  };
+  const getSelectionChipStyle = (label: string): React.CSSProperties => {
+    const token = getSelectionChartToken(label);
+    return {
+      backgroundColor: `rgba(${token.rgb}, ${isDark ? 0.14 : 0.12})`,
+      borderColor: `rgba(${token.rgb}, ${isDark ? 0.42 : 0.4})`,
+      color: isDark ? token.chipDarkText : token.chipLightText,
+    };
   };
 
   const totalVotes = chartOptions.reduce((sum, o) => sum + o.vote_count, 0);
@@ -1478,15 +1493,19 @@ export const PollResultsPage: React.FC = () => {
                         </Button>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {voter.selections.map((sel, sIdx) => (
-                          <span
-                            key={sIdx}
-                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-500/14 border border-orange-500/30 text-orange-400"
-                          >
-                            <CheckCircle2 className="w-3 h-3 shrink-0" />
-                            <span>{sel}</span>
-                          </span>
-                        ))}
+                        {voter.selections.map((sel, sIdx) => {
+                          const token = getSelectionChartToken(sel);
+                          return (
+                            <span
+                              key={sIdx}
+                              style={getSelectionChipStyle(sel)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                            >
+                              <CheckCircle2 className="w-3 h-3 shrink-0" style={{ color: token.start }} />
+                              <span>{sel}</span>
+                            </span>
+                          );
+                        })}
                       </div>
                       <div className="flex items-center gap-1.5 text-[10.5px] font-mono text-slate-400">
                         <Clock className="w-3 h-3 shrink-0" />
@@ -1568,12 +1587,14 @@ export const PollResultsPage: React.FC = () => {
                                 );
                               }
 
+                              const token = getSelectionChartToken(sel);
                               return (
                                 <span
                                   key={sIdx}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-500/14 border border-orange-500/30 text-orange-400"
+                                  style={getSelectionChipStyle(sel)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
                                 >
-                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: token.start }} />
                                   <span>{sel}</span>
                                 </span>
                               );
