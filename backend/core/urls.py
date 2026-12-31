@@ -6,7 +6,7 @@ from .views import (
     EmployeeViewSet, DepartmentViewSet, PollCategoryViewSet, PollViewSet,
     PollCommentViewSet, VotingHistoryView, DashboardAnalyticsView, ExportReportView,
     NotificationViewSet, AuditLogViewSet, PublicPosterWallView,
-    NowShowingMovieViewSet, MovieShowtimeViewSet
+    NowShowingMovieViewSet, MovieShowtimeViewSet, DailyMovieSyncView
 )
 
 router = DefaultRouter()
@@ -37,6 +37,9 @@ urlpatterns = [
 
     # Public login poster wall (strictly image URLs, zero PII)
     path('public/poster-wall/', PublicPosterWallView.as_view(), name='public-poster-wall'),
+
+    # Daily automated movie sync (CRON_SECRET or admin JWT)
+    path('movies/daily-sync/', DailyMovieSyncView.as_view(), name='daily-movie-sync'),
 
     # Router endpoints
     path('', include(router.urls)),

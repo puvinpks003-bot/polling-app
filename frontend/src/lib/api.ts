@@ -500,7 +500,17 @@ export const moviesApi = {
     return Array.isArray(res.data) ? res.data : [];
   },
   tmdbStatus: async () => {
-    const res = await apiClient.get<{ configured: boolean }>('/movies/tmdb-status/');
+    const res = await apiClient.get<{
+      configured: boolean;
+      last_synced_at?: string | null;
+      last_source?: string | null;
+      last_summary?: { created: number; updated: number; skipped: number; fetched: number } | null;
+      age_hours?: number | null;
+      is_stale?: boolean;
+      schedule?: string;
+      timezone?: string;
+      schedule_label?: string;
+    }>('/movies/tmdb-status/');
     return res.data;
   },
   tmdbDiscover: async () => {
@@ -513,8 +523,22 @@ export const moviesApi = {
       updated: number;
       skipped: number;
       fetched: number;
+      synced_at?: string;
       movies: NowShowingMovie[];
     }>('/movies/sync-tmdb/', { max_add: maxAdd });
+    return res.data;
+  },
+  dailySync: async (options?: { max_add?: number; force?: boolean }) => {
+    const res = await apiClient.post<{
+      created: number;
+      updated: number;
+      skipped: number;
+      fetched: number;
+      skipped_fresh?: boolean;
+      last_synced_at?: string | null;
+      synced_at?: string;
+      source?: string;
+    }>('/movies/daily-sync/', options ?? {});
     return res.data;
   },
 };

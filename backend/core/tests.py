@@ -1871,6 +1871,212 @@ class CompanyPulseMasterWorkflowTests(APITestCase):
         self.assertEqual(del_res.status_code, status.HTTP_204_NO_CONTENT)
 
 
+class DailyMovieSyncTests(APITestCase):
+
+    def setUp(self):
+        from core.models import NowShowingMovie
+        NowShowingMovie.objects.all().delete()
+        self.admin = AdminUser.objects.create_superuser(
+            username='movie_admin',
+            email='movie_admin@test.com',
+            password='MovieAdmin@123',
+        )
+        self.verified_movie = NowShowingMovie.objects.create(
+            title='Avengers: Doomsday',
+            city='Erode',
+            languages='English, Hindi, Tamil, Telugu',
+            certification='UA13+',
+            rating='8.3/10',
+            votes='330K+',
+            genres='Action, Sci-Fi',
+            runtime='',
+            poster_url='https://example.com/avengers.jpg',
+            bookmyshow_url='https://in.bookmyshow.com/movies/erode/avengers-doomsday/buytickets/ET00439706',
+            is_active=True,
+            display_order=1,
+        )
+        self.regional_movie = NowShowingMovie.objects.create(
+            title='Irandu Vaanam',
+            city='Erode',
+            languages='Tamil',
+            certification='UA13+',
+            rating='9.7/10',
+            votes='59.9K+',
+            genres='Drama',
+            runtime='2h 10m',
+            poster_url='https://example.com/irandu.jpg',
+            bookmyshow_url='https://in.bookmyshow.com/movies/erode/irandu-vaanam/buytickets/ET00518849',
+            is_active=True,
+            display_order=2,
+        )
+
+    def _mock_tmdb_items(self):
+        return [
+            {
+                'tmdb_id': 1,
+                'title': 'Avengers: Doomsday',
+                'city': 'Erode',
+                'languages': 'English',
+                'certification': 'UA13+',
+                'rating': '8.4/10',
+                'votes': '340.0K+',
+                'vote_count': 340000,
+                'genres': 'Action, Sci-Fi',
+                'runtime': '2h 45m',
+                'poster_url': 'https://image.tmdb.org/t/p/w500/new_avengers.jpg',
+                'release_date': '2026-12-18',
+                'is_upcoming': False,
+                'bookmyshow_url': 'https://in.bookmyshow.com/explore/movies-erode?languages=english',
+            },
+            {
+                'tmdb_id': 2,
+                'title': 'Irandu Vaanam',
+                'city': 'Erode',
+                'languages': 'Tamil',
+                'certification': 'UA13+',
+                'rating': '7.1/10',
+                'votes': '120',
+                'vote_count': 120,
+                'genres': 'Drama',
+                'runtime': '2h 10m',
+                'poster_url': 'https://image.tmdb.org/t/p/w500/irandu.jpg',
+                'release_date': '2026-12-20',
+                'is_upcoming': False,
+                'bookmyshow_url': 'https://in.bookmyshow.com/explore/movies-erode?languages=tamil',
+            },
+            {
+                'tmdb_id': 3,
+                'title': 'Jumanji: Open World',
+                'city': 'Erode',
+                'languages': 'English',
+                'certification': 'UA13+',
+                'rating': '7.9/10',
+                'votes': '12.5K+',
+                'vote_count': 12500,
+                'genres': 'Adventure, Comedy',
+                'runtime': '2h 05m',
+                'poster_url': 'https://image.tmdb.org/t/p/w500/jumanji.jpg',
+                'release_date': '2027-01-05',
+                'is_upcoming': True,
+                'bookmyshow_url': 'https://in.bookmyshow.com/explore/movies-erode?languages=english',
+            },
+        ]
+
+    def test_smart_sync_updates_higher_votes_and_protects_curated_movies(self):
+        from unittest.mock import patch
+        from core.models import AuditLog, NowShowingMovie
+        from core.tmdb_client import sync_tmdb_movies_to_db
+
+        with patch('core.tmdb_client.fetch_now_playing_india', return_value=self._mock_tmdb_items()):
+            summary = sync_tmdb_movies_to_db(max_add=5, source='scheduled', actor_name='test-cron')
+
+        self.assertEqual(summary['updated'], 1)
+        self.assertEqual(summary['created'], 1)
+        self.assertEqual(summary['skipped'], 1)
+
+        # Higher TMDB vote count updates existing rating/votes/runtime without touching BMS URL
+        self.verified_movie.refresh_from_db()
+        self.assertEqual(self.verified_movie.rating, '8.4/10')
+        self.assertEqual(self.verified_movie.votes, '340.0K+')
+        self.assertEqual(self.verified_movie.runtime, '2h 45m')
+        self.assertIn('/buytickets/ET00439706', self.verified_movie.bookmyshow_url)
+
+        # Sparse TMDB votes must NOT overwrite rich curated BookMyShow stats
+        self.regional_movie.refresh_from_db()
+        self.assertEqual(self.regional_movie.rating, '9.7/10')
+        self.assertEqual(self.regional_movie.votes, '59.9K+')
+
+        # Newly discovered movie stays inactive (Unverified)
+        new_movie = NowShowingMovie.objects.get(title='Jumanji: Open World')
+        self.assertFalse(new_movie.is_active)
+
+        # AuditLog entry recorded
+        self.assertTrue(AuditLog.objects.filter(action='MOVIE_SYNC', user_type='system').exists())
+
+    def test_daily_sync_endpoint_auth_and_idempotency(self):
+        import os
+        from unittest.mock import patch
+        from core.models import AuditLog
+
+        url = reverse('daily-movie-sync')
+
+        # 1. Unauthenticated request rejected
+        res_unauth = self.client.post(url, format='json')
+        self.assertEqual(res_unauth.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        with patch.dict(os.environ, {'CRON_SECRET': 'super-secret-cron-token-1234', 'TMDB_API_KEY': 'fake-key'}, clear=False):
+            # 2. Wrong CRON_SECRET rejected
+            res_bad = self.client.post(url, HTTP_AUTHORIZATION='Bearer wrong-token', format='json')
+            self.assertEqual(res_bad.status_code, status.HTTP_401_UNAUTHORIZED)
+
+            # 3. Valid CRON_SECRET succeeds and runs sync
+            with patch('core.tmdb_client.fetch_now_playing_india', return_value=self._mock_tmdb_items()) as mock_fetch:
+                res_ok = self.client.post(
+                    url,
+                    HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
+                    format='json',
+                )
+                self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
+                self.assertFalse(res_ok.data['skipped_fresh'])
+                self.assertEqual(res_ok.data['updated'], 1)
+                self.assertEqual(res_ok.data['created'], 1)
+                self.assertEqual(mock_fetch.call_count, 1)
+
+                # 4. Immediate repeat call skips hitting TMDB (idempotent)
+                res_repeat = self.client.post(
+                    url,
+                    HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
+                    format='json',
+                )
+                self.assertEqual(res_repeat.status_code, status.HTTP_200_OK)
+                self.assertTrue(res_repeat.data['skipped_fresh'])
+                self.assertEqual(mock_fetch.call_count, 1)
+
+                # 5. force=True bypasses freshness guard
+                res_force = self.client.post(
+                    url,
+                    {'force': True},
+                    HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
+                    format='json',
+                )
+                self.assertEqual(res_force.status_code, status.HTTP_200_OK)
+                self.assertFalse(res_force.data['skipped_fresh'])
+                self.assertEqual(mock_fetch.call_count, 2)
+
+        # 6. Admin JWT also allowed & tmdb-status reports last_synced_at
+        login_res = self.client.post(reverse('admin-login'), {'username': 'movie_admin', 'password': 'MovieAdmin@123'})
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_res.data['access']}")
+        with patch.dict(os.environ, {'TMDB_API_KEY': 'fake-key'}, clear=False):
+            status_res = self.client.get(reverse('now-showing-movie-tmdb-status'))
+            self.assertEqual(status_res.status_code, status.HTTP_200_OK)
+            self.assertTrue(status_res.data['configured'])
+            self.assertIsNotNone(status_res.data['last_synced_at'])
+            self.assertFalse(status_res.data['is_stale'])
+
+            admin_sync = self.client.post(url, format='json')
+            self.assertEqual(admin_sync.status_code, status.HTTP_200_OK)
+            self.assertTrue(admin_sync.data['skipped_fresh'])
+
+        self.assertGreaterEqual(AuditLog.objects.filter(action='MOVIE_SYNC').count(), 2)
+
+    def test_sync_movies_management_command(self):
+        import io
+        import os
+        from unittest.mock import patch
+        from django.core.management import call_command
+
+        out = io.StringIO()
+        with patch.dict(os.environ, {'TMDB_API_KEY': 'fake-key'}, clear=False):
+            with patch('core.tmdb_client.fetch_now_playing_india', return_value=self._mock_tmdb_items()):
+                call_command('sync_movies', '--dry-run', stdout=out)
+        output = out.getvalue()
+        self.assertIn('DRY RUN', output)
+        self.assertIn('updated=1', output)
+        # Dry run must not mutate DB
+        self.verified_movie.refresh_from_db()
+        self.assertEqual(self.verified_movie.votes, '330K+')
+
+
 
 
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -62,6 +62,24 @@ function hasVerifiedErodeListing(movie: NowShowingMovie): boolean {
   return hasExactBmsUrl || (movie.theater_count ?? 0) > 0;
 }
 
+function formatLastSynced(iso?: string | null): string {
+  if (!iso) return 'Not synced yet';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return 'Recently';
+  try {
+    return dt.toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }) + ' IST';
+  } catch {
+    return dt.toLocaleString();
+  }
+}
+
 export const NowShowingErodeSection: React.FC = () => {
   const navigate = useNavigate();
   const [movies, setMovies] = useState<NowShowingMovie[]>([]);
@@ -72,11 +90,14 @@ export const NowShowingErodeSection: React.FC = () => {
   const [editingMovie, setEditingMovie] = useState<NowShowingMovie | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [tmdbConfigured, setTmdbConfigured] = useState<boolean | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [scheduleLabel, setScheduleLabel] = useState<string>('Daily at 6:00 AM IST');
   const [syncingTmdb, setSyncingTmdb] = useState(false);
   const [syncBanner, setSyncBanner] = useState<{
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const autoSyncAttemptedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,8 +114,40 @@ export const NowShowingErodeSection: React.FC = () => {
       });
     moviesApi
       .tmdbStatus()
-      .then((res) => {
-        if (!cancelled) setTmdbConfigured(Boolean(res?.configured));
+      .then(async (res) => {
+        if (cancelled) return;
+        const configured = Boolean(res?.configured);
+        setTmdbConfigured(configured);
+        if (res?.last_synced_at) setLastSyncedAt(res.last_synced_at);
+        if (res?.schedule_label) setScheduleLabel(res.schedule_label);
+
+        // Automatic daily fallback: if no sync has run in the last 24 hours,
+        // trigger one idempotent background refresh automatically.
+        if (configured && res?.is_stale && !autoSyncAttemptedRef.current) {
+          autoSyncAttemptedRef.current = true;
+          setSyncingTmdb(true);
+          try {
+            const syncRes = await moviesApi.dailySync({ max_add: 10, force: false });
+            if (cancelled) return;
+            if (syncRes.last_synced_at || syncRes.synced_at) {
+              setLastSyncedAt(syncRes.last_synced_at || syncRes.synced_at || null);
+            }
+            if (!syncRes.skipped_fresh && (syncRes.updated > 0 || syncRes.created > 0)) {
+              const refreshed = await moviesApi.list({ include_inactive: true });
+              if (cancelled) return;
+              setMovies(refreshed);
+              setFailedPosters({});
+              setSyncBanner({
+                type: 'success',
+                message: `Daily auto-sync updated ${syncRes.updated} movies · ${syncRes.created} new India-wide releases queued in Unverified.`,
+              });
+            }
+          } catch {
+            // Silent fallback on background auto-sync failure
+          } finally {
+            if (!cancelled) setSyncingTmdb(false);
+          }
+        }
       })
       .catch(() => {
         if (!cancelled) setTmdbConfigured(false);
@@ -109,7 +162,8 @@ export const NowShowingErodeSection: React.FC = () => {
     setSyncingTmdb(true);
     setSyncBanner(null);
     try {
-      const res = await moviesApi.syncTmdb(8);
+      const res = await moviesApi.syncTmdb(10);
+      if (res.synced_at) setLastSyncedAt(res.synced_at);
       const refreshed = await moviesApi.list({ include_inactive: true });
       setMovies(refreshed);
       setFailedPosters({});
@@ -220,6 +274,24 @@ export const NowShowingErodeSection: React.FC = () => {
             </div>
             <p className="text-[11px] text-zinc-400 mt-0.5">
               Click any movie poster to open its title card, Erode theaters &amp; BookMyShow ticket booking.
+            </p>
+            <p className="text-[10.5px] text-zinc-500 mt-1 flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`inline-block w-1.5 h-1.5 rounded-full ${
+                  tmdbConfigured === true
+                    ? 'bg-emerald-400'
+                    : tmdbConfigured === false
+                    ? 'bg-amber-400'
+                    : 'bg-zinc-500'
+                }`}
+              />
+              {tmdbConfigured === false ? (
+                <span>Auto-sync paused · Configure TMDB_API_KEY on the server to enable daily updates</span>
+              ) : (
+                <span>
+                  Auto-sync: {scheduleLabel} · Last synced: {formatLastSynced(lastSyncedAt)}
+                </span>
+              )}
             </p>
           </div>
         </div>

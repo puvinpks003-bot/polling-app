@@ -1,4 +1,6 @@
+import hmac
 import io
+import os
 import re
 import openpyxl
 import zoneinfo
@@ -30,11 +32,17 @@ from .serializers import (
 from .auth import (
     normalize_mobile, normalize_name, hash_otp, generate_secure_otp,
     send_sms_gateway, create_jwt_for_admin, create_jwt_for_employee,
-    IsAdminRole, IsEmployeeRole
+    CompanyPulseJWTAuthentication, IsAdminRole, IsEmployeeRole
 )
 from .image_resolver import resolve_option_images_batch
 from .trailer_resolver import resolve_movie_trailer
-from .tmdb_client import is_tmdb_configured, fetch_now_playing_india, sync_tmdb_movies_to_db
+from .tmdb_client import (
+    is_tmdb_configured,
+    fetch_now_playing_india,
+    sync_tmdb_movies_to_db,
+    run_daily_movie_sync,
+    get_last_movie_sync_info,
+)
 
 
 # ==========================================
@@ -2203,7 +2211,25 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=['get'], url_path='tmdb-status')
     def tmdb_status(self, request):
-        return Response({'configured': is_tmdb_configured()}, status=status.HTTP_200_OK)
+        info = get_last_movie_sync_info(max_age_hours=24.0)
+        return Response({
+            'configured': is_tmdb_configured(),
+            **info,
+            'schedule': '0 6 * * *',
+            'timezone': 'Asia/Kolkata',
+            'schedule_label': 'Daily at 6:00 AM IST',
+        }, status=status.HTTP_200_OK)
+
+    @action(detail=False, methods=['get'], url_path='sync-status', permission_classes=[permissions.IsAuthenticated])
+    def sync_status(self, request):
+        info = get_last_movie_sync_info(max_age_hours=24.0)
+        return Response({
+            'configured': is_tmdb_configured(),
+            **info,
+            'schedule': '0 6 * * *',
+            'timezone': 'Asia/Kolkata',
+            'schedule_label': 'Daily at 6:00 AM IST',
+        }, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=['get'], url_path='tmdb-discover')
     def tmdb_discover(self, request):
@@ -2232,8 +2258,17 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             max_add = max(1, min(20, int(request.data.get('max_add', 8))))
         except (TypeError, ValueError):
             max_add = 8
+        actor_name = (
+            getattr(request.user, 'username', None)
+            or getattr(request.user, 'email', None)
+            or 'admin'
+        )
         try:
-            summary = sync_tmdb_movies_to_db(max_add=max_add)
+            summary = sync_tmdb_movies_to_db(
+                max_add=max_add,
+                source='manual',
+                actor_name=actor_name,
+            )
         except Exception as exc:
             return Response(
                 {'error': f'TMDB sync failed: {exc}'},
@@ -2241,6 +2276,82 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             )
         movies = self.get_serializer(self.get_queryset(), many=True).data
         return Response({**summary, 'movies': movies}, status=status.HTTP_200_OK)
+
+
+class DailyMovieSyncView(views.APIView):
+    """
+    Daily scheduled movie sync endpoint.
+    Accepts either:
+    - `Authorization: Bearer <CRON_SECRET>` (Vercel Schedules / external cron)
+    - Authenticated Admin JWT (dashboard automatic daily refresh when stale)
+    Uses explicit manual auth so CRON_SECRET is never rejected by JWT parsing.
+    """
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def _authenticate_caller(self, request) -> tuple[str | None, str | None]:
+        auth_header = (request.META.get('HTTP_AUTHORIZATION') or '').strip()
+        cron_secret = (os.getenv('CRON_SECRET') or '').strip()
+
+        if cron_secret and auth_header:
+            expected = f'Bearer {cron_secret}'
+            if hmac.compare_digest(auth_header, expected):
+                return 'scheduled', 'vercel-schedule'
+
+        # Fall back to Admin JWT auth so admins can trigger idempotent daily refresh
+        if auth_header.startswith('Bearer '):
+            try:
+                auth_result = CompanyPulseJWTAuthentication().authenticate(request)
+                if auth_result:
+                    user, _ = auth_result
+                    is_admin = (
+                        getattr(user, 'role', None) == 'admin'
+                        or getattr(user, 'is_staff', False)
+                    )
+                    if is_admin:
+                        actor = getattr(user, 'username', None) or getattr(user, 'email', None) or 'admin'
+                        return 'auto_stale', actor
+            except Exception:
+                pass
+
+        return None, None
+
+    def post(self, request):
+        source, actor_name = self._authenticate_caller(request)
+        if not source:
+            return Response(
+                {'error': 'Unauthorized. Provide a valid CRON_SECRET bearer token or admin JWT.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        if not is_tmdb_configured():
+            return Response(
+                {'error': 'TMDB credentials are not configured on the server.'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        payload = request.data if isinstance(request.data, dict) else {}
+        force = bool(payload.get('force', False))
+        try:
+            max_add = max(1, min(20, int(payload.get('max_add', 10))))
+        except (TypeError, ValueError):
+            max_add = 10
+
+        try:
+            summary = run_daily_movie_sync(
+                max_add=max_add,
+                force=force,
+                min_interval_hours=20.0,
+                source=source,
+                actor_name=actor_name or 'scheduler',
+            )
+        except Exception as exc:
+            return Response(
+                {'error': f'Daily movie sync failed: {exc}'},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        return Response(summary, status=status.HTTP_200_OK)
 
 
 class MovieShowtimeViewSet(viewsets.ModelViewSet):
