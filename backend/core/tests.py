@@ -1891,7 +1891,7 @@ class DailyMovieSyncTests(APITestCase):
             genres='Action, Sci-Fi',
             runtime='',
             poster_url='https://example.com/avengers.jpg',
-            bookmyshow_url='https://www.district.in/movies/avengers-doomsday-movie-tickets-in-erode-MV100001',
+            bookmyshow_url='https://seats.movie/erode/movies/avengers-doomsday-et00439706',
             is_active=True,
             display_order=1,
         )
@@ -1905,7 +1905,7 @@ class DailyMovieSyncTests(APITestCase):
             genres='Drama',
             runtime='2h 10m',
             poster_url='https://example.com/irandu.jpg',
-            bookmyshow_url='https://www.district.in/movies/irandu-vaanam-movie-tickets-in-erode-MV212263',
+            bookmyshow_url='https://seats.movie/erode/movies/irandu-vaanam-et00518849',
             is_active=True,
             display_order=2,
         )
@@ -1926,7 +1926,7 @@ class DailyMovieSyncTests(APITestCase):
                 'poster_url': 'https://image.tmdb.org/t/p/w500/new_avengers.jpg',
                 'release_date': '2026-12-18',
                 'is_upcoming': False,
-                'bookmyshow_url': 'https://in.bookmyshow.com/explore/movies-erode?languages=english',
+                'bookmyshow_url': 'https://seats.movie/erode',
             },
             {
                 'tmdb_id': 2,
@@ -1942,7 +1942,7 @@ class DailyMovieSyncTests(APITestCase):
                 'poster_url': 'https://image.tmdb.org/t/p/w500/irandu.jpg',
                 'release_date': '2026-12-20',
                 'is_upcoming': False,
-                'bookmyshow_url': 'https://in.bookmyshow.com/explore/movies-erode?languages=tamil',
+                'bookmyshow_url': 'https://seats.movie/erode',
             },
             {
                 'tmdb_id': 3,
@@ -1958,7 +1958,7 @@ class DailyMovieSyncTests(APITestCase):
                 'poster_url': 'https://image.tmdb.org/t/p/w500/jumanji.jpg',
                 'release_date': '2027-01-05',
                 'is_upcoming': True,
-                'bookmyshow_url': 'https://in.bookmyshow.com/explore/movies-erode?languages=english',
+                'bookmyshow_url': 'https://seats.movie/erode',
             },
         ]
 
@@ -1979,7 +1979,7 @@ class DailyMovieSyncTests(APITestCase):
         self.assertEqual(self.verified_movie.rating, '8.4/10')
         self.assertEqual(self.verified_movie.votes, '340.0K+')
         self.assertEqual(self.verified_movie.runtime, '2h 45m')
-        self.assertIn('district.in/movies/', self.verified_movie.bookmyshow_url)
+        self.assertIn('seats.movie/erode/movies/', self.verified_movie.bookmyshow_url)
 
         # Sparse TMDB votes must NOT overwrite rich curated BookMyShow stats
         self.regional_movie.refresh_from_db()
@@ -2014,7 +2014,7 @@ class DailyMovieSyncTests(APITestCase):
                 {
                     'title': 'Avengers: Doomsday',
                     'city': 'Erode',
-                    'poster_url': 'https://example.com/avengers.jpg',
+                    'poster_url': 'https://example.com/avengers-updated.jpg',
                     'certification': 'UA13+',
                     'genres': 'Action, Adventure',
                     'votes': '1.6M+ Likes',
@@ -2107,147 +2107,31 @@ class DailyMovieSyncTests(APITestCase):
         self.verified_movie.refresh_from_db()
         self.assertEqual(self.verified_movie.votes, '330K+')
 
-    def test_district_showtimes_sync_ist_fix_and_auto_activation(self):
-        from datetime import date
-        from unittest.mock import patch
-        from core.district_sync import _parse_district_time_ist, sync_district_showtimes_to_db
-        from core.models import MovieShowtime, NowShowingMovie
+    def test_seats_only_url_validation(self):
+        from core.serializers import NowShowingMovieSerializer, MovieShowtimeSerializer
 
-        # 1. Verify UTC->IST correction when raw hour violates session_tags window
-        d_ist, t_ist = _parse_district_time_ist(
-            '2026-12-31T09:00:00+05:30',
-            '12_pm_to_4_pm, couple_seat',
-            '2026-12-31',
-        )
-        self.assertEqual(d_ist, date(2026, 12, 31))
-        self.assertEqual(t_ist, '02:30 PM')
+        # seats.movie URLs are allowed
+        ok_movie = NowShowingMovieSerializer(data={
+            'title': 'Sample Movie',
+            'bookmyshow_url': 'https://seats.movie/erode/movies/sample-et001',
+        })
+        self.assertTrue(ok_movie.is_valid(), ok_movie.errors)
 
-        # Already-IST timestamp matching tag window must NOT be double-shifted
-        d_ok, t_ok = _parse_district_time_ist(
-            '2026-12-31T14:30:00+05:30',
-            '12_pm_to_4_pm',
-            '2026-12-31',
-        )
-        self.assertEqual(d_ok, date(2026, 12, 31))
-        self.assertEqual(t_ok, '02:30 PM')
-
-        # 2. Create an inactive (Unverified) Jumanji row as TMDB would leave it
-        unverified_jumanji = NowShowingMovie.objects.create(
-            title='Jumanji: Open World',
-            city='Erode',
-            languages='English',
-            is_active=False,
-            poster_url='https://example.com/jumanji.jpg',
-        )
-
-        mock_rows = [
-            {
-                'movie_id': '207368',
-                'movie_title': 'Jumanji: Open World',
-                'movie_languages': 'Tamil',
-                'movie_genres': 'Action, Adventure',
-                'censor_rating': 'UA16+',
-                'duration_min': 121,
-                'cinema_name': 'Jayalakshmi Cinemas - Dolby Atmos 4K 3D, Pallipalayam',
-                'cinema_address': 'Pallipalayam, Erode, Tamil Nadu 638006, India',
-                'distance_km': 4.2,
-                'date': '2026-12-31',
-                'show_datetime_ist': '2026-12-31T13:00:00+05:30',
-                'session_tags': '4_pm_to_7_pm',
-                'screen_format': '3D',
-                'seats_available_total': 380,
-                'seats_total': 401,
-                'occupancy_pct': 5,
-            },
-            {
-                'movie_id': '241504',
-                'movie_title': 'Navoria',
-                'movie_languages': 'Tamil',
-                'movie_genres': 'Fantasy, Comedy',
-                'censor_rating': 'UA16+',
-                'duration_min': 148,
-                'cinema_name': 'Royal Cinemas A/C 4K 3D Dolby 7.1 Pallipalayam, Erode',
-                'cinema_address': 'R.S Road, Pallipalayam, Tamil Nadu 638006, India',
-                'distance_km': 2.7,
-                'date': '2026-12-31',
-                'show_datetime_ist': '2026-12-31T05:00:00+05:30',
-                'session_tags': '8_am_to_12_pm',
-                'screen_format': '2D',
-                'seats_available_total': 0,
-                'seats_total': 528,
-                'occupancy_pct': 100,
-            },
-            {
-                'movie_id': '212263',
-                'movie_title': 'Irandu Vaanam',
-                'movie_languages': 'Tamil',
-                'movie_genres': 'Romance, Fantasy',
-                'censor_rating': 'UA13+',
-                'duration_min': 159,
-                'cinema_name': 'Vikram Cinemas A/C 4K 3D Dolby 7.1',
-                'cinema_address': 'Pallipalayam, Erode, India',
-                'distance_km': 3.0,
-                'date': '2026-12-31',
-                'show_datetime_ist': '2026-12-31T17:00:00+05:30',
-                'session_tags': '7_pm_to_12_am',
-                'screen_format': '2D',
-                'seats_available_total': 100,
-                'seats_total': 400,
-                'occupancy_pct': 75,
-            },
-        ]
-
-        # Seed a stale past showtime to verify pruning removes it
-        MovieShowtime.objects.create(
-            movie=self.regional_movie,
-            theater_name='Old BMS Theater',
-            show_date=date(2026, 12, 29),
-            time_label='04:15 PM',
-            availability='available',
-            bookmyshow_url='https://in.bookmyshow.com/movies/erode/old',
-        )
-
-        with patch('core.district_sync.fetch_district_erode_showtimes', return_value=mock_rows):
-            with patch('core.image_resolver.resolve_option_images_batch', return_value={'Navoria': 'https://example.com/navoria.jpg'}):
-                summary = sync_district_showtimes_to_db(city='Erode', target_date='2026-12-31', source='scheduled')
-
-        self.assertEqual(summary['movies_found'], 3)
-        self.assertEqual(summary['created'], 1)
-        self.assertEqual(summary['activated'], 1)
-        self.assertEqual(summary['showtimes_upserted'], 3)
-        self.assertGreaterEqual(summary['purged_showtimes'], 1)
-
-        # Jumanji promoted from Unverified -> active In Erode with exact District URL
-        unverified_jumanji.refresh_from_db()
-        self.assertTrue(unverified_jumanji.is_active)
-        self.assertEqual(unverified_jumanji.runtime, '2h 1m')
-        self.assertIn('district.in/movies/jumanji-open-world-movie-tickets-in-erode-MV207368', unverified_jumanji.bookmyshow_url)
-        j_show = MovieShowtime.objects.get(movie=unverified_jumanji)
-        self.assertEqual(j_show.time_label, '06:30 PM')
-        self.assertEqual(j_show.availability, 'available')
-        self.assertIn('4.2 km away', j_show.theater_area)
-
-        # Navoria created active with poster, District URL & sold_out status
-        navoria = NowShowingMovie.objects.get(title='Navoria')
-        self.assertTrue(navoria.is_active)
-        self.assertEqual(navoria.poster_url, 'https://example.com/navoria.jpg')
-        self.assertIn('MV241504', navoria.bookmyshow_url)
-        n_show = MovieShowtime.objects.get(movie=navoria)
-        self.assertEqual(n_show.time_label, '10:30 AM')
-        self.assertEqual(n_show.availability, 'sold_out')
-
-        # Existing curated Irandu Vaanam keeps rating/votes, switches URL to District, and removes old past showtime
-        self.regional_movie.refresh_from_db()
-        self.assertEqual(self.regional_movie.votes, '59.9K+')
-        self.assertIn('MV212263', self.regional_movie.bookmyshow_url)
-        self.assertEqual(MovieShowtime.objects.filter(movie=self.regional_movie).count(), 1)
-        i_show = MovieShowtime.objects.get(movie=self.regional_movie)
-        self.assertEqual(i_show.time_label, '10:30 PM')
-        self.assertEqual(i_show.availability, 'fast_filling')
-
-        # Non-District movie (Avengers: Doomsday) deactivated automatically
-        self.verified_movie.refresh_from_db()
-        self.assertFalse(self.verified_movie.is_active)
+        # BookMyShow & District URLs are rejected
+        for bad_url in (
+            'https://in.bookmyshow.com/movies/erode/sample/buytickets/ET001',
+            'https://www.district.in/movies/sample-movie-tickets-in-erode-MV123',
+        ):
+            bad_movie = NowShowingMovieSerializer(data={'title': 'Bad', 'bookmyshow_url': bad_url})
+            self.assertFalse(bad_movie.is_valid())
+            bad_show = MovieShowtimeSerializer(data={
+                'movie': self.regional_movie.id,
+                'theater_name': 'Test',
+                'show_date': '2026-12-31',
+                'time_label': '06:30 PM',
+                'bookmyshow_url': bad_url,
+            })
+            self.assertFalse(bad_show.is_valid())
 
 
 

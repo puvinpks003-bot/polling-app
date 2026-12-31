@@ -26,7 +26,7 @@ const KNOWN_THEATERS = [
   'Sapphire Cineplex, Kommakkovil Puthur, Perundurai',
 ];
 
-const ALLOWED_URL_RE = /^https:\/\/(?:(?:www\.)?seats\.movie|(?:www\.)?district\.in)\//i;
+const ALLOWED_URL_RE = /^https:\/\/(?:www\.)?seats\.movie\//i;
 
 export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
   isOpen,
@@ -102,7 +102,7 @@ export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
 
     const trimmedUrl = bookmyshowUrl.trim();
     if (trimmedUrl && !ALLOWED_URL_RE.test(trimmedUrl)) {
-      setError('URL must start with https://seats.movie/ or https://www.district.in/');
+      setError('URL must start with https://seats.movie/');
       return;
     }
 
@@ -273,13 +273,13 @@ export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
 
           <div>
             <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
-              Direct District URL (optional)
+              Direct seats.movie URL (optional)
             </label>
             <input
               type="url"
               value={bookmyshowUrl}
               onChange={(e) => setBookmyshowUrl(e.target.value)}
-              placeholder="https://www.district.in/movies/..."
+              placeholder="https://seats.movie/erode/movies/..."
               className={inputClass}
             />
           </div>

@@ -700,7 +700,7 @@ class AuditLogSerializer(serializers.ModelSerializer):
 
 
 ALLOWED_BOOKING_URL_RE = re.compile(
-    r'^https://(?:(?:www\.)?seats\.movie|(?:www\.)?district\.in)/',
+    r'^https://(?:www\.)?seats\.movie/',
     flags=re.IGNORECASE,
 )
 
@@ -728,7 +728,7 @@ class MovieShowtimeSerializer(serializers.ModelSerializer):
             return ''
         if not ALLOWED_BOOKING_URL_RE.match(url):
             raise serializers.ValidationError(
-                'Booking URL must start with https://seats.movie/ or https://www.district.in/'
+                'Booking URL must start with https://seats.movie/'
             )
         return url
 
@@ -767,7 +767,7 @@ class NowShowingMovieSerializer(serializers.ModelSerializer):
             return ''
         if not ALLOWED_BOOKING_URL_RE.match(url):
             raise serializers.ValidationError(
-                'Booking URL must start with https://seats.movie/ or https://www.district.in/'
+                'Booking URL must start with https://seats.movie/'
             )
         return url
 

@@ -467,7 +467,7 @@ export const publicApi = {
   },
 };
 
-// Now Showing in Erode (BookMyShow Integration) Services
+// Now Showing in Erode (seats.movie Integration) Services
 export const moviesApi = {
   list: async (params?: { language?: string; include_inactive?: boolean; city?: string }) => {
     const res = await apiClient.get<NowShowingMovie[] | { results: NowShowingMovie[] }>('/movies/', {
@@ -504,7 +504,6 @@ export const moviesApi = {
       configured: boolean;
       seats_enabled?: boolean;
       tmdb_configured?: boolean;
-      apify_configured?: boolean;
       last_synced_at?: string | null;
       last_source?: string | null;
       last_summary?: { created: number; updated: number; skipped: number; fetched: number } | null;
@@ -534,9 +533,7 @@ export const moviesApi = {
   dailySync: async (options?: {
     max_add?: number;
     force?: boolean;
-    skip_seats?: boolean;
-    include_district?: boolean;
-    include_tmdb?: boolean;
+    city?: string;
   }) => {
     const res = await apiClient.post<{
       provider?: string;
@@ -545,7 +542,6 @@ export const moviesApi = {
       activated?: number;
       deactivated?: number;
       movies_found?: number;
-      showtimes_upserted?: number;
       skipped: number;
       fetched: number;
       skipped_fresh?: boolean;

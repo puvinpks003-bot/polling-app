@@ -23,9 +23,8 @@ def _clean_text(raw: str) -> str:
 
 def fetch_seats_erode_movies(city: str = 'Erode', timeout: float = 12.0) -> list[dict]:
     """
-    Fetches all movies currently running in `city` from `https://seats.movie/<city>`.
-    seats.movie aggregates both BookMyShow and District cinemas for Erode in one
-    clean public HTML listing with direct per-movie seat-map URLs.
+    Fetches all movies currently running in `city` from `https://seats.movie/<city>`
+    with direct per-movie seat-map URLs.
     """
     city_slug = re.sub(r'[^a-z0-9]+', '-', (city or 'erode').lower()).strip('-') or 'erode'
     url = f'{SEATS_BASE_URL}/{city_slug}'
@@ -152,8 +151,7 @@ def sync_seats_erode_movies(
     prune_stale: bool = True,
 ) -> dict:
     """
-    Syncs the complete live list of movies running in `city` from seats.movie
-    (combines ALL BookMyShow + District theaters in Erode with zero API cost).
+    Syncs the complete live list of movies running in `city` from seats.movie.
     - Activates every movie currently running on `seats.movie/<city>`.
     - Sets each movie's booking URL (`bookmyshow_url` column) to its exact
       `https://seats.movie/<city>/movies/<slug>` page.

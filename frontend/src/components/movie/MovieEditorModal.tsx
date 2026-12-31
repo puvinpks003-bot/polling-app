@@ -13,7 +13,7 @@ interface MovieEditorModalProps {
   onDeleted?: (deletedId: number) => void;
 }
 
-const ALLOWED_URL_RE = /^https:\/\/(?:(?:www\.)?seats\.movie|(?:www\.)?district\.in)\//i;
+const ALLOWED_URL_RE = /^https:\/\/(?:www\.)?seats\.movie\//i;
 
 export const MovieEditorModal: React.FC<MovieEditorModalProps> = ({
   isOpen,
@@ -91,7 +91,7 @@ export const MovieEditorModal: React.FC<MovieEditorModalProps> = ({
 
     const trimmedBms = bookmyshowUrl.trim();
     if (trimmedBms && !ALLOWED_URL_RE.test(trimmedBms)) {
-      setError('URL must start with https://seats.movie/ or https://www.district.in/');
+      setError('URL must start with https://seats.movie/');
       return;
     }
 

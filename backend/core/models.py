@@ -384,10 +384,10 @@ class AuditLog(models.Model):
 
 class NowShowingMovie(models.Model):
     """
-    Admin-curated running movies in Erode with verified BookMyShow deep-links.
-    BookMyShow blocks server-side scraping behind Cloudflare, so listings are
-    managed safely in the portal with auto-resolved posters and direct links
-    to BookMyShow for live showtimes, theater choice, and seat selection.
+    Running movies in Erode synced daily from seats.movie with direct links
+    to live showtimes, theater choice, and seat maps.
+    Note: the legacy DB column name `bookmyshow_url` is retained for schema
+    compatibility and stores the movie's `https://seats.movie/...` URL.
     """
     title = models.CharField(max_length=180)
     city = models.CharField(max_length=60, default='Erode')

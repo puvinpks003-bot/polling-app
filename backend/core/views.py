@@ -43,7 +43,6 @@ from .tmdb_client import (
     run_daily_movie_sync,
     get_last_movie_sync_info,
 )
-from .district_sync import is_apify_configured, sync_district_showtimes_to_db
 from .seats_sync import sync_seats_erode_movies
 
 
@@ -2054,7 +2053,7 @@ class PublicPosterWallView(views.APIView):
             seen_urls.add(url)
             booking_url = (movie.bookmyshow_url or '').strip()
             is_verified = bool(
-                re.search(r'(?:seats\.movie/[^/]+/movies/|district\.in/movies/)', booking_url, flags=re.IGNORECASE)
+                re.search(r'seats\.movie/[^/]+/movies/', booking_url, flags=re.IGNORECASE)
                 or movie.showtimes.exists()
             )
             if is_verified:
@@ -2135,7 +2134,7 @@ class PublicPosterWallView(views.APIView):
 
 
 # ==========================================
-# NOW SHOWING IN ERODE (BOOKMYSHOW)
+# NOW SHOWING IN ERODE (SEATS.MOVIE)
 # ==========================================
 
 class NowShowingMovieViewSet(viewsets.ModelViewSet):
@@ -2218,7 +2217,6 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             'configured': True,
             'seats_enabled': True,
             'tmdb_configured': is_tmdb_configured(),
-            'apify_configured': is_apify_configured(),
             **info,
             'schedule': '0 9 * * *',
             'timezone': 'Asia/Kolkata',
@@ -2232,7 +2230,6 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
             'configured': True,
             'seats_enabled': True,
             'tmdb_configured': is_tmdb_configured(),
-            'apify_configured': is_apify_configured(),
             **info,
             'schedule': '0 9 * * *',
             'timezone': 'Asia/Kolkata',
@@ -2335,18 +2332,9 @@ class DailyMovieSyncView(views.APIView):
         payload = request.data if isinstance(request.data, dict) else {}
         force = bool(payload.get('force', False))
         city = (payload.get('city') or 'Erode').strip() or 'Erode'
-        skip_seats = bool(payload.get('skip_seats', False))
-        include_district = bool(payload.get('include_district', False))
-        include_tmdb = bool(payload.get('include_tmdb', False))
-        dataset_id = (payload.get('dataset_id') or '').strip() or None
-        target_date = (payload.get('target_date') or '').strip() or None
-        try:
-            max_add = max(1, min(20, int(payload.get('max_add', 10))))
-        except (TypeError, ValueError):
-            max_add = 10
 
         # Idempotent freshness guard (skip when already synced within 20 hours unless forced)
-        if not force and not dataset_id:
+        if not force:
             sync_info = get_last_movie_sync_info(max_age_hours=20.0)
             if not sync_info['is_stale']:
                 return Response({
@@ -2357,86 +2345,30 @@ class DailyMovieSyncView(views.APIView):
                     'activated': 0,
                     'deactivated': 0,
                     'movies_found': 0,
-                    'showtimes_upserted': 0,
                     'skipped_fresh': True,
                     'last_synced_at': sync_info['last_synced_at'],
                     'last_summary': sync_info['last_summary'] or {},
                     'source': source,
                 }, status=status.HTTP_200_OK)
 
-        seats_summary = None
-        district_summary = None
-        tmdb_summary = None
-        errors: list[str] = []
-
-        # 1. Primary FREE source: seats.movie/erode (all BookMyShow + District theaters combined)
-        if not skip_seats:
-            try:
-                seats_summary = sync_seats_erode_movies(
-                    city=city,
-                    source=source,
-                    actor_name=actor_name or 'scheduler',
-                    prune_stale=True,
-                )
-            except Exception as exc:
-                errors.append(f'seats.movie sync failed: {exc}')
-
-        # 2. Optional District Apify showtimes (only when explicitly requested)
-        if (include_district or dataset_id) and is_apify_configured():
-            try:
-                district_summary = sync_district_showtimes_to_db(
-                    city=city,
-                    target_date=target_date,
-                    max_movies=max(10, max_add),
-                    dataset_id=dataset_id,
-                    source=source,
-                    actor_name=actor_name or 'scheduler',
-                    prune_stale=False,
-                )
-            except Exception as exc:
-                errors.append(f'District sync failed: {exc}')
-
-        # 3. Optional TMDB metadata enrichment (only when explicitly requested)
-        if include_tmdb and is_tmdb_configured():
-            try:
-                tmdb_summary = run_daily_movie_sync(
-                    max_add=max_add,
-                    force=True,
-                    min_interval_hours=20.0,
-                    source=source,
-                    actor_name=actor_name or 'scheduler',
-                )
-            except Exception as exc:
-                errors.append(f'TMDB sync failed: {exc}')
-
-        if not seats_summary and not district_summary and not tmdb_summary:
+        try:
+            seats_summary = sync_seats_erode_movies(
+                city=city,
+                source=source,
+                actor_name=actor_name or 'scheduler',
+                prune_stale=True,
+            )
+        except Exception as exc:
             return Response(
-                {'error': '; '.join(errors) or 'No movie sync providers ran.'},
+                {'error': f'seats.movie sync failed: {exc}'},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        primary = seats_summary or district_summary or tmdb_summary or {}
-        synced_at = primary.get('synced_at')
-        result = {
-            'provider': primary.get('provider', 'seats_movie'),
-            'created': seats_summary['created'] if seats_summary else (district_summary['created'] if district_summary else 0),
-            'updated': seats_summary['updated'] if seats_summary else (district_summary['updated'] if district_summary else 0),
-            'activated': seats_summary['activated'] if seats_summary else (district_summary['activated'] if district_summary else 0),
-            'deactivated': seats_summary['deactivated'] if seats_summary else 0,
-            'movies_found': seats_summary['movies_found'] if seats_summary else (district_summary['movies_found'] if district_summary else 0),
-            'showtimes_upserted': district_summary['showtimes_upserted'] if district_summary else 0,
-            'skipped': 0,
-            'fetched': seats_summary['fetched'] if seats_summary else (district_summary['fetched'] if district_summary else 0),
+        return Response({
+            **seats_summary,
             'skipped_fresh': False,
-            'synced_at': synced_at,
-            'last_synced_at': synced_at,
-            'source': source,
-            'seats': seats_summary,
-            'district': district_summary,
-            'tmdb': tmdb_summary,
-            'warnings': errors,
-        }
-        return Response(result, status=status.HTTP_200_OK)
+            'last_synced_at': seats_summary['synced_at'],
+        }, status=status.HTTP_200_OK)
 
 
 class MovieShowtimeViewSet(viewsets.ModelViewSet):

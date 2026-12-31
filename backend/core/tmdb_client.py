@@ -252,7 +252,7 @@ def fetch_now_playing_india(limit: int = 18, include_upcoming: bool = True) -> l
         poster_url = f'{TMDB_IMAGE_BASE}{poster_path}' if poster_path else ''
         raw_vote_count = int(item.get('vote_count') or 0)
 
-        bms_url = 'https://www.district.in/movies/erode'
+        seats_url = 'https://seats.movie/erode'
         out.append({
             'tmdb_id': tid,
             'title': title,
@@ -267,7 +267,7 @@ def fetch_now_playing_india(limit: int = 18, include_upcoming: bool = True) -> l
             'poster_url': poster_url,
             'release_date': str(item.get('release_date') or ''),
             'is_upcoming': tid in upcoming_ids,
-            'bookmyshow_url': bms_url,
+            'bookmyshow_url': seats_url,
         })
 
     return out
@@ -339,14 +339,13 @@ def sync_tmdb_movies_to_db(
 ) -> dict:
     """
     Upserts live TMDB India Now Playing & Upcoming movies into NowShowingMovie WITHOUT
-    overwriting curated BookMyShow /buytickets/ URLs, promoted flags, active/hidden
-    choices, or Erode theater showtimes.
+    overwriting curated seats.movie URLs, promoted flags, active/hidden choices,
+    or theater showtimes.
 
     For existing movies:
     - Always fills missing poster_url, runtime, genres, rating, and votes.
     - Refreshes rating & votes automatically when TMDB reports at least as many
-      votes as currently stored (protects rich curated BookMyShow counts for
-      regional films from being overwritten by sparse TMDB counts).
+      votes as currently stored.
     """
     from .models import NowShowingMovie
 
@@ -413,9 +412,7 @@ def sync_tmdb_movies_to_db(
                 poster_url=item['poster_url'],
                 bookmyshow_url=item['bookmyshow_url'],
                 is_promoted=False,
-                # TMDB only knows India-wide releases (not Erode city theaters).
-                # Keep newly discovered movies inactive/unverified until an admin
-                # confirms an Erode BookMyShow /buytickets/ link or theater showtime.
+                # Keep newly discovered TMDB-only movies inactive until confirmed on seats.movie.
                 is_active=False,
                 display_order=next_order,
             )

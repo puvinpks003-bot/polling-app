@@ -69,7 +69,7 @@ function parseMinutesFromTimeLabel(label: string): number {
   return hh * 60 + mm;
 }
 
-function getDistrictPillClasses(availability: MovieShowtime['availability']): string {
+function getShowtimePillClasses(availability: MovieShowtime['availability']): string {
   switch (availability) {
     case 'fast_filling':
       return 'border-amber-400/70 bg-amber-500/[0.08] text-amber-300 hover:bg-amber-500/20';
@@ -131,7 +131,7 @@ export const MovieBookingPage: React.FC = () => {
     };
   }, [id]);
 
-  // Only show today & upcoming District showtimes (never stale past dates)
+  // Only show today & upcoming showtimes (never stale past dates)
   const liveShowtimes = useMemo(() => {
     const raw = movie?.showtimes || [];
     const current = raw.filter((s) => s.show_date >= todayIso);
@@ -240,7 +240,7 @@ export const MovieBookingPage: React.FC = () => {
   };
 
   if (loading) {
-    return <PollLoadingScreen title="Loading District showtimes..." subtitle="Fetching Erode cinemas" />;
+    return <PollLoadingScreen title="Loading showtimes..." subtitle="Fetching Erode cinemas" />;
   }
 
   if (!movie) {
@@ -249,7 +249,7 @@ export const MovieBookingPage: React.FC = () => {
         <Film className="w-10 h-10 text-zinc-500 mx-auto" />
         <h2 className="text-lg font-bold text-white">Movie not found</h2>
         <p className="text-xs text-zinc-400">
-          This movie is no longer active in the Erode District listings.
+          This movie is no longer active in the Erode listings.
         </p>
         <div className="pt-2">
           <Button variant="secondary" size="sm" onClick={() => navigate('/admin')}>
@@ -261,10 +261,10 @@ export const MovieBookingPage: React.FC = () => {
     );
   }
 
-  const districtUrl =
-    movie.booking_url && /^https:\/\/(?:www\.)?district\.in\//i.test(movie.booking_url)
+  const seatsUrl =
+    movie.booking_url && /^https:\/\/(?:www\.)?seats\.movie\//i.test(movie.booking_url)
       ? movie.booking_url
-      : 'https://www.district.in/movies/erode';
+      : 'https://seats.movie/erode';
 
   const metaParts = [movie.certification, movie.runtime].filter(Boolean).join('  |  ');
   const subtitleMeta = [movie.languages, movie.genres].filter(Boolean).join(' · ');
@@ -287,7 +287,7 @@ export const MovieBookingPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wider uppercase bg-indigo-500/15 border border-indigo-400/35 text-indigo-300">
             <MapPin className="w-3 h-3" />
-            District · {movie.city || 'Erode'}
+            seats.movie · {movie.city || 'Erode'}
           </span>
           <button
             type="button"
@@ -300,9 +300,9 @@ export const MovieBookingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* District-Style Movie Header + Date Strip + Filters + Theaters */}
+      {/* seats.movie Movie Header + Date Strip + Filters + Theaters */}
       <Card className="p-5 sm:p-6 space-y-5">
-        {/* Compact Movie Header Row (District Reference Style) */}
+        {/* Compact Movie Header Row */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
           <div className="flex items-start gap-4 min-w-0">
             <div className="w-[78px] sm:w-[88px] shrink-0 rounded-xl overflow-hidden border border-white/15 bg-zinc-900 shadow-lg">
@@ -350,13 +350,13 @@ export const MovieBookingPage: React.FC = () => {
           {/* Primary Actions */}
           <div className="flex items-center gap-2 flex-wrap shrink-0">
             <a
-              href={districtUrl}
+              href={seatsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 h-9 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white keep-white transition-colors shadow-[0_6px_18px_rgba(79,70,229,0.35)]"
             >
               <Ticket className="w-3.5 h-3.5 keep-white" />
-              Book on District
+              Open on seats.movie
               <ExternalLink className="w-3 h-3 keep-white opacity-90" />
             </a>
             <button
@@ -378,7 +378,7 @@ export const MovieBookingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* District Date Strip + Filter Pills */}
+        {/* Date Strip + Filter Pills */}
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
@@ -423,7 +423,7 @@ export const MovieBookingPage: React.FC = () => {
                 })
               ) : (
                 <span className="text-xs text-zinc-400">
-                  No live District showtimes synced for {movie.title} today.
+                  No live showtimes saved for {movie.title} today.
                 </span>
               )}
             </div>
@@ -471,7 +471,7 @@ export const MovieBookingPage: React.FC = () => {
               ))}
           </div>
 
-          {/* District-style Availability Legend Bar */}
+          {/* Availability Legend Bar */}
           <div className="flex items-center gap-4 flex-wrap px-3.5 py-2 rounded-lg bg-white/[0.03] border border-white/[0.07] text-[11px] font-medium text-zinc-300">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -495,7 +495,7 @@ export const MovieBookingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* District Theater Rows */}
+        {/* Theater Rows */}
         {groupedTheaters.length === 0 ? (
           <div className="py-10 px-4 text-center rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] space-y-2.5">
             <Film className="w-8 h-8 text-zinc-500 mx-auto opacity-70" />
@@ -506,8 +506,8 @@ export const MovieBookingPage: React.FC = () => {
             </p>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">
               {after5Pm || selectedFormat !== 'All'
-                ? 'Clear the filter chips above to view all live District showtimes for today.'
-                : 'Run "Sync District Erode" on the dashboard or check District.in directly for upcoming schedules.'}
+                ? 'Clear the filter chips above to view all live showtimes for today.'
+                : 'Run "Sync Erode Movies" on the dashboard or check seats.movie directly for all Erode cinemas.'}
             </p>
             <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
               {(after5Pm || selectedFormat !== 'All') && (
@@ -523,12 +523,12 @@ export const MovieBookingPage: React.FC = () => {
                 </button>
               )}
               <a
-                href={districtUrl}
+                href={seatsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white keep-white transition-colors"
               >
-                Open on District.in
+                Open on seats.movie
                 <ExternalLink className="w-3.5 h-3.5 keep-white" />
               </a>
             </div>
@@ -540,7 +540,7 @@ export const MovieBookingPage: React.FC = () => {
                 key={theater.theater_name}
                 className="py-4 first:pt-1 last:pb-1 flex flex-col lg:flex-row lg:items-center gap-4"
               >
-                {/* Theater Identity (District Circular Avatar Style) */}
+                {/* Theater Identity */}
                 <div className="lg:w-[320px] shrink-0 flex items-center gap-3.5">
                   <div className="w-11 h-11 rounded-full bg-zinc-900 border border-white/15 text-zinc-200 font-bold text-xs flex items-center justify-center shrink-0">
                     {getTheaterMonogram(theater.theater_name)}
@@ -556,21 +556,21 @@ export const MovieBookingPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* District Showtime Pills */}
+                {/* Showtime Pills */}
                 <div className="flex-1 flex flex-wrap gap-2">
                   {theater.shows.map((show) => {
                     const targetUrl =
-                      show.booking_url && /^https:\/\/(?:www\.)?district\.in\//i.test(show.booking_url)
+                      show.booking_url && /^https:\/\/(?:www\.)?seats\.movie\//i.test(show.booking_url)
                         ? show.booking_url
-                        : districtUrl;
+                        : seatsUrl;
                     return (
                       <div key={show.id} className="relative group/pill">
                         <a
                           href={targetUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title={`${show.theater_name} · ${show.time_label} (${show.availability.replace('_', ' ')}) — click to book on District`}
-                          className={`inline-flex flex-col items-center justify-center min-w-[96px] px-3 py-2 rounded-lg border text-center transition-all duration-150 ${getDistrictPillClasses(
+                          title={`${show.theater_name} · ${show.time_label} (${show.availability.replace('_', ' ')}) — click to view seats on seats.movie`}
+                          className={`inline-flex flex-col items-center justify-center min-w-[96px] px-3 py-2 rounded-lg border text-center transition-all duration-150 ${getShowtimePillClasses(
                             show.availability
                           )}`}
                         >
