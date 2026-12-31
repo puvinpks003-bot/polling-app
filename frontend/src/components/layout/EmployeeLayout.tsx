@@ -351,7 +351,7 @@ export const EmployeeLayout: React.FC = () => {
         {/* Top Bar (uncluttered on < 640px; exact desktop layout on sm:+) */}
         <div className="sticky top-0 z-30 w-full px-3 pt-3 pb-2 v32-topbar-mask transition-colors duration-300">
           <header className="v32-topbar rounded-[20px] px-3.5 sm:px-4 lg:px-5 py-2.5 sm:py-0 sm:h-[68px] flex flex-col justify-center">
-            <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full">
+            <div className="flex items-center justify-between gap-2.5 sm:gap-3 w-full overflow-hidden">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <button
                   type="button"
@@ -370,10 +370,10 @@ export const EmployeeLayout: React.FC = () => {
                   </p>
                 </div>
                 <div className="hidden lg:block min-w-0">
-                  <h2 className="text-[15px] font-bold tracking-tight text-white truncate leading-tight">
+                  <h2 className="text-[14px] xl:text-[15px] font-bold tracking-tight text-white truncate leading-tight">
                     Hi, {firstName}! Welcome back.
                   </h2>
-                  <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+                  <p className="hidden xl:block text-[11px] text-zinc-400 truncate mt-0.5">
                     Cast your vote, check active polls, and view your history.
                   </p>
                 </div>
@@ -426,11 +426,11 @@ export const EmployeeLayout: React.FC = () => {
                   )}
                 </button>
 
-                <div className="hidden sm:flex items-center gap-2 pl-1 pr-2.5 sm:pr-3 py-1 rounded-full bg-zinc-500/10 border border-white/[0.08]">
+                <div className="hidden sm:flex items-center gap-2 p-1 xl:pr-3 rounded-full bg-zinc-500/10 border border-white/[0.08] shrink-0">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-black text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0 keep-white">
                     {userInitial}
                   </div>
-                  <div className="text-left leading-tight">
+                  <div className="hidden xl:block text-left leading-tight">
                     <p className="text-xs font-bold text-white whitespace-nowrap max-w-[110px] truncate">
                       {firstName}
                     </p>

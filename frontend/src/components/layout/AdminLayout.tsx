@@ -569,23 +569,23 @@ export const AdminLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col relative z-10">
-        {/* Desktop Floating Top Bar (matches Dashboard V32 exact header) */}
+        {/* Desktop Floating Top Bar (responsive across tablet & desktop) */}
         <div className="hidden md:block sticky top-0 z-30 w-full px-3 pt-3 pb-2 v32-topbar-mask transition-colors duration-300">
-          <header className="v32-topbar h-[68px] px-5 rounded-[20px] flex items-center justify-between gap-4">
+          <header className="v32-topbar h-[68px] px-3.5 xl:px-5 rounded-[20px] flex items-center justify-between gap-2.5 xl:gap-4 overflow-hidden">
             {/* Left Greeting */}
-            <div className="min-w-0 shrink-0">
-              <h2 className="text-[15px] font-bold tracking-tight text-white truncate leading-tight">
+            <div className="min-w-0 flex-1 lg:flex-initial xl:shrink-0">
+              <h2 className="text-[14px] xl:text-[15px] font-bold tracking-tight text-white truncate leading-tight">
                 Hi, {adminFirstName}! Welcome back.
               </h2>
-              <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+              <p className="hidden xl:block text-[11px] text-zinc-400 truncate mt-0.5">
                 Manage polls, analyze participation, and track votes with ease.
               </p>
             </div>
 
-            {/* Center Pill Search with '/' hint */}
+            {/* Center Pill Search with '/' hint (hidden on cramped 768px–1023px tablet bar) */}
             <form
               onSubmit={handleGlobalSearchSubmit}
-              className="relative flex-1 max-w-md mx-2"
+              className="hidden lg:block relative flex-1 min-w-[160px] max-w-md mx-1 xl:mx-2"
             >
               <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -603,7 +603,7 @@ export const AdminLayout: React.FC = () => {
             </form>
 
             {/* Right Controls Cluster */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 xl:gap-2 shrink-0">
               <ThemeToggleButton variant="segmented" />
 
               <button
@@ -629,18 +629,18 @@ export const AdminLayout: React.FC = () => {
                 <Plus className="w-4 h-4" />
               </button>
 
-              <div className="h-6 w-px bg-zinc-500/20 mx-0.5" aria-hidden="true" />
+              <div className="hidden xl:block h-6 w-px bg-zinc-500/20 mx-0.5" aria-hidden="true" />
 
               <button
                 type="button"
                 onClick={() => navigate('/admin/settings')}
-                className="flex items-center gap-2.5 pl-1 pr-3 py-1 rounded-full bg-zinc-500/10 border border-white/[0.08] hover:border-orange-500/35 transition-colors cursor-pointer"
+                className="flex items-center gap-2.5 p-1 xl:pr-3 rounded-full bg-zinc-500/10 border border-white/[0.08] hover:border-orange-500/35 transition-colors cursor-pointer shrink-0"
                 title={admin?.email || adminName}
               >
                 <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#fb923c] to-[#ea580c] flex items-center justify-center text-xs font-black text-white shadow-[0_3px_10px_rgba(234,88,12,0.45)] shrink-0 keep-white">
                   {adminInitial}
                 </div>
-                <div className="text-left leading-tight">
+                <div className="hidden xl:block text-left leading-tight">
                   <p className="text-xs font-bold text-white whitespace-nowrap max-w-[115px] truncate">
                     {adminFirstName}
                   </p>
