@@ -456,18 +456,18 @@ html.dark .v32-modal {
 
 html.dark .v32-input {
   background-color: #071418;
-  border-color: rgba(45, 212, 191, 0.18);
-  color: #e6fffb;
+  border-color: rgba(45, 212, 191, 0.22);
+  color: #ffffff;
 }
 
 html.dark .v32-input::placeholder {
-  color: rgba(153, 246, 228, 0.45);
+  color: #94a3b8 !important;
 }
 
 html.dark .v32-btn-secondary {
   background-color: #0e2228;
-  border-color: rgba(45, 212, 191, 0.2);
-  color: #ccfbf1;
+  border-color: rgba(45, 212, 191, 0.22);
+  color: #f1f5f9;
 }
 
 /* Harmonize warm amber/orange sidebar & status highlights in Teal Abyss Dark Mode only */
@@ -506,18 +506,18 @@ html.light .v32-modal {
 
 html.light .v32-input {
   background-color: #EDE1C8;
-  border-color: rgba(110, 74, 36, 0.18);
-  color: #1c140d;
+  border-color: rgba(110, 74, 36, 0.22);
+  color: #09090b;
 }
 
 html.light .v32-input::placeholder {
-  color: #6b553f;
+  color: #52525b !important;
 }
 
 html.light .v32-btn-secondary {
   background-color: #EDE1C8;
   border-color: rgba(110, 74, 36, 0.2);
-  color: #1c140d;
+  color: #18181b;
 }
 
 html.light .v32-btn-secondary:hover {
@@ -527,13 +527,13 @@ html.light .v32-btn-secondary:hover {
 html.light .v32-btn-outline {
   background-color: transparent;
   border-color: rgba(110, 74, 36, 0.24);
-  color: #2b1f14;
+  color: #18181b;
 }
 
 html.light .v32-btn-outline:hover {
   background-color: rgba(249, 115, 22, 0.1);
   border-color: rgba(234, 88, 12, 0.45);
-  color: #1c140d;
+  color: #09090b;
 }
 
 /* =====================================================================
@@ -603,7 +603,7 @@ html.dark [class*="divide-blue-400/"] > :not(:first-child) {
   border-color: rgba(45, 212, 191, 0.12) !important;
 }
 
-/* Teal Abyss Dark Mode — Bright Crisp White Typography & Inputs (Light Mode untouched) */
+/* Teal Abyss Dark Mode — D1 Pure Crisp White Typography & Inputs */
 html.dark .text-white:not(.keep-white) {
   color: #ffffff;
 }
@@ -615,39 +615,39 @@ html.dark .text-slate-100 {
 
 html.dark .text-zinc-200,
 html.dark .text-slate-200 {
-  color: rgba(255, 255, 255, 0.94);
+  color: #f1f5f9;
 }
 
 html.dark .text-zinc-300,
 html.dark .text-slate-300 {
-  color: rgba(255, 255, 255, 0.88);
+  color: #cbd5e1;
 }
 
 html.dark .text-zinc-400,
 html.dark .text-slate-400 {
-  color: rgba(255, 255, 255, 0.82);
+  color: #cbd5e1;
 }
 
 html.dark .text-zinc-500,
 html.dark .text-slate-500 {
-  color: rgba(255, 255, 255, 0.68);
+  color: #94a3b8;
 }
 
 html.dark .text-zinc-600,
 html.dark .text-slate-600 {
-  color: rgba(255, 255, 255, 0.58);
+  color: #94a3b8;
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html.dark select,
 html.dark textarea {
   color: #ffffff;
-  border-color: rgba(45, 212, 191, 0.24);
+  border-color: rgba(45, 212, 191, 0.26);
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: rgba(255, 255, 255, 0.6);
+  color: #94a3b8 !important;
 }
 
 html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
@@ -657,11 +657,12 @@ html.dark textarea:focus {
   box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.2);
 }
 
+html.dark label:not([class*="text-emerald-"]):not([class*="text-amber-"]):not([class*="text-orange-"]):not([class*="text-rose-"]):not([class*="text-teal-"]):not([class*="text-sky-"]):not([class*="text-blue-"]):not([class*="text-purple-"]):not(.keep-white),
 html.dark label.text-zinc-400,
 html.dark label.text-slate-400,
 html.dark label.text-zinc-300,
 html.dark label.text-slate-300 {
-  color: rgba(255, 255, 255, 0.92);
+  color: #f1f5f9;
 }
 
 /* Protect dark hero/spotlight cards from Light Mode text/surface flips */
@@ -788,11 +789,11 @@ html.light [class*="divide-slate-800"] > :not(:first-child) {
   border-color: rgba(110, 74, 36, 0.14) !important;
 }
 
-/* Text Polarity in Light Mode */
+/* Text Polarity in Light Mode — L1 Pure Jet Charcoal */
 html.light main h1:not(.keep-white),
 html.light main h2:not(.keep-white),
 html.light main h3:not(.keep-white) {
-  color: #1c140d;
+  color: #09090b;
 }
 
 /* Always keep text bright on the walnut wood sidebar/panel in Light Mode */
@@ -811,51 +812,56 @@ html.light main .text-white:not([class*="from-orange-"]):not([class*="from-[#fb9
 html.light header:not(.v32-topbar) .text-white,
 html.light [role="dialog"] .text-white:not([class*="bg-orange-"]):not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not([class*="bg-emerald-"]):not([class*="from-"]),
 html.light [role="status"] .text-white {
-  color: #111827;
+  color: #09090b;
 }
 
 html.light .v32-topbar .text-white:not(.keep-white):not([class*="from-"]),
 html.light .v32-topbar .text-zinc-100,
 html.light .v32-topbar .text-zinc-200 {
-  color: #111827;
+  color: #09090b;
 }
 
 html.light .v32-topbar .text-zinc-400 {
-  color: #4f3c2a;
+  color: #27272a;
 }
 
 html.light .text-slate-100:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
 html.light .text-zinc-100:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
-  color: #140d07 !important;
+  color: #09090b !important;
 }
 
 html.light .text-slate-200:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
 html.light .text-zinc-200:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
-  color: #1f160d !important;
+  color: #18181b !important;
 }
 
 html.light .text-slate-300:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
 html.light .text-zinc-300:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
-  color: #2f2216 !important;
+  color: #18181b !important;
 }
 
 html.light .text-slate-400:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
 html.light .text-zinc-400:not(.v32-wood-sidebar *) {
-  color: #4a3726 !important;
+  color: #27272a !important;
 }
 
 html.light .text-slate-500:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
 html.light .text-zinc-500:not(.v32-wood-sidebar *) {
-  color: #56412d !important;
+  color: #27272a !important;
+}
+
+html.light .text-slate-600:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
+html.light .text-zinc-600:not(.v32-wood-sidebar *) {
+  color: #27272a !important;
 }
 
 html.light input::placeholder,
 html.light textarea::placeholder {
-  color: #6b533b !important;
+  color: #52525b !important;
 }
 
-html.light label {
-  color: #2b1f14;
+html.light label:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="text-emerald-"]):not([class*="text-amber-"]):not([class*="text-orange-"]):not([class*="text-rose-"]):not([class*="text-teal-"]):not([class*="text-sky-"]):not([class*="text-blue-"]):not([class*="text-purple-"]) {
+  color: #18181b;
 }
 
 /* Deepen accents slightly for WCAG AA in Light Mode */
@@ -944,10 +950,10 @@ html.light a[class*="from-indigo-"] {
 html.light .login-light-surface h1,
 html.light .login-light-surface h2,
 html.light .login-light-surface h3 {
-  color: #111827;
+  color: #09090b;
 }
 html.light .login-light-surface input {
-  color: #111827 !important;
+  color: #09090b !important;
 }
 /* Seamless browser autofill background inside rounded login inputs */
 .login-input:-webkit-autofill,
@@ -964,7 +970,7 @@ html.dark .login-input:-webkit-autofill:focus {
 html.light .login-input:-webkit-autofill,
 html.light .login-input:-webkit-autofill:hover,
 html.light .login-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: #2b1f14;
+  -webkit-text-fill-color: #09090b;
 }
 html.light .login-card-elevated {
   background: #ffffff !important;
@@ -976,12 +982,12 @@ html.light .login-card-elevated {
 html.light input:not([type="checkbox"]):not([type="radio"]):not(.keep-dark-input),
 html.light select,
 html.light textarea {
-  color: #111827;
+  color: #09090b;
   color-scheme: light;
 }
 html.light input::placeholder,
 html.light textarea::placeholder {
-  color: #6b7280;
+  color: #52525b !important;
 }
 html.light [class*="\[color-scheme\:dark\]"] {
   color-scheme: light !important;
@@ -1022,17 +1028,17 @@ html.light button[class*="from-"] span {
 /* Explicit subtle hover & button polish in Light Mode */
 html.light main button.text-zinc-300:not(.v32-pill-btn):not(.v32-pill-btn-active),
 html.light main button.text-slate-300:not(.v32-pill-btn):not(.v32-pill-btn-active) {
-  color: #374151 !important;
+  color: #18181b !important;
 }
 
 html.light main button.text-zinc-300:not(.v32-pill-btn):not(.v32-pill-btn-active):hover,
 html.light main button.text-slate-300:not(.v32-pill-btn):not(.v32-pill-btn-active):hover {
-  color: #111827 !important;
+  color: #09090b !important;
 }
 
 /* Recharts axis ticks & grid in Light Mode */
 html.light .recharts-cartesian-axis-tick-value tspan {
-  fill: #4b5563 !important;
+  fill: #27272a !important;
 }
 html.light .recharts-cartesian-grid line {
   stroke: rgba(15, 23, 42, 0.08) !important;
