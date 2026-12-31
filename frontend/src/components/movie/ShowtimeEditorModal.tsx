@@ -17,15 +17,16 @@ interface ShowtimeEditorModalProps {
 }
 
 const KNOWN_THEATERS = [
-  'Sri Sakthi Cinemas: Erode',
-  'Aanoor Theatre A/C Dolby Atmos: Erode',
-  'Anna Theatre A/C: Erode',
-  'Sangeetha Theatre A/C 4K Dolby 7.1: Erode',
-  'A Square Cinemas Annapoorani: Erode',
-  'Sathya Cinemas: Erode',
+  'Royal Cinemas A/C 4K 3D Dolby 7.1 Pallipalayam, Erode',
+  'Vikram Cinemas A/C 4K 3D Dolby 7.1 - Pallipalayam, State Highway 79, Erode',
+  'Sri Rajam Theatre DTS, Komarapalayam',
+  'RAS Cinemas A/C 4K Dolby Atmos, Komarapalayam',
+  'Jayalakshmi Cinemas - Dolby Atmos 4K 3D, Pallipalayam',
+  'Nallappas JK Cinemas RGB Laser A/C, Perundurai',
+  'Sapphire Cineplex, Kommakkovil Puthur, Perundurai',
 ];
 
-const BOOKMYSHOW_URL_RE = /^https:\/\/(?:in\.)?bookmyshow\.com\//i;
+const DISTRICT_URL_RE = /^https:\/\/(?:www\.)?district\.in\//i;
 
 export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
   isOpen,
@@ -100,8 +101,8 @@ export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
     }
 
     const trimmedUrl = bookmyshowUrl.trim();
-    if (trimmedUrl && !BOOKMYSHOW_URL_RE.test(trimmedUrl)) {
-      setError('BookMyShow URL must start with https://in.bookmyshow.com/');
+    if (trimmedUrl && !DISTRICT_URL_RE.test(trimmedUrl)) {
+      setError('District URL must start with https://www.district.in/');
       return;
     }
 
@@ -272,13 +273,13 @@ export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
 
           <div>
             <label className="block text-[11px] font-semibold text-zinc-400 mb-1">
-              Direct BookMyShow URL (optional)
+              Direct District URL (optional)
             </label>
             <input
               type="url"
               value={bookmyshowUrl}
               onChange={(e) => setBookmyshowUrl(e.target.value)}
-              placeholder="https://in.bookmyshow.com/buytickets/..."
+              placeholder="https://www.district.in/movies/..."
               className={inputClass}
             />
           </div>

@@ -2051,9 +2051,9 @@ class PublicPosterWallView(views.APIView):
             if not url.startswith(('https://', 'http://')) or url in seen_urls:
                 continue
             seen_urls.add(url)
-            bms_url = (movie.bookmyshow_url or '').strip()
+            district_url = (movie.bookmyshow_url or '').strip()
             is_verified = bool(
-                re.search(r'bookmyshow\.com/movies/[^/]+/[^/]+/buytickets/', bms_url, flags=re.IGNORECASE)
+                re.search(r'district\.in/movies/', district_url, flags=re.IGNORECASE)
                 or movie.showtimes.exists()
             )
             if is_verified:

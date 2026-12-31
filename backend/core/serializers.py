@@ -699,6 +699,14 @@ class AuditLogSerializer(serializers.ModelSerializer):
         fields = ['id', 'action', 'user_type', 'actor_name', 'target_model', 'target_id', 'details', 'timestamp']
 
 
+DISTRICT_URL_RE = re.compile(r'^https://(?:www\.)?district\.in/', flags=re.IGNORECASE)
+
+
+def _default_district_url(city: str = 'Erode') -> str:
+    city_slug = re.sub(r'[^a-z0-9]+', '-', (city or 'erode').lower()).strip('-') or 'erode'
+    return f'https://www.district.in/movies/{city_slug}'
+
+
 class MovieShowtimeSerializer(serializers.ModelSerializer):
     booking_url = serializers.SerializerMethodField()
 
@@ -715,23 +723,18 @@ class MovieShowtimeSerializer(serializers.ModelSerializer):
         url = (value or '').strip()
         if not url:
             return ''
-        if not re.match(r'^https://(?:in\.)?bookmyshow\.com/', url, flags=re.IGNORECASE):
+        if not DISTRICT_URL_RE.match(url):
             raise serializers.ValidationError(
-                'BookMyShow URL must start with https://in.bookmyshow.com/'
+                'District URL must start with https://www.district.in/'
             )
         return url
 
     def get_booking_url(self, obj):
-        if obj.bookmyshow_url and re.match(r'^https://(?:in\.)?bookmyshow\.com/', obj.bookmyshow_url, flags=re.IGNORECASE):
+        if obj.bookmyshow_url and DISTRICT_URL_RE.match(obj.bookmyshow_url):
             return obj.bookmyshow_url
-        if obj.movie.bookmyshow_url and re.match(r'^https://(?:in\.)?bookmyshow\.com/', obj.movie.bookmyshow_url, flags=re.IGNORECASE):
+        if obj.movie.bookmyshow_url and DISTRICT_URL_RE.match(obj.movie.bookmyshow_url):
             return obj.movie.bookmyshow_url
-        primary_lang = (obj.movie.languages or '').split(',')[0].strip().lower()
-        city_slug = re.sub(r'[^a-z0-9]+', '-', (obj.movie.city or 'erode').lower()).strip('-') or 'erode'
-        base = f'https://in.bookmyshow.com/explore/movies-{city_slug}'
-        if primary_lang in {'tamil', 'english', 'hindi', 'malayalam', 'telugu', 'kannada'}:
-            return f'{base}?languages={primary_lang}'
-        return base
+        return _default_district_url(obj.movie.city)
 
 
 class NowShowingMovieSerializer(serializers.ModelSerializer):
@@ -750,15 +753,18 @@ class NowShowingMovieSerializer(serializers.ModelSerializer):
         read_only_fields = ['created_at', 'updated_at', 'booking_url', 'showtimes', 'theater_count']
 
     def get_theater_count(self, obj):
-        return obj.showtimes.values('theater_name').distinct().count()
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        today_ist = datetime.now(ZoneInfo('Asia/Kolkata')).date()
+        return obj.showtimes.filter(show_date__gte=today_ist).values('theater_name').distinct().count()
 
     def validate_bookmyshow_url(self, value):
         url = (value or '').strip()
         if not url:
             return ''
-        if not re.match(r'^https://(?:in\.)?bookmyshow\.com/', url, flags=re.IGNORECASE):
+        if not DISTRICT_URL_RE.match(url):
             raise serializers.ValidationError(
-                'BookMyShow URL must start with https://in.bookmyshow.com/'
+                'District URL must start with https://www.district.in/'
             )
         return url
 
@@ -773,11 +779,6 @@ class NowShowingMovieSerializer(serializers.ModelSerializer):
         return url
 
     def get_booking_url(self, obj):
-        if obj.bookmyshow_url and re.match(r'^https://(?:in\.)?bookmyshow\.com/', obj.bookmyshow_url, flags=re.IGNORECASE):
+        if obj.bookmyshow_url and DISTRICT_URL_RE.match(obj.bookmyshow_url):
             return obj.bookmyshow_url
-        primary_lang = (obj.languages or '').split(',')[0].strip().lower()
-        city_slug = re.sub(r'[^a-z0-9]+', '-', (obj.city or 'erode').lower()).strip('-') or 'erode'
-        base = f'https://in.bookmyshow.com/explore/movies-{city_slug}'
-        if primary_lang in {'tamil', 'english', 'hindi', 'malayalam', 'telugu', 'kannada'}:
-            return f'{base}?languages={primary_lang}'
-        return base
+        return _default_district_url(obj.city)

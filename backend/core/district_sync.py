@@ -113,18 +113,36 @@ def _map_availability(seats_available, seats_total, occupancy_pct) -> str:
     return 'available'
 
 
-def _clean_area_from_address(address: str, city: str) -> str:
+def _build_district_movie_url(title: str, movie_id: str | int | None, city: str = 'Erode') -> str:
+    city_slug = re.sub(r'[^a-z0-9]+', '-', (city or 'erode').lower()).strip('-') or 'erode'
+    title_slug = re.sub(r'[^a-z0-9]+', '-', (title or '').lower()).strip('-')
+    mid = re.sub(r'\D', '', str(movie_id or ''))
+    if title_slug and mid:
+        return f'https://www.district.in/movies/{title_slug}-movie-tickets-in-{city_slug}-MV{mid}'
+    return f'https://www.district.in/movies/{city_slug}'
+
+
+def _clean_area_from_address(address: str, city: str, distance_km=None) -> str:
     addr = str(address or '').strip()
-    if not addr:
-        return city
-    # Remove trailing ", India" and pincode suffix for compact display
-    addr = re.sub(r',?\s*India\s*$', '', addr, flags=re.IGNORECASE).strip()
-    addr = re.sub(r',?\s*Tamil\s+Nadu\s*\d{6}\s*$', '', addr, flags=re.IGNORECASE).strip()
-    addr = re.sub(r'\s*\d{6}\s*$', '', addr).strip(' ,')
-    parts = [p.strip() for p in addr.split(',') if p.strip()]
-    if len(parts) >= 2:
-        return ', '.join(parts[-2:])[:180]
-    return (parts[0] if parts else city)[:180]
+    if addr:
+        addr = re.sub(r',?\s*India\s*$', '', addr, flags=re.IGNORECASE).strip()
+        addr = re.sub(r',?\s*Tamil\s+Nadu\s*\d{6}\s*$', '', addr, flags=re.IGNORECASE).strip()
+        addr = re.sub(r'\s*\d{6}\s*$', '', addr).strip(' ,')
+        parts = [p.strip() for p in addr.split(',') if p.strip()]
+        area = ', '.join(parts[-2:]) if len(parts) >= 2 else (parts[0] if parts else city)
+    else:
+        area = city
+
+    dist_label = ''
+    try:
+        if distance_km is not None and float(distance_km) > 0:
+            dist_label = f'{float(distance_km):.1f} km away'
+    except (TypeError, ValueError):
+        dist_label = ''
+
+    if dist_label:
+        return f'{dist_label} · {area}'[:180]
+    return area[:180]
 
 
 def _format_show_label(item: dict) -> str:
@@ -207,19 +225,22 @@ def sync_district_showtimes_to_db(
     source: str = 'scheduled',
     actor_name: str = 'scheduler',
     dry_run: bool = False,
+    prune_stale: bool = True,
 ) -> dict:
     """
     Upserts live District showtimes for `city` into `NowShowingMovie` and
     `MovieShowtime`.
-    - Activates (`is_active=True`) every movie confirmed running in Erode today
-      (promoting matches previously queued in Unverified by TMDB).
-    - Preserves curated BookMyShow `/buytickets/` links, ratings, votes, posters,
-      and BookMyShow-only movies not listed on District.
+    - Activates (`is_active=True`) every movie confirmed running in Erode today.
+    - Builds exact `https://www.district.in/movies/...-MV<id>` booking URLs and
+      replaces stale BookMyShow links.
+    - Removes past showtimes (`show_date < today_ist`) and deactivates stale
+      movies with zero current District showtimes when `prune_stale=True`.
     - Resolves posters automatically for newly added movies when missing.
     """
     from .image_resolver import resolve_option_images_batch
     from .models import AuditLog, MovieShowtime, NowShowingMovie
 
+    today_ist = datetime.now(IST).date()
     raw_items = fetch_district_erode_showtimes(
         city=city,
         target_date=target_date,
@@ -241,6 +262,7 @@ def sync_district_showtimes_to_db(
         if not key:
             continue
 
+        district_url = _build_district_movie_url(title, row.get('movie_id'), city)
         bucket = grouped.setdefault(
             key,
             {
@@ -249,6 +271,7 @@ def sync_district_showtimes_to_db(
                 'genres': str(row.get('movie_genres') or '').strip(),
                 'certification': str(row.get('censor_rating') or 'UA13+').strip(),
                 'runtime': _format_duration(row.get('duration_min')),
+                'district_url': district_url,
                 'rows': [],
             },
         )
@@ -260,6 +283,18 @@ def sync_district_showtimes_to_db(
                 existing_langs.append(row_lang)
                 bucket['languages'] = ', '.join(existing_langs)[:180]
         bucket['rows'].append(row)
+
+    # Remove stale past showtimes & old BookMyShow URLs before upserting today's live schedule
+    purged_showtimes = 0
+    deactivated_movies = 0
+    if prune_stale and grouped and not dry_run:
+        deleted_count, _ = MovieShowtime.objects.filter(show_date__lt=today_ist).delete()
+        purged_showtimes = deleted_count
+        # Remove leftover old BookMyShow-only showtimes (keep clean District rows)
+        bms_deleted, _ = MovieShowtime.objects.filter(
+            bookmyshow_url__icontains='bookmyshow.com'
+        ).delete()
+        purged_showtimes += bms_deleted
 
     existing_movies = list(NowShowingMovie.objects.all())
     by_key = {_normalize_title_key(m.title): m for m in existing_movies}
@@ -287,6 +322,7 @@ def sync_district_showtimes_to_db(
 
     for key, bucket in grouped.items():
         title = bucket['title']
+        district_url = bucket['district_url']
         movie_titles_synced.append(title)
         existing = by_key.get(key)
         poster_candidate = str(resolved_posters.get(title) or '').strip()
@@ -299,6 +335,9 @@ def sync_district_showtimes_to_db(
                 existing.is_active = True
                 changed_fields.append('is_active')
                 movies_activated += 1
+            if existing.bookmyshow_url != district_url:
+                existing.bookmyshow_url = district_url
+                changed_fields.append('bookmyshow_url')
             if not existing.runtime and bucket['runtime']:
                 existing.runtime = bucket['runtime']
                 changed_fields.append('runtime')
@@ -319,9 +358,6 @@ def sync_district_showtimes_to_db(
                 movies_updated += 1
             movie = existing
         else:
-            primary_lang = bucket['languages'].split(',')[0].strip().lower() or 'tamil'
-            city_slug = re.sub(r'[^a-z0-9]+', '-', city.lower()).strip('-') or 'erode'
-            fallback_bms_url = f'https://in.bookmyshow.com/explore/movies-{city_slug}?languages={primary_lang}'
             if not dry_run:
                 movie = NowShowingMovie.objects.create(
                     title=title,
@@ -333,7 +369,7 @@ def sync_district_showtimes_to_db(
                     genres=bucket['genres'][:180],
                     runtime=bucket['runtime'],
                     poster_url=poster_candidate,
-                    bookmyshow_url=fallback_bms_url,
+                    bookmyshow_url=district_url,
                     is_promoted=False,
                     is_active=True,
                     display_order=next_order,
@@ -344,7 +380,7 @@ def sync_district_showtimes_to_db(
             next_order += 1
             movies_created += 1
 
-        # Sort showtimes chronologically per theater for clean display_order
+        # Replace this movie's District showtimes for the synced date(s) cleanly
         parsed_shows = []
         for row in bucket['rows']:
             show_date, time_label = _parse_district_time_ist(
@@ -353,7 +389,11 @@ def sync_district_showtimes_to_db(
                 row.get('date', ''),
             )
             cinema_name = str(row.get('cinema_name') or '').strip()[:180]
-            theater_area = _clean_area_from_address(row.get('cinema_address', ''), city)
+            theater_area = _clean_area_from_address(
+                row.get('cinema_address', ''),
+                city,
+                row.get('distance_km'),
+            )
             format_label = _format_show_label(row)
             availability = _map_availability(
                 row.get('seats_available_total'),
@@ -361,6 +401,16 @@ def sync_district_showtimes_to_db(
                 row.get('occupancy_pct'),
             )
             parsed_shows.append((show_date, cinema_name, time_label, theater_area, format_label, availability))
+
+        # Remove old showtimes for this movie so only live District theaters remain
+        if prune_stale and not dry_run and movie is not None:
+            keep_theaters = {p[1] for p in parsed_shows}
+            removed_old, _ = (
+                MovieShowtime.objects.filter(movie=movie)
+                .exclude(theater_name__in=keep_theaters)
+                .delete()
+            )
+            purged_showtimes += removed_old
 
         theater_counters: dict[tuple[date, str], int] = {}
         for show_date, cinema_name, time_label, theater_area, format_label, availability in parsed_shows:
@@ -376,15 +426,25 @@ def sync_district_showtimes_to_db(
                     time_label=time_label,
                     defaults={
                         'theater_area': theater_area,
-                        'is_non_cancellable': False,
+                        'is_non_cancellable': True,
                         'has_m_ticket': True,
                         'has_food': False,
                         'format_label': format_label,
                         'availability': availability,
+                        'bookmyshow_url': district_url,
                         'display_order': order,
                     },
                 )
             showtimes_upserted += 1
+
+    # Deactivate movies that are not showing in District Erode today
+    if prune_stale and grouped and not dry_run:
+        stale_movies = NowShowingMovie.objects.filter(is_active=True)
+        for m in stale_movies:
+            if _normalize_title_key(m.title) not in grouped:
+                m.is_active = False
+                m.save(update_fields=['is_active', 'updated_at'])
+                deactivated_movies += 1
 
     summary = {
         'provider': 'district_apify',
@@ -395,6 +455,8 @@ def sync_district_showtimes_to_db(
         'created': movies_created,
         'updated': movies_updated,
         'activated': movies_activated,
+        'deactivated': deactivated_movies,
+        'purged_showtimes': purged_showtimes,
         'showtimes_upserted': showtimes_upserted,
         'synced_at': timezone.now().isoformat(),
         'source': source,

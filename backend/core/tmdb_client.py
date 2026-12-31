@@ -252,7 +252,7 @@ def fetch_now_playing_india(limit: int = 18, include_upcoming: bool = True) -> l
         poster_url = f'{TMDB_IMAGE_BASE}{poster_path}' if poster_path else ''
         raw_vote_count = int(item.get('vote_count') or 0)
 
-        bms_url = f'https://in.bookmyshow.com/explore/movies-erode?languages={lang_name.lower()}'
+        bms_url = 'https://www.district.in/movies/erode'
         out.append({
             'tmdb_id': tid,
             'title': title,

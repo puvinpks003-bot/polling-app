@@ -21,7 +21,7 @@ import { Card } from '../ui';
 import { MovieEditorModal } from './MovieEditorModal';
 
 const LANGUAGE_FILTERS = ['All', 'Tamil', 'English', 'Hindi', 'Malayalam'];
-const BMS_ERODE_BASE = 'https://in.bookmyshow.com/explore/movies-erode';
+const DISTRICT_ERODE_BASE = 'https://www.district.in/movies/erode';
 
 const BAYESIAN_MIN_VOTES = 1000;
 const BAYESIAN_BASE_RATING = 7.0;
@@ -58,8 +58,8 @@ type ErodeFilterMode = 'erode' | 'showtimes' | 'unverified';
 
 function hasVerifiedErodeListing(movie: NowShowingMovie): boolean {
   const url = movie.bookmyshow_url || '';
-  const hasExactBmsUrl = /bookmyshow\.com\/movies\/[^/]+\/[^/]+\/buytickets\//i.test(url);
-  return hasExactBmsUrl || (movie.theater_count ?? 0) > 0;
+  const hasDistrictMovieUrl = /district\.in\/movies\/[^/]+-MV\d+/i.test(url);
+  return hasDistrictMovieUrl || (movie.theater_count ?? 0) > 0;
 }
 
 function formatLastSynced(iso?: string | null): string {
@@ -160,25 +160,30 @@ export const NowShowingErodeSection: React.FC = () => {
     };
   }, []);
 
-  const handleSyncTmdb = async () => {
+  const handleSyncDistrict = async () => {
     if (syncingTmdb) return;
     setSyncingTmdb(true);
     setSyncBanner(null);
     try {
-      const res = await moviesApi.syncTmdb(10);
-      if (res.synced_at) setLastSyncedAt(res.synced_at);
+      const res = await moviesApi.dailySync({ max_add: 15, force: true });
+      if (res.last_synced_at || res.synced_at) {
+        setLastSyncedAt(res.last_synced_at || res.synced_at || null);
+      }
       const refreshed = await moviesApi.list({ include_inactive: true });
       setMovies(refreshed);
       setFailedPosters({});
+      const showtimePart = res.showtimes_upserted
+        ? ` · ${res.showtimes_upserted} live Erode showtimes`
+        : '';
       setSyncBanner({
         type: 'success',
-        message: `Updated ${res.updated} Erode movies from TMDB · ${res.created} new India-wide releases saved to Unverified (hidden until confirmed in Erode theaters).`,
+        message: `Synced District Erode: ${res.updated} updated · ${res.created} added${showtimePart}.`,
       });
     } catch (err: any) {
       const msg =
         err?.response?.data?.error ||
         err?.message ||
-        'Could not sync movies from TMDB.';
+        'Could not sync movies from District.';
       setSyncBanner({ type: 'error', message: msg });
     } finally {
       setSyncingTmdb(false);
@@ -235,10 +240,7 @@ export const NowShowingErodeSection: React.FC = () => {
     });
   }, [movies, selectedLang, erodeMode]);
 
-  const bmsBrowseUrl =
-    selectedLang === 'All'
-      ? `${BMS_ERODE_BASE}?languages=tamil`
-      : `${BMS_ERODE_BASE}?languages=${selectedLang.toLowerCase()}`;
+  const districtBrowseUrl = DISTRICT_ERODE_BASE;
 
   const handleSaved = (saved: NowShowingMovie) => {
     setMovies((prev) => {
@@ -262,7 +264,7 @@ export const NowShowingErodeSection: React.FC = () => {
       {/* Header Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
             <Clapperboard className="w-4.5 h-4.5" />
           </div>
           <div className="min-w-0">
@@ -270,13 +272,13 @@ export const NowShowingErodeSection: React.FC = () => {
               <h3 className="text-[16px] font-bold text-white tracking-tight">
                 Movies Running in Erode
               </h3>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/14 border border-rose-500/30 text-rose-400">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/15 border border-indigo-400/35 text-indigo-300">
                 <MapPin className="w-2.5 h-2.5" />
-                BookMyShow
+                District
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 mt-0.5">
-              Click any movie poster to open its title card, Erode theaters &amp; BookMyShow ticket booking.
+              Click any movie poster to view live District theaters, showtimes &amp; seat availability in Erode.
             </p>
             <p className="text-[10.5px] text-zinc-500 mt-1 flex items-center gap-1.5 flex-wrap">
               <span
@@ -289,7 +291,7 @@ export const NowShowingErodeSection: React.FC = () => {
                 }`}
               />
               {tmdbConfigured === false ? (
-                <span>Auto-sync paused · Configure TMDB_API_KEY on the server to enable daily updates</span>
+                <span>Auto-sync paused · Configure APIFY_API_TOKEN on the server to enable daily updates</span>
               ) : (
                 <span>
                   Auto-sync: {scheduleLabel} · Last synced: {formatLastSynced(lastSyncedAt)}
@@ -302,26 +304,26 @@ export const NowShowingErodeSection: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <button
             type="button"
-            onClick={handleSyncTmdb}
+            onClick={handleSyncDistrict}
             disabled={syncingTmdb || tmdbConfigured === false}
             title={
               tmdbConfigured === false
-                ? 'Configure TMDB_API_KEY in backend/.env to enable live sync'
-                : 'Fetch latest India Now Playing movies from TMDB without overwriting BookMyShow links'
+                ? 'Configure APIFY_API_TOKEN in Vercel Project Settings to enable live sync'
+                : 'Fetch live Erode theater showtimes from District now'
             }
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-semibold bg-emerald-500/12 hover:bg-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-500/35 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncingTmdb ? 'animate-spin' : ''}`} />
-            {syncingTmdb ? 'Syncing...' : 'Sync Live TMDB'}
+            {syncingTmdb ? 'Syncing...' : 'Sync District Erode'}
           </button>
           <a
-            href={bmsBrowseUrl}
+            href={districtBrowseUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-500 to-rose-600 hover:brightness-110 text-white keep-white transition-all shadow-[0_4px_14px_rgba(244,63,94,0.3)]"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white keep-white transition-all shadow-[0_4px_14px_rgba(79,70,229,0.32)]"
           >
             <Ticket className="w-3.5 h-3.5 keep-white" />
-            Browse Erode
+            Open District.in
             <ExternalLink className="w-3 h-3 keep-white opacity-90" />
           </a>
         </div>
@@ -368,8 +370,8 @@ export const NowShowingErodeSection: React.FC = () => {
                 onClick={() => setSelectedLang(lang)}
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
                   active
-                    ? 'bg-rose-500/90 border-rose-400/70 text-white keep-white shadow-sm'
-                    : 'bg-zinc-500/[0.08] border-white/[0.1] text-zinc-300 hover:border-rose-400/40 hover:text-white'
+                    ? 'bg-indigo-600 border-indigo-400/70 text-white keep-white shadow-sm'
+                    : 'bg-zinc-500/[0.08] border-white/[0.1] text-zinc-300 hover:border-indigo-400/40 hover:text-white'
                 }`}
               >
                 {lang}
@@ -442,7 +444,7 @@ export const NowShowingErodeSection: React.FC = () => {
             No {selectedLang !== 'All' ? `${selectedLang} ` : ''}movies listed yet
           </p>
           <p className="text-xs text-zinc-400 mt-1">
-            Add movies running in Erode or browse live listings directly on BookMyShow.
+            Add movies running in Erode or browse live listings directly on District.in.
           </p>
         </div>
       ) : (
@@ -517,7 +519,7 @@ export const NowShowingErodeSection: React.FC = () => {
                       setEditingMovie(movie);
                       setEditorOpen(true);
                     }}
-                    title={`Edit ${movie.title} or BookMyShow link`}
+                    title={`Edit ${movie.title} or District link`}
                     aria-label={`Edit ${movie.title}`}
                     className="absolute top-2 left-2 w-7 h-7 rounded-lg bg-black/70 hover:bg-orange-500 text-white keep-white border border-white/15 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer backdrop-blur-sm z-10"
                   >
@@ -526,9 +528,9 @@ export const NowShowingErodeSection: React.FC = () => {
 
                   {/* Hover Book Tickets Overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-600 text-white keep-white text-[11px] font-bold shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600 text-white keep-white text-[11px] font-bold shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform">
                       <Ticket className="w-3 h-3 keep-white" />
-                      Book Tickets
+                      View Showtimes
                     </span>
                   </div>
 
@@ -578,10 +580,10 @@ export const NowShowingErodeSection: React.FC = () => {
 
       <p className="text-[10.5px] text-zinc-500 mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
         <span>
-          Only movies verified in Erode theaters (District &amp; BookMyShow) are shown by default · Daily sync refreshes live Erode showtimes and TMDB metadata.
+          Live Erode cinema listings powered by District.in · Daily auto-sync refreshes theaters, showtimes &amp; seat availability.
         </span>
         <span className="text-zinc-400">
-          Hover any card &amp; click the pencil icon to paste its exact BookMyShow link.
+          Hover any card &amp; click the pencil icon to edit its District link.
         </span>
       </p>
 
