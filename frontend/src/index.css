@@ -27,25 +27,25 @@
   }
 
   .dark {
-    --background: 240 6% 6%;
-    --foreground: 240 5% 96%;
-    --card: 228 8% 11%;
-    --card-foreground: 240 5% 96%;
-    --popover: 228 8% 11%;
-    --popover-foreground: 240 5% 96%;
-    --primary: 25 95% 53%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 228 8% 16%;
-    --secondary-foreground: 240 5% 96%;
-    --muted: 228 8% 16%;
-    --muted-foreground: 240 5% 60%;
-    --accent: 228 8% 16%;
-    --accent-foreground: 240 5% 96%;
-    --destructive: 8 64% 46%;
+    --background: 193 54% 5%;
+    --foreground: 170 100% 95%;
+    --card: 194 48% 11%;
+    --card-foreground: 170 100% 95%;
+    --popover: 193 50% 9%;
+    --popover-foreground: 170 100% 95%;
+    --primary: 172 66% 50%;
+    --primary-foreground: 175 73% 7%;
+    --secondary: 194 44% 15%;
+    --secondary-foreground: 170 100% 95%;
+    --muted: 194 40% 14%;
+    --muted-foreground: 171 38% 65%;
+    --accent: 194 44% 16%;
+    --accent-foreground: 170 100% 95%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 4% 18%;
-    --input: 240 4% 18%;
-    --ring: 25 95% 53%;
+    --border: 172 48% 22%;
+    --input: 194 44% 14%;
+    --ring: 172 66% 50%;
   }
 }
 
@@ -54,8 +54,8 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #0e0e10;
-  color: #f4f4f5;
+  background-color: #061114;
+  color: #e6fffb;
   min-height: 100vh;
   transition: background-color 0.25s ease, color 0.2s ease;
 }
@@ -68,7 +68,7 @@ html.light body {
 /* Sleek Theme-Aware Scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(113, 113, 122, 0.45) transparent;
+  scrollbar-color: rgba(45, 212, 191, 0.32) transparent;
 }
 
 html.light * {
@@ -85,7 +85,7 @@ html.light * {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(113, 113, 122, 0.45);
+  background-color: rgba(45, 212, 191, 0.32);
   border-radius: 9999px;
 }
 
@@ -94,7 +94,7 @@ html.light *::-webkit-scrollbar-thumb {
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(161, 161, 170, 0.72);
+  background-color: rgba(45, 212, 191, 0.56);
 }
 
 /* =====================================================================
@@ -103,37 +103,16 @@ html.light *::-webkit-scrollbar-thumb {
    ===================================================================== */
 
 .v32-wood-sidebar {
-  background-color: #3a2315;
+  background-color: #08171b;
   background-image:
-    /* Warm top studio sheen */
-    radial-gradient(120% 45% at 50% 0%, rgba(251, 191, 36, 0.14) 0%, transparent 58%),
-    /* Subtle dark edge vignette */
-    linear-gradient(90deg, rgba(16, 8, 4, 0.55) 0%, rgba(16, 8, 4, 0.08) 14%, rgba(16, 8, 4, 0.05) 86%, rgba(16, 8, 4, 0.6) 100%),
-    /* Organic vertical plank variation */
-    linear-gradient(180deg, rgba(120, 72, 39, 0.25) 0%, rgba(28, 15, 8, 0.2) 48%, rgba(74, 42, 22, 0.25) 100%),
-    /* Fine horizontal wood-grain striations */
-    repeating-linear-gradient(
-      180deg,
-      rgba(16, 8, 3, 0.22) 0px,
-      rgba(16, 8, 3, 0.22) 1px,
-      transparent 1px,
-      transparent 4px,
-      rgba(168, 108, 60, 0.11) 4px,
-      rgba(168, 108, 60, 0.11) 6px,
-      transparent 6px,
-      transparent 11px,
-      rgba(34, 18, 9, 0.18) 11px,
-      rgba(34, 18, 9, 0.18) 12px,
-      transparent 12px,
-      transparent 19px
-    ),
-    /* Primary dark walnut base gradient */
-    linear-gradient(180deg, #5d3820 0%, #442716 32%, #3a2113 65%, #2d180d 100%);
-  border: 1px solid rgba(217, 154, 96, 0.28);
+    radial-gradient(120% 48% at 50% 0%, rgba(45, 212, 191, 0.16) 0%, transparent 58%),
+    radial-gradient(95% 42% at 50% 100%, rgba(56, 189, 248, 0.10) 0%, transparent 62%),
+    linear-gradient(180deg, #0c2228 0%, #091a1f 42%, #071418 76%, #050f12 100%);
+  border: 1px solid rgba(45, 212, 191, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 185, 0.28),
-    inset 0 -2px 6px rgba(0, 0, 0, 0.45),
-    0 24px 48px -18px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(153, 246, 228, 0.18),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.5),
+    0 24px 48px -18px rgba(0, 0, 0, 0.85),
     0 0 0 1px rgba(0, 0, 0, 0.45);
 }
 
@@ -171,13 +150,13 @@ html.light .v32-wood-sidebar {
   color: #1c1917;
 }
 
-/* Recessed walnut nav tray */
+/* Recessed ocean-teal nav tray */
 .v32-nav-tray {
-  background: rgba(18, 9, 4, 0.38);
-  border: 1px solid rgba(255, 220, 180, 0.08);
+  background: rgba(4, 12, 15, 0.56);
+  border: 1px solid rgba(45, 212, 191, 0.12);
   box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.48),
-    0 1px 0 rgba(255, 220, 180, 0.12);
+    inset 0 2px 6px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(45, 212, 191, 0.08);
 }
 
 html.light .v32-nav-tray {
@@ -188,20 +167,20 @@ html.light .v32-nav-tray {
     0 1px 0 rgba(255, 235, 210, 0.2);
 }
 
-/* Tactile 3D pill navigation buttons */
+/* Tactile 3D pill navigation buttons (Teal Abyss dark) */
 .v32-pill-btn {
-  background: linear-gradient(180deg, rgba(64, 58, 54, 0.92) 0%, rgba(44, 40, 38, 0.95) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(16, 40, 47, 0.88) 0%, rgba(11, 28, 33, 0.94) 100%);
+  border: 1px solid rgba(45, 212, 191, 0.12);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(153, 246, 228, 0.09),
     0 3px 6px rgba(0, 0, 0, 0.38);
-  color: #e7e5e4;
+  color: #ccfbf1;
 }
 
 .v32-pill-btn:hover {
-  background: linear-gradient(180deg, rgba(82, 74, 68, 0.95) 0%, rgba(56, 51, 48, 0.98) 100%);
-  border-color: rgba(251, 146, 60, 0.35);
-  color: #ffffff;
+  background: linear-gradient(180deg, rgba(20, 52, 60, 0.95) 0%, rgba(14, 36, 43, 0.98) 100%);
+  border-color: rgba(45, 212, 191, 0.42);
+  color: #f0fdfa;
 }
 
 html.light .v32-pill-btn {
@@ -228,16 +207,16 @@ html.light .v32-pill-btn:hover svg {
   color: #0c0a09 !important;
 }
 
-/* Active tactile pill (pressed dark carbon with subtle amber glow) */
+/* Active tactile pill (Teal Abyss pressed slate with electric aqua glow) */
 .v32-pill-btn-active {
-  background: linear-gradient(180deg, #27221f 0%, #161311 100%);
-  border: 1px solid rgba(249, 115, 22, 0.55);
+  background: linear-gradient(180deg, #10323a 0%, #091e24 100%);
+  border: 1px solid rgba(45, 212, 191, 0.62);
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.6),
-    inset 0 -1px 0 rgba(251, 146, 60, 0.25),
-    0 0 14px -3px rgba(249, 115, 22, 0.45),
+    inset 0 1px 2px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(45, 212, 191, 0.25),
+    0 0 16px -3px rgba(45, 212, 191, 0.42),
     0 2px 5px rgba(0, 0, 0, 0.45);
-  color: #ffffff;
+  color: #f0fdfa;
 }
 
 html.light .v32-pill-btn-active,
@@ -262,8 +241,8 @@ html.light .v32-pill-btn-active:hover svg {
 
 /* Accordion sub-menu dark inset tray */
 .v32-sub-tray {
-  background: rgba(14, 10, 8, 0.72);
-  border: 1px solid rgba(255, 220, 180, 0.08);
+  background: rgba(4, 14, 18, 0.78);
+  border: 1px solid rgba(45, 212, 191, 0.12);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
@@ -275,7 +254,7 @@ html.light .v32-sub-tray {
 
 /* Topbar scroll mask so scrolled content never peeks above rounded floating header */
 .v32-topbar-mask {
-  background-color: #0e0e10;
+  background-color: #061114;
 }
 
 html.light .v32-topbar-mask {
@@ -299,11 +278,11 @@ html.light .v32-topbar-mask {
 
 .v32-shell {
   isolation: isolate;
-  background-color: #0e0e10;
+  background-color: #061114;
   background-image:
-    radial-gradient(ellipse 65% 55% at 18% 8%, rgba(249, 115, 22, 0.18) 0%, transparent 62%),
-    radial-gradient(ellipse 58% 52% at 86% 88%, rgba(234, 88, 12, 0.16) 0%, transparent 62%),
-    radial-gradient(ellipse 50% 48% at 78% 18%, rgba(217, 119, 6, 0.11) 0%, transparent 62%);
+    radial-gradient(ellipse 65% 55% at 18% 8%, rgba(45, 212, 191, 0.18) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 52% at 86% 88%, rgba(56, 189, 248, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 50% 48% at 78% 18%, rgba(13, 148, 136, 0.12) 0%, transparent 62%);
   background-attachment: fixed;
 }
 
@@ -326,7 +305,7 @@ html.light .v32-topbar-mask {
   min-height: 300px;
   max-width: 620px;
   max-height: 620px;
-  background: radial-gradient(circle, rgba(251, 146, 60, 0.22) 0%, rgba(234, 88, 12, 0.08) 44%, transparent 72%);
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.22) 0%, rgba(13, 148, 136, 0.09) 44%, transparent 72%);
   filter: blur(74px);
   animation: glassOrbDriftA 22s ease-in-out infinite;
 }
@@ -340,7 +319,7 @@ html.light .v32-topbar-mask {
   min-height: 320px;
   max-width: 680px;
   max-height: 680px;
-  background: radial-gradient(circle, rgba(245, 158, 11, 0.18) 0%, rgba(217, 119, 6, 0.07) 44%, transparent 76%);
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(45, 212, 191, 0.08) 44%, transparent 76%);
   filter: blur(80px);
   animation: glassOrbDriftB 26s ease-in-out infinite;
 }
@@ -372,20 +351,20 @@ html.light .v32-shell::after {
 }
 
 html.dark .glass-capture-solid .v32-card {
-  background: #18191d !important;
+  background: #0e2228 !important;
 }
 
 html.light .glass-capture-solid .v32-card {
   background: #F5EBD8 !important;
 }
 
-/* Recessed glowing amber digital clock */
+/* Recessed glowing teal digital clock */
 .v32-clock-panel {
-  background: linear-gradient(180deg, #120d0a 0%, #1a130e 100%);
-  border: 1px solid rgba(245, 158, 11, 0.22);
+  background: linear-gradient(180deg, #051115 0%, #091b20 100%);
+  border: 1px solid rgba(45, 212, 191, 0.24);
   box-shadow:
     inset 0 2px 10px rgba(0, 0, 0, 0.8),
-    0 1px 0 rgba(255, 220, 180, 0.14);
+    0 1px 0 rgba(153, 246, 228, 0.12);
 }
 
 /* Tactile deep crimson Log Out button (rich contrast against walnut wood) */
@@ -411,23 +390,23 @@ html.light .glass-capture-solid .v32-card {
   background: linear-gradient(180deg, #8f1d1d 0%, #6b1414 100%);
 }
 
-/* Small amber section capsule */
+/* Small electric teal section capsule */
 .v32-section-badge {
-  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-  color: #1c1008;
+  background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 100%);
+  color: #042f2e;
   box-shadow:
-    inset 0 1px 0 rgba(255, 250, 220, 0.7),
+    inset 0 1px 0 rgba(204, 251, 241, 0.72),
     0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 /* =====================================================================
-   DASHBOARD V32 — FLOATING TOP BAR & MATTE CARDS
+   DASHBOARD V32 — FLOATING TOP BAR & GLASS CARDS (TEAL ABYSS DARK)
    ===================================================================== */
 
 .v32-topbar {
-  background: #1a1b1f;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.75);
+  background: #0b1d22;
+  border: 1px solid rgba(45, 212, 191, 0.16);
+  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.8);
 }
 
 html.light .v32-topbar {
@@ -436,21 +415,54 @@ html.light .v32-topbar {
   box-shadow: 0 8px 24px -14px rgba(68, 42, 18, 0.18);
 }
 
-/* Glassmorphism Card surfaces (cards only) */
+/* Glassmorphism Card surfaces (Teal Abyss dark) */
 .v32-card {
-  background-color: rgba(24, 25, 31, 0.54) !important;
+  background-color: rgba(14, 34, 40, 0.62) !important;
   background-image: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.065) 0%,
-    rgba(255, 255, 255, 0.015) 48%,
-    rgba(0, 0, 0, 0.05) 100%
+    rgba(45, 212, 191, 0.06) 0%,
+    rgba(56, 189, 248, 0.02) 48%,
+    rgba(0, 0, 0, 0.12) 100%
   );
   -webkit-backdrop-filter: blur(22px) saturate(165%);
   backdrop-filter: blur(22px) saturate(165%);
-  border-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(45, 212, 191, 0.18);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 14px 36px -14px rgba(0, 0, 0, 0.68);
+    inset 0 1px 0 rgba(153, 246, 228, 0.12),
+    0 14px 36px -14px rgba(0, 0, 0, 0.72);
+}
+
+html.dark .v32-modal {
+  background-color: #0b1d22;
+  border-color: rgba(45, 212, 191, 0.24);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+html.dark .v32-input {
+  background-color: #071418;
+  border-color: rgba(45, 212, 191, 0.18);
+  color: #e6fffb;
+}
+
+html.dark .v32-input::placeholder {
+  color: rgba(153, 246, 228, 0.45);
+}
+
+html.dark .v32-btn-secondary {
+  background-color: #0e2228;
+  border-color: rgba(45, 212, 191, 0.2);
+  color: #ccfbf1;
+}
+
+/* Harmonize warm amber/orange sidebar & status highlights in Teal Abyss Dark Mode only */
+html.dark .v32-wood-sidebar .text-amber-300,
+html.dark .v32-wood-sidebar .text-amber-400,
+html.dark .v32-wood-sidebar .text-orange-400 {
+  color: #2dd4bf !important;
+}
+html.dark .v32-wood-sidebar .text-amber-100\/80,
+html.dark .v32-wood-sidebar .text-amber-100\/70 {
+  color: rgba(204, 251, 241, 0.78) !important;
 }
 
 html.light .v32-card {
@@ -1094,13 +1106,13 @@ html.light .v32-subtle-surface {
 }
 
 .v32-shimmer {
-  background-color: #1f2026;
+  background-color: #0e2228;
   background-image: linear-gradient(
     105deg,
     rgba(255, 255, 255, 0) 20%,
-    rgba(251, 146, 60, 0.06) 40%,
-    rgba(255, 255, 255, 0.07) 50%,
-    rgba(251, 146, 60, 0.05) 60%,
+    rgba(45, 212, 191, 0.08) 40%,
+    rgba(56, 189, 248, 0.09) 50%,
+    rgba(45, 212, 191, 0.06) 60%,
     rgba(255, 255, 255, 0) 80%
   );
   background-size: 200% 100%;
@@ -1237,9 +1249,9 @@ html.light .v32-shimmer {
 
 .v32-mobile-dock {
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 185, 0.28),
-    0 18px 36px -10px rgba(0, 0, 0, 0.75),
-    0 0 0 1px rgba(0, 0, 0, 0.42);
+    inset 0 1px 0 rgba(153, 246, 228, 0.22),
+    0 18px 36px -10px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(45, 212, 191, 0.16);
 }
 
 html.light .v32-mobile-dock {

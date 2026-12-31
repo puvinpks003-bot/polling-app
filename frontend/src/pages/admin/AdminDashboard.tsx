@@ -80,13 +80,19 @@ const SegmentedArcGauge: React.FC<{ percentage: number; isDark: boolean }> = ({
     const x2 = cx + outerR * Math.cos(angle);
     const y2 = cy - outerR * Math.sin(angle);
 
-    // Amber -> warm orange -> deep burnt orange progression across filled segments
+    // Teal Abyss progression in Dark Mode; warm amber/orange in Light Mode
     const filled = i < activeTicks;
-    let color = isDark ? '#2a2c32' : '#e5e7eb';
+    let color = isDark ? '#142c33' : '#e5e7eb';
     if (filled) {
-      if (ratio < 0.35) color = '#f59e0b';
-      else if (ratio < 0.7) color = '#fb923c';
-      else color = '#ea580c';
+      if (isDark) {
+        if (ratio < 0.35) color = '#38bdf8';
+        else if (ratio < 0.7) color = '#2dd4bf';
+        else color = '#4ade80';
+      } else {
+        if (ratio < 0.35) color = '#f59e0b';
+        else if (ratio < 0.7) color = '#fb923c';
+        else color = '#ea580c';
+      }
     }
 
     return { i, x1, y1, x2, y2, color, filled };
@@ -401,7 +407,7 @@ export const AdminDashboard: React.FC = () => {
       <div
         className={`rounded-xl px-3.5 py-2.5 text-xs border shadow-xl pointer-events-none ${
           isDark
-            ? 'bg-[#121316]/95 border-white/12 text-zinc-100'
+            ? 'bg-[#08171b]/95 border-teal-400/25 text-teal-50'
             : 'bg-white/95 border-zinc-200 text-zinc-900'
         }`}
       >
@@ -519,7 +525,7 @@ export const AdminDashboard: React.FC = () => {
                     role="listbox"
                     className={`absolute right-0 mt-1.5 w-40 z-30 rounded-xl border p-1 shadow-xl ${
                       isDark
-                        ? 'bg-[#18191d] border-white/[0.1]'
+                        ? 'bg-[#0b1d22] border-teal-400/20'
                         : 'bg-white border-zinc-200'
                     }`}
                   >
@@ -570,29 +576,29 @@ export const AdminDashboard: React.FC = () => {
                 >
                   <defs>
                     <linearGradient id="v32AmberBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#fb923c" stopOpacity={1} />
-                      <stop offset="55%" stopColor="#ea580c" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#7c2d12" stopOpacity={0.85} />
+                      <stop offset="0%" stopColor={isDark ? '#2dd4bf' : '#fb923c'} stopOpacity={1} />
+                      <stop offset="55%" stopColor={isDark ? '#0d9488' : '#ea580c'} stopOpacity={0.95} />
+                      <stop offset="100%" stopColor={isDark ? '#115e59' : '#7c2d12'} stopOpacity={0.85} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.07)'}
+                    stroke={isDark ? 'rgba(45,212,191,0.09)' : 'rgba(15,23,42,0.07)'}
                   />
                   <XAxis
                     dataKey="label"
                     interval={0}
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: isDark ? '#9ca3af' : '#4b5563', fontSize: 10.5 }}
+                    tick={{ fill: isDark ? '#99f6e4' : '#4b5563', fontSize: 10.5 }}
                   />
                   <YAxis
                     yAxisId="left"
                     axisLine={false}
                     tickLine={false}
                     allowDecimals={false}
-                    tick={{ fill: isDark ? '#71717a' : '#6b7280', fontSize: 11 }}
+                    tick={{ fill: isDark ? '#5eead4' : '#6b7280', fontSize: 11 }}
                   />
                   <YAxis
                     yAxisId="right"
@@ -604,7 +610,7 @@ export const AdminDashboard: React.FC = () => {
                   <Tooltip
                     content={<CustomComboTooltip />}
                     cursor={{
-                      fill: isDark ? 'rgba(251,146,60,0.06)' : 'rgba(234,88,12,0.05)',
+                      fill: isDark ? 'rgba(45,212,191,0.08)' : 'rgba(234,88,12,0.05)',
                     }}
                   />
                   <Bar
@@ -621,11 +627,11 @@ export const AdminDashboard: React.FC = () => {
                     yAxisId="right"
                     type="monotoneX"
                     dataKey="rate"
-                    stroke="#22c55e"
+                    stroke={isDark ? '#38bdf8' : '#22c55e'}
                     strokeWidth={2.5}
                     animationDuration={550}
-                    dot={{ r: 3.5, fill: '#22c55e', stroke: isDark ? '#18191d' : '#fff', strokeWidth: 1.5 }}
-                    activeDot={{ r: 5.5, fill: '#4ade80', stroke: isDark ? '#18191d' : '#fff', strokeWidth: 2 }}
+                    dot={{ r: 3.5, fill: isDark ? '#38bdf8' : '#22c55e', stroke: isDark ? '#0b1d22' : '#fff', strokeWidth: 1.5 }}
+                    activeDot={{ r: 5.5, fill: isDark ? '#7dd3fc' : '#4ade80', stroke: isDark ? '#0b1d22' : '#fff', strokeWidth: 2 }}
                   />
                 </ComposedChart>
               </ResponsiveContainer>

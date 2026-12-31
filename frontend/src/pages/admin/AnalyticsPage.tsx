@@ -113,39 +113,39 @@ export const AnalyticsPage: React.FC = () => {
             >
               <defs>
                 <linearGradient id="deptAmberGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#fb923c" stopOpacity={1} />
-                  <stop offset="60%" stopColor="#ea580c" stopOpacity={0.95} />
-                  <stop offset="100%" stopColor="#7c2d12" stopOpacity={0.85} />
+                  <stop offset="0%" stopColor={isDark ? '#2dd4bf' : '#fb923c'} stopOpacity={1} />
+                  <stop offset="60%" stopColor={isDark ? '#0d9488' : '#ea580c'} stopOpacity={0.95} />
+                  <stop offset="100%" stopColor={isDark ? '#115e59' : '#7c2d12'} stopOpacity={0.85} />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke={isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.07)'}
+                stroke={isDark ? 'rgba(45,212,191,0.09)' : 'rgba(15,23,42,0.07)'}
                 vertical={false}
               />
               <XAxis
                 dataKey="name"
-                stroke={isDark ? '#71717a' : '#6b7280'}
+                stroke={isDark ? '#5eead4' : '#6b7280'}
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                tick={{ fill: isDark ? '#a1a1aa' : '#4b5563' }}
+                tick={{ fill: isDark ? '#99f6e4' : '#4b5563' }}
               />
               <YAxis
-                stroke={isDark ? '#71717a' : '#6b7280'}
+                stroke={isDark ? '#5eead4' : '#6b7280'}
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
                 allowDecimals={false}
               />
               <Tooltip
-                cursor={{ fill: isDark ? 'rgba(251,146,60,0.06)' : 'rgba(234,88,12,0.05)' }}
+                cursor={{ fill: isDark ? 'rgba(45,212,191,0.08)' : 'rgba(234,88,12,0.05)' }}
                 contentStyle={{
-                  backgroundColor: isDark ? 'rgba(18, 19, 22, 0.96)' : 'rgba(255,255,255,0.96)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.1)',
+                  backgroundColor: isDark ? 'rgba(8, 23, 27, 0.96)' : 'rgba(255,255,255,0.96)',
+                  borderColor: isDark ? 'rgba(45, 212, 191, 0.25)' : 'rgba(15, 23, 42, 0.1)',
                   borderRadius: '12px',
                   boxShadow: '0 14px 34px rgba(0, 0, 0, 0.35)',
-                  color: isDark ? '#f4f4f5' : '#111827',
+                  color: isDark ? '#e6fffb' : '#111827',
                   fontSize: '12px',
                 }}
               />
