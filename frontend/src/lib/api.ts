@@ -502,6 +502,9 @@ export const moviesApi = {
   tmdbStatus: async () => {
     const res = await apiClient.get<{
       configured: boolean;
+      seats_enabled?: boolean;
+      tmdb_configured?: boolean;
+      apify_configured?: boolean;
       last_synced_at?: string | null;
       last_source?: string | null;
       last_summary?: { created: number; updated: number; skipped: number; fetched: number } | null;
@@ -528,11 +531,20 @@ export const moviesApi = {
     }>('/movies/sync-tmdb/', { max_add: maxAdd });
     return res.data;
   },
-  dailySync: async (options?: { max_add?: number; force?: boolean; skip_tmdb?: boolean; skip_district?: boolean }) => {
+  dailySync: async (options?: {
+    max_add?: number;
+    force?: boolean;
+    skip_seats?: boolean;
+    include_district?: boolean;
+    include_tmdb?: boolean;
+  }) => {
     const res = await apiClient.post<{
+      provider?: string;
       created: number;
       updated: number;
       activated?: number;
+      deactivated?: number;
+      movies_found?: number;
       showtimes_upserted?: number;
       skipped: number;
       fetched: number;

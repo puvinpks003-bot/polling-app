@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
-  Building2,
   CheckCircle2,
   Clapperboard,
   ExternalLink,
@@ -21,45 +19,12 @@ import { Card } from '../ui';
 import { MovieEditorModal } from './MovieEditorModal';
 
 const LANGUAGE_FILTERS = ['All', 'Tamil', 'English', 'Hindi', 'Malayalam'];
-const DISTRICT_ERODE_BASE = 'https://www.district.in/movies/erode';
+const SEATS_ERODE_BASE = 'https://seats.movie/erode';
 
-const BAYESIAN_MIN_VOTES = 1000;
-const BAYESIAN_BASE_RATING = 7.0;
-
-function parseNumericRating(rating?: string): number {
-  const match = (rating || '').match(/(\d+(?:\.\d+)?)/);
-  return match ? parseFloat(match[1]) : 0;
-}
-
-function parseNumericVotes(votes?: string): number {
-  const cleaned = (votes || '').replace(/[,+]/g, '').trim().toUpperCase();
-  const match = cleaned.match(/(\d+(?:\.\d+)?)\s*([KM]?)/);
-  if (!match) return 0;
-  const num = parseFloat(match[1]);
-  if (match[2] === 'M') return num * 1_000_000;
-  if (match[2] === 'K') return num * 1_000;
-  return num;
-}
-
-/**
- * IMDb-style Bayesian weighted score combining rating (R) and vote count (v)
- * so high ratings with very few votes (e.g., 10/10 with 5 votes) don't outrank
- * widely voted top movies (e.g., 9.7/10 with 59.9K+ votes).
- */
-function computeWeightedScore(rating: number, votes: number): number {
-  if (rating <= 0) return -1;
-  return (
-    (votes / (votes + BAYESIAN_MIN_VOTES)) * rating +
-    (BAYESIAN_MIN_VOTES / (votes + BAYESIAN_MIN_VOTES)) * BAYESIAN_BASE_RATING
-  );
-}
-
-type ErodeFilterMode = 'erode' | 'showtimes' | 'unverified';
-
-function hasVerifiedErodeListing(movie: NowShowingMovie): boolean {
-  const url = movie.bookmyshow_url || '';
-  const hasDistrictMovieUrl = /district\.in\/movies\/[^/]+-MV\d+/i.test(url);
-  return hasDistrictMovieUrl || (movie.theater_count ?? 0) > 0;
+function getMovieSeatsUrl(movie: NowShowingMovie): string {
+  const url = (movie.booking_url || movie.bookmyshow_url || '').trim();
+  if (/^https:\/\/(?:www\.)?seats\.movie\//i.test(url)) return url;
+  return SEATS_ERODE_BASE;
 }
 
 function formatLastSynced(iso?: string | null): string {
@@ -67,32 +32,31 @@ function formatLastSynced(iso?: string | null): string {
   const dt = new Date(iso);
   if (Number.isNaN(dt.getTime())) return 'Recently';
   try {
-    return dt.toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      day: '2-digit',
-      month: 'short',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    }) + ' IST';
+    return (
+      dt.toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      }) + ' IST'
+    );
   } catch {
     return dt.toLocaleString();
   }
 }
 
 export const NowShowingErodeSection: React.FC = () => {
-  const navigate = useNavigate();
   const [movies, setMovies] = useState<NowShowingMovie[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLang, setSelectedLang] = useState('All');
-  const [erodeMode, setErodeMode] = useState<ErodeFilterMode>('showtimes');
   const [failedPosters, setFailedPosters] = useState<Record<number, boolean>>({});
   const [editingMovie, setEditingMovie] = useState<NowShowingMovie | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
-  const [tmdbConfigured, setTmdbConfigured] = useState<boolean | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [scheduleLabel, setScheduleLabel] = useState<string>('Daily at 6:00 AM IST');
-  const [syncingTmdb, setSyncingTmdb] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [syncBanner, setSyncBanner] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -102,7 +66,7 @@ export const NowShowingErodeSection: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     moviesApi
-      .list({ include_inactive: true })
+      .list({ include_inactive: false })
       .then((list) => {
         if (!cancelled) setMovies(list);
       })
@@ -112,138 +76,86 @@ export const NowShowingErodeSection: React.FC = () => {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
     moviesApi
       .tmdbStatus()
       .then(async (res) => {
         if (cancelled) return;
-        const configured = Boolean(res?.configured);
-        setTmdbConfigured(configured);
         if (res?.last_synced_at) setLastSyncedAt(res.last_synced_at);
         if (res?.schedule_label) setScheduleLabel(res.schedule_label);
 
-        // Automatic daily fallback: if no sync has run in the last 24 hours,
-        // trigger one idempotent background refresh automatically.
-        if (configured && res?.is_stale && !autoSyncAttemptedRef.current) {
+        if (res?.is_stale && !autoSyncAttemptedRef.current) {
           autoSyncAttemptedRef.current = true;
-          setSyncingTmdb(true);
+          setSyncing(true);
           try {
-            const syncRes = await moviesApi.dailySync({ max_add: 10, force: false });
+            const syncRes = await moviesApi.dailySync({ force: false });
             if (cancelled) return;
             if (syncRes.last_synced_at || syncRes.synced_at) {
               setLastSyncedAt(syncRes.last_synced_at || syncRes.synced_at || null);
             }
-            if (!syncRes.skipped_fresh && (syncRes.updated > 0 || syncRes.created > 0 || (syncRes.showtimes_upserted ?? 0) > 0)) {
-              const refreshed = await moviesApi.list({ include_inactive: true });
+            if (!syncRes.skipped_fresh) {
+              const refreshed = await moviesApi.list({ include_inactive: false });
               if (cancelled) return;
               setMovies(refreshed);
               setFailedPosters({});
-              const showtimeNote = syncRes.showtimes_upserted
-                ? ` · ${syncRes.showtimes_upserted} live Erode showtimes updated`
-                : '';
-              setSyncBanner({
-                type: 'success',
-                message: `Daily auto-sync updated ${syncRes.updated} movies · ${syncRes.created} added${showtimeNote}.`,
-              });
             }
           } catch {
-            // Silent fallback on background auto-sync failure
+            // Silent background fallback
           } finally {
-            if (!cancelled) setSyncingTmdb(false);
+            if (!cancelled) setSyncing(false);
           }
         }
       })
       .catch(() => {
-        if (!cancelled) setTmdbConfigured(false);
+        // Ignore status check error
       });
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const handleSyncDistrict = async () => {
-    if (syncingTmdb) return;
-    setSyncingTmdb(true);
+  const handleSyncNow = async () => {
+    if (syncing) return;
+    setSyncing(true);
     setSyncBanner(null);
     try {
-      const res = await moviesApi.dailySync({ max_add: 15, force: true });
+      const res = await moviesApi.dailySync({ force: true });
       if (res.last_synced_at || res.synced_at) {
         setLastSyncedAt(res.last_synced_at || res.synced_at || null);
       }
-      const refreshed = await moviesApi.list({ include_inactive: true });
+      const refreshed = await moviesApi.list({ include_inactive: false });
       setMovies(refreshed);
       setFailedPosters({});
-      const showtimePart = res.showtimes_upserted
-        ? ` · ${res.showtimes_upserted} live Erode showtimes`
-        : '';
       setSyncBanner({
         type: 'success',
-        message: `Synced District Erode: ${res.updated} updated · ${res.created} added${showtimePart}.`,
+        message: `Synced ${res.movies_found ?? refreshed.length} live movies running in Erode from seats.movie.`,
       });
     } catch (err: any) {
       const msg =
         err?.response?.data?.error ||
         err?.message ||
-        'Could not sync movies from District.';
+        'Could not sync Erode movies from seats.movie.';
       setSyncBanner({ type: 'error', message: msg });
     } finally {
-      setSyncingTmdb(false);
+      setSyncing(false);
     }
   };
 
-  const modeCounts = useMemo(() => {
-    let erode = 0;
-    let showtimes = 0;
-    let unverified = 0;
-    for (const m of movies) {
-      const verified = hasVerifiedErodeListing(m);
-      const hasShowtimes = (m.theater_count ?? 0) > 0;
-      if (m.is_active && verified) erode += 1;
-      if (m.is_active && hasShowtimes) showtimes += 1;
-      if (!m.is_active || !verified) unverified += 1;
-    }
-    return { erode, showtimes, unverified };
-  }, [movies]);
-
   const filteredMovies = useMemo(() => {
-    const byMode = movies.filter((m) => {
-      const verified = hasVerifiedErodeListing(m);
-      const hasShowtimes = (m.theater_count ?? 0) > 0;
-      if (erodeMode === 'showtimes') return m.is_active && hasShowtimes;
-      if (erodeMode === 'unverified') return !m.is_active || !verified;
-      return m.is_active && verified;
-    });
-
-    const base =
+    const active = movies.filter((m) => m.is_active);
+    const byLang =
       selectedLang === 'All'
-        ? byMode
-        : byMode.filter((m) =>
+        ? active
+        : active.filter((m) =>
             (m.languages || '').toLowerCase().includes(selectedLang.toLowerCase())
           );
-
-    return [...base].sort((a, b) => {
-      const aRating = parseNumericRating(a.rating);
-      const bRating = parseNumericRating(b.rating);
-      const aVotes = parseNumericVotes(a.votes);
-      const bVotes = parseNumericVotes(b.votes);
-
-      const scoreDiff =
-        computeWeightedScore(bRating, bVotes) - computeWeightedScore(aRating, aVotes);
-      if (scoreDiff !== 0) return scoreDiff;
-
-      const votesDiff = bVotes - aVotes;
-      if (votesDiff !== 0) return votesDiff;
-
-      const ratingDiff = bRating - aRating;
-      if (ratingDiff !== 0) return ratingDiff;
-
-      return a.title.localeCompare(b.title);
-    });
-  }, [movies, selectedLang, erodeMode]);
-
-  const districtBrowseUrl = DISTRICT_ERODE_BASE;
+    return [...byLang].sort((a, b) => a.display_order - b.display_order || a.title.localeCompare(b.title));
+  }, [movies, selectedLang]);
 
   const handleSaved = (saved: NowShowingMovie) => {
     setMovies((prev) => {
+      if (!saved.is_active) return prev.filter((m) => m.id !== saved.id);
       const idx = prev.findIndex((m) => m.id === saved.id);
       if (idx >= 0) {
         const next = [...prev];
@@ -264,7 +176,7 @@ export const NowShowingErodeSection: React.FC = () => {
       {/* Header Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-indigo-400 flex items-center justify-center shrink-0 mt-0.5">
+          <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-400/30 text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
             <Clapperboard className="w-4.5 h-4.5" />
           </div>
           <div className="min-w-0">
@@ -272,31 +184,19 @@ export const NowShowingErodeSection: React.FC = () => {
               <h3 className="text-[16px] font-bold text-white tracking-tight">
                 Movies Running in Erode
               </h3>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-indigo-500/15 border border-indigo-400/35 text-indigo-300">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/15 border border-rose-400/35 text-rose-300">
                 <MapPin className="w-2.5 h-2.5" />
-                District
+                seats.movie
               </span>
             </div>
             <p className="text-[11px] text-zinc-400 mt-0.5">
-              Click any movie poster to view live District theaters, showtimes &amp; seat availability in Erode.
+              Click any movie to view all Erode theaters, showtimes &amp; live seat maps on seats.movie.
             </p>
             <p className="text-[10.5px] text-zinc-500 mt-1 flex items-center gap-1.5 flex-wrap">
-              <span
-                className={`inline-block w-1.5 h-1.5 rounded-full ${
-                  tmdbConfigured === true
-                    ? 'bg-emerald-400'
-                    : tmdbConfigured === false
-                    ? 'bg-amber-400'
-                    : 'bg-zinc-500'
-                }`}
-              />
-              {tmdbConfigured === false ? (
-                <span>Auto-sync paused · Configure APIFY_API_TOKEN on the server to enable daily updates</span>
-              ) : (
-                <span>
-                  Auto-sync: {scheduleLabel} · Last synced: {formatLastSynced(lastSyncedAt)}
-                </span>
-              )}
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span>
+                Auto-sync: {scheduleLabel} · Last synced: {formatLastSynced(lastSyncedAt)}
+              </span>
             </p>
           </div>
         </div>
@@ -304,32 +204,28 @@ export const NowShowingErodeSection: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap shrink-0">
           <button
             type="button"
-            onClick={handleSyncDistrict}
-            disabled={syncingTmdb || tmdbConfigured === false}
-            title={
-              tmdbConfigured === false
-                ? 'Configure APIFY_API_TOKEN in Vercel Project Settings to enable live sync'
-                : 'Fetch live Erode theater showtimes from District now'
-            }
+            onClick={handleSyncNow}
+            disabled={syncing}
+            title="Sync all live movies currently running in Erode from seats.movie"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-semibold bg-emerald-500/12 hover:bg-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed border border-emerald-500/35 text-emerald-300 hover:text-emerald-200 transition-colors cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncingTmdb ? 'animate-spin' : ''}`} />
-            {syncingTmdb ? 'Syncing...' : 'Sync District Erode'}
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'Syncing...' : 'Sync Erode Movies'}
           </button>
           <a
-            href={districtBrowseUrl}
+            href={SEATS_ERODE_BASE}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white keep-white transition-all shadow-[0_4px_14px_rgba(79,70,229,0.32)]"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-rose-500 to-rose-600 hover:brightness-110 text-white keep-white transition-all shadow-[0_4px_14px_rgba(244,63,94,0.3)]"
           >
             <Ticket className="w-3.5 h-3.5 keep-white" />
-            Open District.in
+            All Erode Theaters
             <ExternalLink className="w-3 h-3 keep-white opacity-90" />
           </a>
         </div>
       </div>
 
-      {/* TMDB Sync Status Banner */}
+      {/* Sync Status Banner */}
       {syncBanner && (
         <div
           role="status"
@@ -358,8 +254,8 @@ export const NowShowingErodeSection: React.FC = () => {
         </div>
       )}
 
-      {/* Erode Verification + Language Filter Chips */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 mb-4">
+      {/* Language Filter Chips */}
+      <div className="flex items-center justify-between gap-2.5 flex-wrap mb-4">
         <div className="flex items-center gap-1.5 flex-wrap">
           {LANGUAGE_FILTERS.map((lang) => {
             const active = selectedLang === lang;
@@ -370,8 +266,8 @@ export const NowShowingErodeSection: React.FC = () => {
                 onClick={() => setSelectedLang(lang)}
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
                   active
-                    ? 'bg-indigo-600 border-indigo-400/70 text-white keep-white shadow-sm'
-                    : 'bg-zinc-500/[0.08] border-white/[0.1] text-zinc-300 hover:border-indigo-400/40 hover:text-white'
+                    ? 'bg-rose-500/90 border-rose-400/70 text-white keep-white shadow-sm'
+                    : 'bg-zinc-500/[0.08] border-white/[0.1] text-zinc-300 hover:border-rose-400/40 hover:text-white'
                 }`}
               >
                 {lang}
@@ -380,56 +276,15 @@ export const NowShowingErodeSection: React.FC = () => {
           })}
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap sm:ml-auto">
-          <button
-            type="button"
-            onClick={() => setErodeMode('erode')}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
-              erodeMode === 'erode'
-                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-                : 'bg-zinc-500/[0.06] border-white/[0.1] text-zinc-400 hover:text-zinc-200 hover:border-white/20'
-            }`}
-          >
-            <MapPin className="w-2.5 h-2.5" />
-            In Erode ({modeCounts.erode})
-          </button>
-          <button
-            type="button"
-            onClick={() => setErodeMode('showtimes')}
-            title="Show only movies with verified Erode theater showtimes saved"
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
-              erodeMode === 'showtimes'
-                ? 'bg-orange-500/20 border-orange-400/50 text-orange-300'
-                : 'bg-zinc-500/[0.06] border-white/[0.1] text-zinc-400 hover:text-zinc-200 hover:border-white/20'
-            }`}
-          >
-            <Building2 className="w-2.5 h-2.5" />
-            With Theaters ({modeCounts.showtimes})
-          </button>
-          {modeCounts.unverified > 0 && (
-            <button
-              type="button"
-              onClick={() => setErodeMode('unverified')}
-              title="Review India-wide TMDB movies not yet verified in Erode theaters"
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
-                erodeMode === 'unverified'
-                  ? 'bg-zinc-500/30 border-zinc-400/50 text-zinc-100'
-                  : 'bg-zinc-500/[0.06] border-white/[0.08] text-zinc-500 hover:text-zinc-300 hover:border-white/20'
-              }`}
-            >
-              Unverified ({modeCounts.unverified})
-            </button>
-          )}
-          <span className="text-[10.5px] text-zinc-500 font-mono tabular-nums pl-1">
-            {filteredMovies.length} {filteredMovies.length === 1 ? 'movie' : 'movies'}
-          </span>
-        </div>
+        <span className="text-[11px] text-zinc-400 font-mono tabular-nums">
+          {filteredMovies.length} {filteredMovies.length === 1 ? 'movie' : 'movies'} running in Erode
+        </span>
       </div>
 
-      {/* Poster Grid */}
+      {/* Poster Grid — Direct Redirect to seats.movie */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3.5">
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-3.5">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
             <div key={i} className="space-y-2">
               <div className="v32-shimmer aspect-[2/3] w-full rounded-xl" />
               <div className="v32-shimmer h-3.5 w-4/5 rounded" />
@@ -441,35 +296,31 @@ export const NowShowingErodeSection: React.FC = () => {
         <div className="py-10 text-center rounded-xl border border-dashed border-white/[0.12] bg-zinc-500/[0.04]">
           <Film className="w-8 h-8 text-zinc-500 mx-auto mb-2 opacity-60" />
           <p className="text-sm font-semibold text-white">
-            No {selectedLang !== 'All' ? `${selectedLang} ` : ''}movies listed yet
+            No {selectedLang !== 'All' ? `${selectedLang} ` : ''}movies running in Erode right now
           </p>
           <p className="text-xs text-zinc-400 mt-1">
-            Add movies running in Erode or browse live listings directly on District.in.
+            Click &ldquo;Sync Erode Movies&rdquo; or open seats.movie/erode directly.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-8 gap-3.5">
           {filteredMovies.map((movie, idx) => {
             const hasPoster = Boolean(movie.poster_url) && !failedPosters[movie.id];
+            const targetUrl = getMovieSeatsUrl(movie);
             return (
-              <motion.div
+              <motion.a
                 key={movie.id}
+                href={targetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.24) }}
-                onClick={() => navigate(`/admin/movies/${movie.id}`)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    navigate(`/admin/movies/${movie.id}`);
-                  }
-                }}
                 className="group flex flex-col cursor-pointer focus:outline-none"
+                title={`View all Erode theaters & live seat maps for ${movie.title} on seats.movie`}
               >
                 {/* 2:3 Poster Card */}
-                <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden border border-white/[0.1] bg-zinc-900 shadow-md transition-all duration-300 group-hover:-translate-y-1 group-hover:border-rose-400/50 group-hover:shadow-[0_14px_30px_rgba(244,63,94,0.22)]">
+                <div className="relative aspect-[2/3] w-full rounded-xl overflow-hidden border border-white/[0.1] bg-zinc-900 shadow-md transition-all duration-300 group-hover:-translate-y-1 group-hover:border-rose-400/55 group-hover:shadow-[0_14px_30px_rgba(244,63,94,0.22)]">
                   {hasPoster ? (
                     <img
                       src={movie.poster_url}
@@ -489,63 +340,54 @@ export const NowShowingErodeSection: React.FC = () => {
                     </div>
                   )}
 
-                  {/* Top Badges */}
-                  {movie.is_promoted && (
-                    <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-rose-600/95 text-[8.5px] font-black uppercase tracking-wider text-white keep-white shadow">
-                      Promoted
+                  {/* Certification Badge */}
+                  {movie.certification && (
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/75 border border-white/15 text-[9px] font-bold text-white keep-white backdrop-blur-sm">
+                      {movie.certification}
                     </span>
                   )}
 
-                  {/* Verified Erode Theater Count Badge */}
-                  {(movie.theater_count ?? 0) > 0 && (
-                    <span className="absolute bottom-8 left-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-600/92 text-[8.5px] font-bold tracking-wide text-white keep-white shadow backdrop-blur-sm">
-                      <Building2 className="w-2.5 h-2.5 keep-white" />
-                      {movie.theater_count} {movie.theater_count === 1 ? 'Theater' : 'Theaters'}
-                    </span>
-                  )}
-
-                  {/* Unverified Badge (only visible in Unverified tab) */}
-                  {erodeMode === 'unverified' && (
-                    <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-zinc-800/90 border border-white/20 text-[8.5px] font-bold uppercase tracking-wider text-zinc-200 keep-white shadow">
-                      Not in Erode
-                    </span>
-                  )}
-
-                  {/* Edit Shortcut (top-left on hover) */}
+                  {/* Edit Shortcut (top-right on hover) */}
                   <button
                     type="button"
                     onClick={(e) => {
+                      e.preventDefault();
                       e.stopPropagation();
                       setEditingMovie(movie);
                       setEditorOpen(true);
                     }}
-                    title={`Edit ${movie.title} or District link`}
+                    title={`Edit ${movie.title} link`}
                     aria-label={`Edit ${movie.title}`}
-                    className="absolute top-2 left-2 w-7 h-7 rounded-lg bg-black/70 hover:bg-orange-500 text-white keep-white border border-white/15 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer backdrop-blur-sm z-10"
+                    className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/70 hover:bg-orange-500 text-white keep-white border border-white/15 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer backdrop-blur-sm z-10"
                   >
                     <Pencil className="w-3.5 h-3.5 keep-white" />
                   </button>
 
-                  {/* Hover Book Tickets Overlay */}
+                  {/* Hover Redirect Overlay */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-600 text-white keep-white text-[11px] font-bold shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-rose-600 text-white keep-white text-[10.5px] font-bold shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-transform">
                       <Ticket className="w-3 h-3 keep-white" />
-                      View Showtimes
+                      All Theaters
+                      <ExternalLink className="w-2.5 h-2.5 keep-white" />
                     </span>
                   </div>
 
-                  {/* BookMyShow-style Rating Bar */}
+                  {/* Rating / Likes Bar */}
                   {(movie.rating || movie.votes) && (
                     <div className="absolute inset-x-0 bottom-0 px-2 py-1.5 bg-black/82 backdrop-blur-sm flex items-center justify-between gap-1 text-[10px] font-bold text-white keep-white">
-                      {movie.rating && (
+                      {movie.rating ? (
                         <span className="inline-flex items-center gap-1 shrink-0 keep-white">
                           <Star className="w-3 h-3 fill-rose-500 text-rose-500" />
                           {movie.rating}
                         </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 shrink-0 keep-white">
+                          <Star className="w-3 h-3 fill-emerald-400 text-emerald-400" />
+                        </span>
                       )}
                       {movie.votes && (
                         <span className="text-[9.5px] font-semibold text-zinc-200 keep-white truncate">
-                          {movie.votes} Votes
+                          {movie.votes}
                         </span>
                       )}
                     </div>
@@ -560,19 +402,22 @@ export const NowShowingErodeSection: React.FC = () => {
                   >
                     {movie.title}
                   </p>
-                  {movie.certification && (
-                    <p className="text-[10.5px] text-zinc-400 mt-0.5 font-medium">
-                      {movie.certification}
+                  {movie.genres && (
+                    <p
+                      className="text-[10.5px] text-zinc-400 mt-0.5 truncate"
+                      title={movie.genres}
+                    >
+                      {movie.genres}
                     </p>
                   )}
                   <p
-                    className="text-[10.5px] text-zinc-500 truncate"
+                    className="text-[10px] text-zinc-500 truncate"
                     title={movie.languages}
                   >
                     {movie.languages}
                   </p>
                 </div>
-              </motion.div>
+              </motion.a>
             );
           })}
         </div>
@@ -580,10 +425,10 @@ export const NowShowingErodeSection: React.FC = () => {
 
       <p className="text-[10.5px] text-zinc-500 mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
         <span>
-          Live Erode cinema listings powered by District.in · Daily auto-sync refreshes theaters, showtimes &amp; seat availability.
+          Combines all Erode theaters (BookMyShow &amp; District) via seats.movie · Syncs daily at 6:00 AM IST.
         </span>
         <span className="text-zinc-400">
-          Hover any card &amp; click the pencil icon to edit its District link.
+          Click any movie poster to open live showtimes &amp; best seats.
         </span>
       </p>
 

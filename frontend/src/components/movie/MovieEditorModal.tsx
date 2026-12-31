@@ -13,7 +13,7 @@ interface MovieEditorModalProps {
   onDeleted?: (deletedId: number) => void;
 }
 
-const DISTRICT_URL_RE = /^https:\/\/(?:www\.)?district\.in\//i;
+const ALLOWED_URL_RE = /^https:\/\/(?:(?:www\.)?seats\.movie|(?:www\.)?district\.in)\//i;
 
 export const MovieEditorModal: React.FC<MovieEditorModalProps> = ({
   isOpen,
@@ -90,8 +90,8 @@ export const MovieEditorModal: React.FC<MovieEditorModalProps> = ({
     }
 
     const trimmedBms = bookmyshowUrl.trim();
-    if (trimmedBms && !DISTRICT_URL_RE.test(trimmedBms)) {
-      setError('District URL must start with https://www.district.in/');
+    if (trimmedBms && !ALLOWED_URL_RE.test(trimmedBms)) {
+      setError('URL must start with https://seats.movie/ or https://www.district.in/');
       return;
     }
 
@@ -304,26 +304,26 @@ export const MovieEditorModal: React.FC<MovieEditorModalProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-[11px] font-semibold text-zinc-400">
-                District Direct Booking URL (optional)
+                seats.movie Direct URL (optional)
               </label>
               <a
-                href="https://www.district.in/movies/erode"
+                href="https://seats.movie/erode"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[10.5px] font-semibold text-indigo-400 hover:underline inline-flex items-center gap-1"
+                className="text-[10.5px] font-semibold text-rose-400 hover:underline inline-flex items-center gap-1"
               >
-                Open District Erode <ExternalLink className="w-2.5 h-2.5" />
+                Open seats.movie <ExternalLink className="w-2.5 h-2.5" />
               </a>
             </div>
             <input
               type="url"
               value={bookmyshowUrl}
               onChange={(e) => setBookmyshowUrl(e.target.value)}
-              placeholder="https://www.district.in/movies/..."
+              placeholder="https://seats.movie/erode/movies/..."
               className={inputClass}
             />
             <p className="text-[10.5px] text-zinc-500 mt-1">
-              Paste the exact District movie URL so users jump straight to showtimes &amp; seat selection.
+              Clicking this movie card redirects straight to this seats.movie Erode page.
             </p>
           </div>
 

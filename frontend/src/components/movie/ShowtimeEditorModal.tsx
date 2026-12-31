@@ -26,7 +26,7 @@ const KNOWN_THEATERS = [
   'Sapphire Cineplex, Kommakkovil Puthur, Perundurai',
 ];
 
-const DISTRICT_URL_RE = /^https:\/\/(?:www\.)?district\.in\//i;
+const ALLOWED_URL_RE = /^https:\/\/(?:(?:www\.)?seats\.movie|(?:www\.)?district\.in)\//i;
 
 export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
   isOpen,
@@ -101,8 +101,8 @@ export const ShowtimeEditorModal: React.FC<ShowtimeEditorModalProps> = ({
     }
 
     const trimmedUrl = bookmyshowUrl.trim();
-    if (trimmedUrl && !DISTRICT_URL_RE.test(trimmedUrl)) {
-      setError('District URL must start with https://www.district.in/');
+    if (trimmedUrl && !ALLOWED_URL_RE.test(trimmedUrl)) {
+      setError('URL must start with https://seats.movie/ or https://www.district.in/');
       return;
     }
 

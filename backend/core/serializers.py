@@ -699,12 +699,15 @@ class AuditLogSerializer(serializers.ModelSerializer):
         fields = ['id', 'action', 'user_type', 'actor_name', 'target_model', 'target_id', 'details', 'timestamp']
 
 
-DISTRICT_URL_RE = re.compile(r'^https://(?:www\.)?district\.in/', flags=re.IGNORECASE)
+ALLOWED_BOOKING_URL_RE = re.compile(
+    r'^https://(?:(?:www\.)?seats\.movie|(?:www\.)?district\.in)/',
+    flags=re.IGNORECASE,
+)
 
 
-def _default_district_url(city: str = 'Erode') -> str:
+def _default_seats_url(city: str = 'Erode') -> str:
     city_slug = re.sub(r'[^a-z0-9]+', '-', (city or 'erode').lower()).strip('-') or 'erode'
-    return f'https://www.district.in/movies/{city_slug}'
+    return f'https://seats.movie/{city_slug}'
 
 
 class MovieShowtimeSerializer(serializers.ModelSerializer):
@@ -723,18 +726,18 @@ class MovieShowtimeSerializer(serializers.ModelSerializer):
         url = (value or '').strip()
         if not url:
             return ''
-        if not DISTRICT_URL_RE.match(url):
+        if not ALLOWED_BOOKING_URL_RE.match(url):
             raise serializers.ValidationError(
-                'District URL must start with https://www.district.in/'
+                'Booking URL must start with https://seats.movie/ or https://www.district.in/'
             )
         return url
 
     def get_booking_url(self, obj):
-        if obj.bookmyshow_url and DISTRICT_URL_RE.match(obj.bookmyshow_url):
+        if obj.bookmyshow_url and ALLOWED_BOOKING_URL_RE.match(obj.bookmyshow_url):
             return obj.bookmyshow_url
-        if obj.movie.bookmyshow_url and DISTRICT_URL_RE.match(obj.movie.bookmyshow_url):
+        if obj.movie.bookmyshow_url and ALLOWED_BOOKING_URL_RE.match(obj.movie.bookmyshow_url):
             return obj.movie.bookmyshow_url
-        return _default_district_url(obj.movie.city)
+        return _default_seats_url(obj.movie.city)
 
 
 class NowShowingMovieSerializer(serializers.ModelSerializer):
@@ -762,9 +765,9 @@ class NowShowingMovieSerializer(serializers.ModelSerializer):
         url = (value or '').strip()
         if not url:
             return ''
-        if not DISTRICT_URL_RE.match(url):
+        if not ALLOWED_BOOKING_URL_RE.match(url):
             raise serializers.ValidationError(
-                'District URL must start with https://www.district.in/'
+                'Booking URL must start with https://seats.movie/ or https://www.district.in/'
             )
         return url
 
@@ -779,6 +782,6 @@ class NowShowingMovieSerializer(serializers.ModelSerializer):
         return url
 
     def get_booking_url(self, obj):
-        if obj.bookmyshow_url and DISTRICT_URL_RE.match(obj.bookmyshow_url):
+        if obj.bookmyshow_url and ALLOWED_BOOKING_URL_RE.match(obj.bookmyshow_url):
             return obj.bookmyshow_url
-        return _default_district_url(obj.city)
+        return _default_seats_url(obj.city)

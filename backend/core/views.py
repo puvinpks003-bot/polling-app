@@ -44,6 +44,7 @@ from .tmdb_client import (
     get_last_movie_sync_info,
 )
 from .district_sync import is_apify_configured, sync_district_showtimes_to_db
+from .seats_sync import sync_seats_erode_movies
 
 
 # ==========================================
@@ -2051,9 +2052,9 @@ class PublicPosterWallView(views.APIView):
             if not url.startswith(('https://', 'http://')) or url in seen_urls:
                 continue
             seen_urls.add(url)
-            district_url = (movie.bookmyshow_url or '').strip()
+            booking_url = (movie.bookmyshow_url or '').strip()
             is_verified = bool(
-                re.search(r'district\.in/movies/', district_url, flags=re.IGNORECASE)
+                re.search(r'(?:seats\.movie/[^/]+/movies/|district\.in/movies/)', booking_url, flags=re.IGNORECASE)
                 or movie.showtimes.exists()
             )
             if is_verified:
@@ -2214,7 +2215,8 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
     def tmdb_status(self, request):
         info = get_last_movie_sync_info(max_age_hours=24.0)
         return Response({
-            'configured': is_tmdb_configured() or is_apify_configured(),
+            'configured': True,
+            'seats_enabled': True,
             'tmdb_configured': is_tmdb_configured(),
             'apify_configured': is_apify_configured(),
             **info,
@@ -2227,7 +2229,8 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
     def sync_status(self, request):
         info = get_last_movie_sync_info(max_age_hours=24.0)
         return Response({
-            'configured': is_tmdb_configured() or is_apify_configured(),
+            'configured': True,
+            'seats_enabled': True,
             'tmdb_configured': is_tmdb_configured(),
             'apify_configured': is_apify_configured(),
             **info,
@@ -2329,25 +2332,20 @@ class DailyMovieSyncView(views.APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        if not is_tmdb_configured() and not is_apify_configured():
-            return Response(
-                {'error': 'Neither APIFY_API_TOKEN nor TMDB credentials are configured on the server.'},
-                status=status.HTTP_503_SERVICE_UNAVAILABLE,
-            )
-
         payload = request.data if isinstance(request.data, dict) else {}
         force = bool(payload.get('force', False))
+        city = (payload.get('city') or 'Erode').strip() or 'Erode'
+        skip_seats = bool(payload.get('skip_seats', False))
+        include_district = bool(payload.get('include_district', False))
+        include_tmdb = bool(payload.get('include_tmdb', False))
         dataset_id = (payload.get('dataset_id') or '').strip() or None
         target_date = (payload.get('target_date') or '').strip() or None
-        city = (payload.get('city') or 'Erode').strip() or 'Erode'
-        skip_tmdb = bool(payload.get('skip_tmdb', False))
-        skip_district = bool(payload.get('skip_district', False))
         try:
             max_add = max(1, min(20, int(payload.get('max_add', 10))))
         except (TypeError, ValueError):
             max_add = 10
 
-        # Idempotent freshness guard (skip when already synced within 20 hours unless forced or replaying a dataset)
+        # Idempotent freshness guard (skip when already synced within 20 hours unless forced)
         if not force and not dataset_id:
             sync_info = get_last_movie_sync_info(max_age_hours=20.0)
             if not sync_info['is_stale']:
@@ -2357,6 +2355,8 @@ class DailyMovieSyncView(views.APIView):
                     'skipped': 0,
                     'fetched': 0,
                     'activated': 0,
+                    'deactivated': 0,
+                    'movies_found': 0,
                     'showtimes_upserted': 0,
                     'skipped_fresh': True,
                     'last_synced_at': sync_info['last_synced_at'],
@@ -2364,12 +2364,25 @@ class DailyMovieSyncView(views.APIView):
                     'source': source,
                 }, status=status.HTTP_200_OK)
 
+        seats_summary = None
         district_summary = None
         tmdb_summary = None
         errors: list[str] = []
 
-        # 1. Live Erode theater showtimes via Apify District scraper (auto-activates running movies)
-        if is_apify_configured() and not skip_district:
+        # 1. Primary FREE source: seats.movie/erode (all BookMyShow + District theaters combined)
+        if not skip_seats:
+            try:
+                seats_summary = sync_seats_erode_movies(
+                    city=city,
+                    source=source,
+                    actor_name=actor_name or 'scheduler',
+                    prune_stale=True,
+                )
+            except Exception as exc:
+                errors.append(f'seats.movie sync failed: {exc}')
+
+        # 2. Optional District Apify showtimes (only when explicitly requested)
+        if (include_district or dataset_id) and is_apify_configured():
             try:
                 district_summary = sync_district_showtimes_to_db(
                     city=city,
@@ -2378,12 +2391,13 @@ class DailyMovieSyncView(views.APIView):
                     dataset_id=dataset_id,
                     source=source,
                     actor_name=actor_name or 'scheduler',
+                    prune_stale=False,
                 )
             except Exception as exc:
                 errors.append(f'District sync failed: {exc}')
 
-        # 2. TMDB metadata enrichment (posters, runtimes, genres, ratings when higher)
-        if is_tmdb_configured() and not skip_tmdb:
+        # 3. Optional TMDB metadata enrichment (only when explicitly requested)
+        if include_tmdb and is_tmdb_configured():
             try:
                 tmdb_summary = run_daily_movie_sync(
                     max_add=max_add,
@@ -2395,26 +2409,29 @@ class DailyMovieSyncView(views.APIView):
             except Exception as exc:
                 errors.append(f'TMDB sync failed: {exc}')
 
-        if not district_summary and not tmdb_summary:
+        if not seats_summary and not district_summary and not tmdb_summary:
             return Response(
                 {'error': '; '.join(errors) or 'No movie sync providers ran.'},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        total_created = (district_summary['created'] if district_summary else 0) + (tmdb_summary['created'] if tmdb_summary else 0)
-        total_updated = (district_summary['updated'] if district_summary else 0) + (tmdb_summary['updated'] if tmdb_summary else 0)
-        synced_at = (district_summary or tmdb_summary or {}).get('synced_at')
+        primary = seats_summary or district_summary or tmdb_summary or {}
+        synced_at = primary.get('synced_at')
         result = {
-            'created': total_created,
-            'updated': total_updated,
-            'activated': district_summary['activated'] if district_summary else 0,
+            'provider': primary.get('provider', 'seats_movie'),
+            'created': seats_summary['created'] if seats_summary else (district_summary['created'] if district_summary else 0),
+            'updated': seats_summary['updated'] if seats_summary else (district_summary['updated'] if district_summary else 0),
+            'activated': seats_summary['activated'] if seats_summary else (district_summary['activated'] if district_summary else 0),
+            'deactivated': seats_summary['deactivated'] if seats_summary else 0,
+            'movies_found': seats_summary['movies_found'] if seats_summary else (district_summary['movies_found'] if district_summary else 0),
             'showtimes_upserted': district_summary['showtimes_upserted'] if district_summary else 0,
-            'skipped': tmdb_summary['skipped'] if tmdb_summary else 0,
-            'fetched': (district_summary['fetched'] if district_summary else 0) + (tmdb_summary['fetched'] if tmdb_summary else 0),
+            'skipped': 0,
+            'fetched': seats_summary['fetched'] if seats_summary else (district_summary['fetched'] if district_summary else 0),
             'skipped_fresh': False,
             'synced_at': synced_at,
             'last_synced_at': synced_at,
             'source': source,
+            'seats': seats_summary,
             'district': district_summary,
             'tmdb': tmdb_summary,
             'warnings': errors,

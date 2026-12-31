@@ -2009,39 +2009,61 @@ class DailyMovieSyncTests(APITestCase):
             res_bad = self.client.post(url, HTTP_AUTHORIZATION='Bearer wrong-token', format='json')
             self.assertEqual(res_bad.status_code, status.HTTP_401_UNAUTHORIZED)
 
-            # 3. Valid CRON_SECRET succeeds and runs sync
-            with patch('core.tmdb_client.fetch_now_playing_india', return_value=self._mock_tmdb_items()) as mock_fetch:
-                res_ok = self.client.post(
-                    url,
-                    HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
-                    format='json',
-                )
-                self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
-                self.assertFalse(res_ok.data['skipped_fresh'])
-                self.assertEqual(res_ok.data['updated'], 1)
-                self.assertEqual(res_ok.data['created'], 1)
-                self.assertEqual(mock_fetch.call_count, 1)
+            # 3. Valid CRON_SECRET succeeds and runs seats.movie sync by default
+            mock_seats = [
+                {
+                    'title': 'Avengers: Doomsday',
+                    'city': 'Erode',
+                    'poster_url': 'https://example.com/avengers.jpg',
+                    'certification': 'UA13+',
+                    'genres': 'Action, Adventure',
+                    'votes': '1.6M+ Likes',
+                    'seats_url': 'https://seats.movie/erode/movies/avengers-doomsday-et00439706',
+                },
+                {
+                    'title': 'Jumanji: Open World',
+                    'city': 'Erode',
+                    'poster_url': 'https://example.com/jumanji.jpg',
+                    'certification': 'UA16+',
+                    'genres': 'Action, Comedy',
+                    'votes': '118K+ Likes',
+                    'seats_url': 'https://seats.movie/erode/movies/jumanji-open-world-et00493813',
+                },
+            ]
+            with patch('core.seats_sync.fetch_seats_erode_movies', return_value=mock_seats) as mock_fetch:
+                with patch('core.seats_sync._fetch_movie_languages_from_page', return_value={'jumanjiopenworld': 'Tamil, English'}):
+                    res_ok = self.client.post(
+                        url,
+                        HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
+                        format='json',
+                    )
+                    self.assertEqual(res_ok.status_code, status.HTTP_200_OK)
+                    self.assertFalse(res_ok.data['skipped_fresh'])
+                    self.assertEqual(res_ok.data['updated'], 1)
+                    self.assertEqual(res_ok.data['created'], 1)
+                    self.assertEqual(res_ok.data['deactivated'], 1)
+                    self.assertEqual(mock_fetch.call_count, 1)
 
-                # 4. Immediate repeat call skips hitting TMDB (idempotent)
-                res_repeat = self.client.post(
-                    url,
-                    HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
-                    format='json',
-                )
-                self.assertEqual(res_repeat.status_code, status.HTTP_200_OK)
-                self.assertTrue(res_repeat.data['skipped_fresh'])
-                self.assertEqual(mock_fetch.call_count, 1)
+                    # 4. Immediate repeat call skips hitting seats.movie (idempotent)
+                    res_repeat = self.client.post(
+                        url,
+                        HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
+                        format='json',
+                    )
+                    self.assertEqual(res_repeat.status_code, status.HTTP_200_OK)
+                    self.assertTrue(res_repeat.data['skipped_fresh'])
+                    self.assertEqual(mock_fetch.call_count, 1)
 
-                # 5. force=True bypasses freshness guard
-                res_force = self.client.post(
-                    url,
-                    {'force': True},
-                    HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
-                    format='json',
-                )
-                self.assertEqual(res_force.status_code, status.HTTP_200_OK)
-                self.assertFalse(res_force.data['skipped_fresh'])
-                self.assertEqual(mock_fetch.call_count, 2)
+                    # 5. force=True bypasses freshness guard
+                    res_force = self.client.post(
+                        url,
+                        {'force': True},
+                        HTTP_AUTHORIZATION='Bearer super-secret-cron-token-1234',
+                        format='json',
+                    )
+                    self.assertEqual(res_force.status_code, status.HTTP_200_OK)
+                    self.assertFalse(res_force.data['skipped_fresh'])
+                    self.assertEqual(mock_fetch.call_count, 2)
 
         # 6. Admin JWT also allowed & tmdb-status reports last_synced_at
         login_res = self.client.post(reverse('admin-login'), {'username': 'movie_admin', 'password': 'MovieAdmin@123'})
@@ -2061,17 +2083,26 @@ class DailyMovieSyncTests(APITestCase):
 
     def test_sync_movies_management_command(self):
         import io
-        import os
         from unittest.mock import patch
         from django.core.management import call_command
 
+        mock_seats = [
+            {
+                'title': 'Avengers: Doomsday',
+                'city': 'Erode',
+                'poster_url': 'https://example.com/avengers.jpg',
+                'certification': 'UA13+',
+                'genres': 'Action, Adventure',
+                'votes': '1.6M+ Likes',
+                'seats_url': 'https://seats.movie/erode/movies/avengers-doomsday-et00439706',
+            }
+        ]
         out = io.StringIO()
-        with patch.dict(os.environ, {'TMDB_API_KEY': 'fake-key'}, clear=False):
-            with patch('core.tmdb_client.fetch_now_playing_india', return_value=self._mock_tmdb_items()):
-                call_command('sync_movies', '--dry-run', stdout=out)
+        with patch('core.seats_sync.fetch_seats_erode_movies', return_value=mock_seats):
+            call_command('sync_movies', '--dry-run', stdout=out)
         output = out.getvalue()
         self.assertIn('DRY RUN', output)
-        self.assertIn('updated=1', output)
+        self.assertIn('movies=1', output)
         # Dry run must not mutate DB
         self.verified_movie.refresh_from_db()
         self.assertEqual(self.verified_movie.votes, '330K+')
