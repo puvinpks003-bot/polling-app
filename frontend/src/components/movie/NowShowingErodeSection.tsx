@@ -85,7 +85,7 @@ export const NowShowingErodeSection: React.FC = () => {
   const [movies, setMovies] = useState<NowShowingMovie[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLang, setSelectedLang] = useState('All');
-  const [erodeMode, setErodeMode] = useState<ErodeFilterMode>('erode');
+  const [erodeMode, setErodeMode] = useState<ErodeFilterMode>('showtimes');
   const [failedPosters, setFailedPosters] = useState<Record<number, boolean>>({});
   const [editingMovie, setEditingMovie] = useState<NowShowingMovie | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
