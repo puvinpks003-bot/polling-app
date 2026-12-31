@@ -1191,21 +1191,23 @@ html.light .v32-shimmer {
    2027 MOBILE-FIRST HELPERS (Phone < 768px only; Desktop untouched)
    ===================================================================== */
 
-.mobile-snap-row {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
+@media (max-width: 639px) {
+  .mobile-snap-row {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
 
-.mobile-snap-row::-webkit-scrollbar {
-  display: none;
-}
+  .mobile-snap-row::-webkit-scrollbar {
+    display: none;
+  }
 
-.mobile-snap-item {
-  scroll-snap-align: start;
-  flex-shrink: 0;
+  .mobile-snap-item {
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
 }
 
 .pb-safe {
