@@ -630,7 +630,7 @@ export const PollResultsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
             Voting{' '}
-            <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#c2410c] via-[#b45309] to-[#9a3412] dark:from-teal-300 dark:via-teal-400 dark:to-cyan-300 bg-clip-text text-transparent">
               Results &amp; Analytics
             </span>
           </h1>

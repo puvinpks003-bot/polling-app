@@ -93,7 +93,7 @@ export const DepartmentManagement: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
             Department{' '}
-            <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[#0369a1] via-[#1d4ed8] to-[#6d28d9] dark:from-teal-300 dark:via-cyan-300 dark:to-sky-400 bg-clip-text text-transparent">
               Management
             </span>
           </h1>

@@ -547,28 +547,28 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({ initialS
               {activeTab === 'admins' ? (
                 <>
                   Admin{' '}
-                  <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#c2410c] via-[#b45309] to-[#9a3412] dark:from-teal-300 dark:via-teal-400 dark:to-cyan-300 bg-clip-text text-transparent">
                     Management
                   </span>
                 </>
               ) : selectedStatus === 'true' ? (
                 <>
                   Active{' '}
-                  <span className="bg-gradient-to-r from-emerald-400 to-emerald-600 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#047857] to-[#065f46] dark:from-emerald-300 dark:to-teal-400 bg-clip-text text-transparent">
                     Employees
                   </span>
                 </>
               ) : selectedStatus === 'false' ? (
                 <>
                   Inactive{' '}
-                  <span className="bg-gradient-to-r from-rose-400 to-rose-600 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#be123c] to-[#9f1239] dark:from-rose-400 dark:to-rose-500 bg-clip-text text-transparent">
                     Employees
                   </span>
                 </>
               ) : (
                 <>
                   Employee{' '}
-                  <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-orange-500 bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#c2410c] via-[#b45309] to-[#9a3412] dark:from-teal-300 dark:via-teal-400 dark:to-cyan-300 bg-clip-text text-transparent">
                     Management
                   </span>
                 </>
