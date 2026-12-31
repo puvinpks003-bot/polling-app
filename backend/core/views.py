@@ -43,6 +43,7 @@ from .tmdb_client import (
     run_daily_movie_sync,
     get_last_movie_sync_info,
 )
+from .district_sync import is_apify_configured, sync_district_showtimes_to_db
 
 
 # ==========================================
@@ -2213,7 +2214,9 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
     def tmdb_status(self, request):
         info = get_last_movie_sync_info(max_age_hours=24.0)
         return Response({
-            'configured': is_tmdb_configured(),
+            'configured': is_tmdb_configured() or is_apify_configured(),
+            'tmdb_configured': is_tmdb_configured(),
+            'apify_configured': is_apify_configured(),
             **info,
             'schedule': '0 6 * * *',
             'timezone': 'Asia/Kolkata',
@@ -2224,7 +2227,9 @@ class NowShowingMovieViewSet(viewsets.ModelViewSet):
     def sync_status(self, request):
         info = get_last_movie_sync_info(max_age_hours=24.0)
         return Response({
-            'configured': is_tmdb_configured(),
+            'configured': is_tmdb_configured() or is_apify_configured(),
+            'tmdb_configured': is_tmdb_configured(),
+            'apify_configured': is_apify_configured(),
             **info,
             'schedule': '0 6 * * *',
             'timezone': 'Asia/Kolkata',
@@ -2324,34 +2329,97 @@ class DailyMovieSyncView(views.APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
-        if not is_tmdb_configured():
+        if not is_tmdb_configured() and not is_apify_configured():
             return Response(
-                {'error': 'TMDB credentials are not configured on the server.'},
+                {'error': 'Neither APIFY_API_TOKEN nor TMDB credentials are configured on the server.'},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
         payload = request.data if isinstance(request.data, dict) else {}
         force = bool(payload.get('force', False))
+        dataset_id = (payload.get('dataset_id') or '').strip() or None
+        target_date = (payload.get('target_date') or '').strip() or None
+        city = (payload.get('city') or 'Erode').strip() or 'Erode'
+        skip_tmdb = bool(payload.get('skip_tmdb', False))
+        skip_district = bool(payload.get('skip_district', False))
         try:
             max_add = max(1, min(20, int(payload.get('max_add', 10))))
         except (TypeError, ValueError):
             max_add = 10
 
-        try:
-            summary = run_daily_movie_sync(
-                max_add=max_add,
-                force=force,
-                min_interval_hours=20.0,
-                source=source,
-                actor_name=actor_name or 'scheduler',
-            )
-        except Exception as exc:
+        # Idempotent freshness guard (skip when already synced within 20 hours unless forced or replaying a dataset)
+        if not force and not dataset_id:
+            sync_info = get_last_movie_sync_info(max_age_hours=20.0)
+            if not sync_info['is_stale']:
+                return Response({
+                    'created': 0,
+                    'updated': 0,
+                    'skipped': 0,
+                    'fetched': 0,
+                    'activated': 0,
+                    'showtimes_upserted': 0,
+                    'skipped_fresh': True,
+                    'last_synced_at': sync_info['last_synced_at'],
+                    'last_summary': sync_info['last_summary'] or {},
+                    'source': source,
+                }, status=status.HTTP_200_OK)
+
+        district_summary = None
+        tmdb_summary = None
+        errors: list[str] = []
+
+        # 1. Live Erode theater showtimes via Apify District scraper (auto-activates running movies)
+        if is_apify_configured() and not skip_district:
+            try:
+                district_summary = sync_district_showtimes_to_db(
+                    city=city,
+                    target_date=target_date,
+                    max_movies=max(10, max_add),
+                    dataset_id=dataset_id,
+                    source=source,
+                    actor_name=actor_name or 'scheduler',
+                )
+            except Exception as exc:
+                errors.append(f'District sync failed: {exc}')
+
+        # 2. TMDB metadata enrichment (posters, runtimes, genres, ratings when higher)
+        if is_tmdb_configured() and not skip_tmdb:
+            try:
+                tmdb_summary = run_daily_movie_sync(
+                    max_add=max_add,
+                    force=True,
+                    min_interval_hours=20.0,
+                    source=source,
+                    actor_name=actor_name or 'scheduler',
+                )
+            except Exception as exc:
+                errors.append(f'TMDB sync failed: {exc}')
+
+        if not district_summary and not tmdb_summary:
             return Response(
-                {'error': f'Daily movie sync failed: {exc}'},
+                {'error': '; '.join(errors) or 'No movie sync providers ran.'},
                 status=status.HTTP_502_BAD_GATEWAY,
             )
 
-        return Response(summary, status=status.HTTP_200_OK)
+        total_created = (district_summary['created'] if district_summary else 0) + (tmdb_summary['created'] if tmdb_summary else 0)
+        total_updated = (district_summary['updated'] if district_summary else 0) + (tmdb_summary['updated'] if tmdb_summary else 0)
+        synced_at = (district_summary or tmdb_summary or {}).get('synced_at')
+        result = {
+            'created': total_created,
+            'updated': total_updated,
+            'activated': district_summary['activated'] if district_summary else 0,
+            'showtimes_upserted': district_summary['showtimes_upserted'] if district_summary else 0,
+            'skipped': tmdb_summary['skipped'] if tmdb_summary else 0,
+            'fetched': (district_summary['fetched'] if district_summary else 0) + (tmdb_summary['fetched'] if tmdb_summary else 0),
+            'skipped_fresh': False,
+            'synced_at': synced_at,
+            'last_synced_at': synced_at,
+            'source': source,
+            'district': district_summary,
+            'tmdb': tmdb_summary,
+            'warnings': errors,
+        }
+        return Response(result, status=status.HTTP_200_OK)
 
 
 class MovieShowtimeViewSet(viewsets.ModelViewSet):

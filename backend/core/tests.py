@@ -2076,6 +2076,123 @@ class DailyMovieSyncTests(APITestCase):
         self.verified_movie.refresh_from_db()
         self.assertEqual(self.verified_movie.votes, '330K+')
 
+    def test_district_showtimes_sync_ist_fix_and_auto_activation(self):
+        from datetime import date
+        from unittest.mock import patch
+        from core.district_sync import _parse_district_time_ist, sync_district_showtimes_to_db
+        from core.models import MovieShowtime, NowShowingMovie
+
+        # 1. Verify UTC->IST correction when raw hour violates session_tags window
+        d_ist, t_ist = _parse_district_time_ist(
+            '2026-12-31T09:00:00+05:30',
+            '12_pm_to_4_pm, couple_seat',
+            '2026-12-31',
+        )
+        self.assertEqual(d_ist, date(2026, 12, 31))
+        self.assertEqual(t_ist, '02:30 PM')
+
+        # Already-IST timestamp matching tag window must NOT be double-shifted
+        d_ok, t_ok = _parse_district_time_ist(
+            '2026-12-31T14:30:00+05:30',
+            '12_pm_to_4_pm',
+            '2026-12-31',
+        )
+        self.assertEqual(d_ok, date(2026, 12, 31))
+        self.assertEqual(t_ok, '02:30 PM')
+
+        # 2. Create an inactive (Unverified) Jumanji row as TMDB would leave it
+        unverified_jumanji = NowShowingMovie.objects.create(
+            title='Jumanji: Open World',
+            city='Erode',
+            languages='English',
+            is_active=False,
+            poster_url='https://example.com/jumanji.jpg',
+        )
+
+        mock_rows = [
+            {
+                'movie_title': 'Jumanji: Open World',
+                'movie_languages': 'Tamil',
+                'movie_genres': 'Action, Adventure',
+                'censor_rating': 'UA16+',
+                'duration_min': 121,
+                'cinema_name': 'Jayalakshmi Cinemas - Dolby Atmos 4K 3D, Pallipalayam',
+                'cinema_address': 'Pallipalayam, Erode, Tamil Nadu 638006, India',
+                'date': '2026-12-31',
+                'show_datetime_ist': '2026-12-31T13:00:00+05:30',
+                'session_tags': '4_pm_to_7_pm',
+                'screen_format': '3D',
+                'seats_available_total': 380,
+                'seats_total': 401,
+                'occupancy_pct': 5,
+            },
+            {
+                'movie_title': 'Navoria',
+                'movie_languages': 'Tamil',
+                'movie_genres': 'Fantasy, Comedy',
+                'censor_rating': 'UA16+',
+                'duration_min': 148,
+                'cinema_name': 'Royal Cinemas A/C 4K 3D Dolby 7.1 Pallipalayam, Erode',
+                'cinema_address': 'R.S Road, Pallipalayam, Tamil Nadu 638006, India',
+                'date': '2026-12-31',
+                'show_datetime_ist': '2026-12-31T05:00:00+05:30',
+                'session_tags': '8_am_to_12_pm',
+                'screen_format': '2D',
+                'seats_available_total': 0,
+                'seats_total': 528,
+                'occupancy_pct': 100,
+            },
+            {
+                'movie_title': 'Irandu Vaanam',
+                'movie_languages': 'Tamil',
+                'movie_genres': 'Romance, Fantasy',
+                'censor_rating': 'UA13+',
+                'duration_min': 159,
+                'cinema_name': 'Vikram Cinemas A/C 4K 3D Dolby 7.1',
+                'cinema_address': 'Pallipalayam, Erode, India',
+                'date': '2026-12-31',
+                'show_datetime_ist': '2026-12-31T17:00:00+05:30',
+                'session_tags': '7_pm_to_12_am',
+                'screen_format': '2D',
+                'seats_available_total': 100,
+                'seats_total': 400,
+                'occupancy_pct': 75,
+            },
+        ]
+
+        with patch('core.district_sync.fetch_district_erode_showtimes', return_value=mock_rows):
+            with patch('core.image_resolver.resolve_option_images_batch', return_value={'Navoria': 'https://example.com/navoria.jpg'}):
+                summary = sync_district_showtimes_to_db(city='Erode', target_date='2026-12-31', source='scheduled')
+
+        self.assertEqual(summary['movies_found'], 3)
+        self.assertEqual(summary['created'], 1)
+        self.assertEqual(summary['activated'], 1)
+        self.assertEqual(summary['showtimes_upserted'], 3)
+
+        # Jumanji promoted from Unverified -> active In Erode with real showtime
+        unverified_jumanji.refresh_from_db()
+        self.assertTrue(unverified_jumanji.is_active)
+        self.assertEqual(unverified_jumanji.runtime, '2h 1m')
+        j_show = MovieShowtime.objects.get(movie=unverified_jumanji)
+        self.assertEqual(j_show.time_label, '06:30 PM')
+        self.assertEqual(j_show.availability, 'available')
+
+        # Navoria created active with poster & sold_out status
+        navoria = NowShowingMovie.objects.get(title='Navoria')
+        self.assertTrue(navoria.is_active)
+        self.assertEqual(navoria.poster_url, 'https://example.com/navoria.jpg')
+        n_show = MovieShowtime.objects.get(movie=navoria)
+        self.assertEqual(n_show.time_label, '10:30 AM')
+        self.assertEqual(n_show.availability, 'sold_out')
+
+        # Existing curated Irandu Vaanam keeps BMS URL, rating, and votes untouched
+        self.regional_movie.refresh_from_db()
+        self.assertEqual(self.regional_movie.votes, '59.9K+')
+        self.assertIn('/buytickets/ET00518849', self.regional_movie.bookmyshow_url)
+        i_show = MovieShowtime.objects.get(movie=self.regional_movie)
+        self.assertEqual(i_show.time_label, '10:30 PM')
+        self.assertEqual(i_show.availability, 'fast_filling')
+
 
 
 

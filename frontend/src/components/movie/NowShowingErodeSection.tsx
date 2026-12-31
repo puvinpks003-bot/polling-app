@@ -132,14 +132,17 @@ export const NowShowingErodeSection: React.FC = () => {
             if (syncRes.last_synced_at || syncRes.synced_at) {
               setLastSyncedAt(syncRes.last_synced_at || syncRes.synced_at || null);
             }
-            if (!syncRes.skipped_fresh && (syncRes.updated > 0 || syncRes.created > 0)) {
+            if (!syncRes.skipped_fresh && (syncRes.updated > 0 || syncRes.created > 0 || (syncRes.showtimes_upserted ?? 0) > 0)) {
               const refreshed = await moviesApi.list({ include_inactive: true });
               if (cancelled) return;
               setMovies(refreshed);
               setFailedPosters({});
+              const showtimeNote = syncRes.showtimes_upserted
+                ? ` · ${syncRes.showtimes_upserted} live Erode showtimes updated`
+                : '';
               setSyncBanner({
                 type: 'success',
-                message: `Daily auto-sync updated ${syncRes.updated} movies · ${syncRes.created} new India-wide releases queued in Unverified.`,
+                message: `Daily auto-sync updated ${syncRes.updated} movies · ${syncRes.created} added${showtimeNote}.`,
               });
             }
           } catch {
@@ -575,7 +578,7 @@ export const NowShowingErodeSection: React.FC = () => {
 
       <p className="text-[10.5px] text-zinc-500 mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
         <span>
-          Only movies verified on BookMyShow (Erode) are shown by default · TMDB sync enriches metadata without adding unverified India-wide releases.
+          Only movies verified in Erode theaters (District &amp; BookMyShow) are shown by default · Daily sync refreshes live Erode showtimes and TMDB metadata.
         </span>
         <span className="text-zinc-400">
           Hover any card &amp; click the pencil icon to paste its exact BookMyShow link.

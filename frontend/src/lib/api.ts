@@ -528,10 +528,12 @@ export const moviesApi = {
     }>('/movies/sync-tmdb/', { max_add: maxAdd });
     return res.data;
   },
-  dailySync: async (options?: { max_add?: number; force?: boolean }) => {
+  dailySync: async (options?: { max_add?: number; force?: boolean; skip_tmdb?: boolean; skip_district?: boolean }) => {
     const res = await apiClient.post<{
       created: number;
       updated: number;
+      activated?: number;
+      showtimes_upserted?: number;
       skipped: number;
       fetched: number;
       skipped_fresh?: boolean;
