@@ -526,17 +526,17 @@ html.light .v32-btn-outline:hover {
    and crisp frosted porcelain (light) so every route matches Dashboard V32.
    ===================================================================== */
 
-/* Dark Mode remap of legacy deep-navy surfaces to matte V32 charcoal */
+/* Dark Mode remap of legacy deep-navy & charcoal surfaces to Teal Abyss */
 html.dark [class*="bg-[#04091b]"],
 html.dark [class*="bg-[#070C18]"],
 html.dark [class*="bg-[#090b12]"],
 html.dark [class*="bg-[#020617]"] {
-  background-color: #0e0e10 !important;
+  background-color: #061114 !important;
 }
 
 html.dark [class*="bg-[#060d24]"],
 html.dark [class*="bg-[#070e25]"] {
-  background-color: #141518 !important;
+  background-color: #0b1d22 !important;
 }
 
 html.dark [class*="bg-[#0a132e]"],
@@ -544,10 +544,10 @@ html.dark [class*="bg-[#0c1636]"],
 html.dark [class*="bg-[#0D1629]"],
 html.dark [class*="bg-[#09122b]"],
 html.dark [class*="bg-[#09122d]"] {
-  background-color: rgba(24, 25, 31, 0.54) !important;
+  background-color: rgba(14, 34, 40, 0.62) !important;
   -webkit-backdrop-filter: blur(20px) saturate(165%);
   backdrop-filter: blur(20px) saturate(165%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 12px 32px -14px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 1px 0 rgba(153, 246, 228, 0.12), 0 12px 32px -14px rgba(0, 0, 0, 0.72);
 }
 
 html.dark [class*="bg-[#081026]"],
@@ -556,9 +556,12 @@ html.dark [class*="bg-[#060b1d]"],
 html.dark [class*="bg-[#070f24]"],
 html.dark [class*="bg-[#09101E]"],
 html.dark [class*="bg-[#060d24]"],
+html.dark [class*="bg-[#121316]"],
+html.dark [class*="bg-[#18191d]"],
+html.dark [class*="bg-[#24252a]"],
 html.dark [class*="bg-slate-950"]:not([class*="bg-slate-950/90"]),
 html.dark [class*="bg-slate-900"]:not(.keep-dark-surface) {
-  background-color: #121316 !important;
+  background-color: #071418 !important;
 }
 
 html.dark [class*="from-[#0c1636]"][class*="to-[#15113a]"],
@@ -568,20 +571,81 @@ html.dark [class*="from-[#0d183b]"][class*="to-[#050a18]"],
 html.dark [class*="from-[#0d183b]"][class*="to-[#070f24]"],
 html.dark [class*="from-[#0b1533]"][class*="to-[#09122d]"],
 html.dark [class*="from-[#0d183b]"][class*="to-[#09122d]"] {
-  background-image: linear-gradient(180deg, #1b1c21 0%, #16171b 100%) !important;
+  background-image: linear-gradient(180deg, #0e2228 0%, #09181d 100%) !important;
 }
 
 html.dark [class*="from-[#091538]"][class*="to-[#1a1246]"] {
-  background-image: linear-gradient(120deg, #1e1c1a 0%, #19181a 55%, #241913 100%) !important;
-  border-color: rgba(251, 146, 60, 0.24) !important;
+  background-image: linear-gradient(120deg, #0b1e24 0%, #08171c 55%, #0c262c 100%) !important;
+  border-color: rgba(45, 212, 191, 0.28) !important;
 }
 
 html.dark [class*="border-blue-400/"]:not(.v32-keep-border) {
-  border-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(45, 212, 191, 0.16) !important;
 }
 
 html.dark [class*="divide-blue-400/"] > :not(:first-child) {
-  border-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(45, 212, 191, 0.12) !important;
+}
+
+/* Teal Abyss Dark Mode — Crisp High-Contrast Typography & Inputs (Light Mode untouched) */
+html.dark .text-white:not(.keep-white) {
+  color: #f0fdfa;
+}
+
+html.dark .text-zinc-100,
+html.dark .text-slate-100 {
+  color: #e6fffb;
+}
+
+html.dark .text-zinc-200,
+html.dark .text-slate-200 {
+  color: #ccf7f0;
+}
+
+html.dark .text-zinc-300,
+html.dark .text-slate-300 {
+  color: #b2eae1;
+}
+
+html.dark .text-zinc-400,
+html.dark .text-slate-400 {
+  color: #8fd6cb;
+}
+
+html.dark .text-zinc-500,
+html.dark .text-slate-500 {
+  color: #6fbfb4;
+}
+
+html.dark .text-zinc-600,
+html.dark .text-slate-600 {
+  color: #59a89d;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select,
+html.dark textarea {
+  color: #ecfffc;
+  border-color: rgba(45, 212, 191, 0.22);
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: rgba(153, 246, 228, 0.56);
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  border-color: #2dd4bf;
+  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.18);
+}
+
+html.dark label.text-zinc-400,
+html.dark label.text-slate-400,
+html.dark label.text-zinc-300,
+html.dark label.text-slate-300 {
+  color: #a9e5dc;
 }
 
 /* Protect dark hero/spotlight cards from Light Mode text/surface flips */
