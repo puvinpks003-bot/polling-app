@@ -433,7 +433,7 @@ html.light .v32-topbar {
 }
 
 /* Glassmorphism Card surfaces (Teal Abyss dark) */
-.v32-card {
+.v32-card:not(.keep-dark-surface) {
   background-color: rgba(14, 34, 40, 0.62) !important;
   background-image: linear-gradient(
     145deg,
@@ -499,7 +499,7 @@ html.dark .v32-wood-sidebar .text-amber-100\/70 {
   color: rgba(204, 251, 241, 0.78) !important;
 }
 
-html.light .v32-card {
+html.light .v32-card:not(.keep-dark-surface) {
   background-color: rgba(252, 245, 233, 0.56) !important;
   background-image: linear-gradient(
     145deg,
@@ -729,27 +729,68 @@ html.dark [class*="hover:text-orange-400"]:hover {
 }
 
 /* Protect dark hero/spotlight cards from Light Mode text/surface flips */
+html.light .keep-dark-surface,
+html.light .v32-card.keep-dark-surface {
+  background-color: #1c1816 !important;
+  background-image: linear-gradient(120deg, #2b1a10 0%, #1c1816 55%, #261810 100%) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+  box-shadow: 0 20px 44px -14px rgba(48, 28, 12, 0.34) !important;
+}
+
+html.light .keep-dark-surface:hover h2,
+html.light .keep-dark-surface:hover h3,
 html.light .keep-dark-surface .text-white,
+html.light main .keep-dark-surface .text-white,
 html.light .keep-dark-surface h1,
 html.light .keep-dark-surface h2,
 html.light .keep-dark-surface h3 {
   color: #ffffff !important;
 }
 
+html.light main .keep-dark-surface .text-amber-300,
 html.light .keep-dark-surface .text-amber-300 {
   color: #fcd34d !important;
 }
 
+html.light main .keep-dark-surface .text-amber-400,
 html.light .keep-dark-surface .text-amber-400 {
   color: #fbbf24 !important;
 }
 
+html.light main .keep-dark-surface .text-orange-300,
 html.light .keep-dark-surface .text-orange-300 {
   color: #fdba74 !important;
 }
 
+html.light main .keep-dark-surface .text-orange-400,
+html.light .keep-dark-surface .text-orange-400 {
+  color: #fb923c !important;
+}
+
+html.light main .keep-dark-surface .text-emerald-300,
+html.light main .keep-dark-surface .text-emerald-400,
 html.light .keep-dark-surface .text-emerald-400 {
   color: #34d399 !important;
+}
+
+html.light main .keep-dark-surface [class*="text-amber-100"],
+html.light .keep-dark-surface [class*="text-amber-100"] {
+  color: rgba(254, 243, 199, 0.9) !important;
+}
+
+html.light main .keep-dark-surface .text-slate-300,
+html.light main .keep-dark-surface .text-zinc-300,
+html.light main .keep-dark-surface .text-slate-400,
+html.light main .keep-dark-surface .text-zinc-400 {
+  color: rgba(244, 244, 245, 0.85) !important;
+}
+
+/* Keep dark hero banner crisp in Dark Mode too */
+html.dark .v32-card.keep-dark-surface {
+  background-color: #0b1d22 !important;
+  background-image: linear-gradient(125deg, #0d2a31 0%, #08181d 55%, #0c262c 100%) !important;
+  border-color: rgba(45, 212, 191, 0.28) !important;
+  box-shadow: 0 20px 50px -14px rgba(0, 0, 0, 0.65) !important;
 }
 
 /* Light Mode remap of legacy deep-navy & V32 dark outer surfaces to White Sand (#F5EBD8) */
@@ -805,6 +846,22 @@ html.light [class*="bg-slate-900"]:where(:not(.keep-dark-surface):not(.keep-dark
 
 html.light [class*="bg-slate-800"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *)) {
   background-color: #E3D6BC !important;
+}
+
+/* Legacy dark neutral surfaces across all pages (Light Mode) */
+html.light [class*="bg-[#121316]"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *):not(.fixed)),
+html.light [class*="bg-[#18191d]"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *):not(.fixed)),
+html.light [class*="bg-[#24252a]"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *):not(.fixed)),
+html.light [class*="bg-zinc-950"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *):not(.fixed)),
+html.light [class*="bg-zinc-900"]:where(:not(.keep-dark-surface):not(.keep-dark-surface *):not(.v32-wood-sidebar *):not(.fixed):not([class*="bg-gradient-to-t"])) {
+  background-color: #EDE1C8 !important;
+}
+
+html.light .recharts-tooltip-wrapper [class*="bg-[#121316]"],
+html.light .recharts-tooltip-wrapper [class*="bg-[#08171b]"] {
+  background-color: #FFFBF2 !important;
+  border-color: rgba(110, 74, 36, 0.22) !important;
+  color: #09090b !important;
 }
 
 html.light [class*="from-[#0c1636]"][class*="to-[#15113a]"],
@@ -888,33 +945,33 @@ html.light .v32-topbar .text-zinc-400 {
   color: #27272a;
 }
 
-html.light .text-slate-100:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
-html.light .text-zinc-100:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
+html.light .text-slate-100:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
+html.light .text-zinc-100:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
   color: #09090b !important;
 }
 
-html.light .text-slate-200:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
-html.light .text-zinc-200:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
+html.light .text-slate-200:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
+html.light .text-zinc-200:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
   color: #18181b !important;
 }
 
-html.light .text-slate-300:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
-html.light .text-zinc-300:not(.v32-wood-sidebar *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
+html.light .text-slate-300:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="from-[#091538]"] *):not(button[class*="from-"] *):not(a[class*="from-"] *),
+html.light .text-zinc-300:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not(.keep-white):not(button[class*="from-"] *):not(a[class*="from-"] *) {
   color: #18181b !important;
 }
 
-html.light .text-slate-400:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
-html.light .text-zinc-400:not(.v32-wood-sidebar *) {
+html.light .text-slate-400:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="from-[#091538]"] *),
+html.light .text-zinc-400:not(.v32-wood-sidebar *):not(.keep-dark-surface *) {
   color: #27272a !important;
 }
 
-html.light .text-slate-500:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
-html.light .text-zinc-500:not(.v32-wood-sidebar *) {
+html.light .text-slate-500:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="from-[#091538]"] *),
+html.light .text-zinc-500:not(.v32-wood-sidebar *):not(.keep-dark-surface *) {
   color: #27272a !important;
 }
 
-html.light .text-slate-600:not(.v32-wood-sidebar *):not([class*="from-[#091538]"] *),
-html.light .text-zinc-600:not(.v32-wood-sidebar *) {
+html.light .text-slate-600:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*="from-[#091538]"] *),
+html.light .text-zinc-600:not(.v32-wood-sidebar *):not(.keep-dark-surface *) {
   color: #27272a !important;
 }
 
@@ -928,9 +985,9 @@ html.light label:not(.v32-wood-sidebar *):not(.keep-dark-surface *):not([class*=
 }
 
 /* Hover Title Brightening — Light Mode (Warm Sand) */
-html.light .v32-card:hover .kpi-title,
-html.light .group:hover .kpi-title,
-html.light .v32-card:hover h3:not(.keep-white) {
+html.light .v32-card:not(.keep-dark-surface):hover .kpi-title,
+html.light .group:hover .kpi-title:not(.keep-dark-surface *),
+html.light .v32-card:not(.keep-dark-surface):hover h3:not(.keep-white) {
   color: #c2410c !important;
 }
 
@@ -947,30 +1004,45 @@ html.light [class*="hover:text-orange-400"]:not(.v32-wood-sidebar *):not(.keep-d
 }
 
 /* Deepen accents slightly for WCAG AA in Light Mode */
-html.light main .text-amber-300:not([class*="from-[#091538]"] *),
-html.light main .text-amber-400:not([class*="from-[#091538]"] *) {
+html.light main .text-amber-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
+html.light main .text-amber-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #b45309 !important;
 }
 
-html.light main .text-orange-300:not([class*="from-[#091538]"] *),
-html.light main .text-orange-400:not([class*="from-[#091538]"] *) {
+html.light main .text-orange-100:not(.keep-dark-surface *),
+html.light main .text-orange-200:not(.keep-dark-surface *),
+html.light main .text-orange-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
+html.light main .text-orange-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #c2410c !important;
 }
 
-html.light main .text-emerald-300:not([class*="from-[#091538]"] *),
-html.light main .text-emerald-400:not([class*="from-[#091538]"] *) {
+html.light main .text-emerald-100:not(.keep-dark-surface *),
+html.light main .text-emerald-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
+html.light main .text-emerald-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #047857 !important;
 }
 
-html.light main .text-amber-200:not(.keep-dark-surface *),
+html.light main .text-teal-200:not(.keep-dark-surface *),
+html.light main .text-teal-300:not(.keep-dark-surface *),
+html.light main .text-teal-400:not(.keep-dark-surface *) {
+  color: #0f766e !important;
+}
+
+html.light main .text-cyan-200:not(.keep-dark-surface *),
+html.light main .text-cyan-300:not(.keep-dark-surface *),
+html.light main .text-cyan-400:not(.keep-dark-surface *) {
+  color: #0e7490 !important;
+}
+
+html.light main .text-amber-100:not(.keep-dark-surface *),
+html.light main .text-amber-200:not(.keep-dark-surface *) {
+  color: #92400e !important;
+}
+
 html.light main .text-sky-200:not(.keep-dark-surface *),
 html.light main .text-sky-300:not([class*="from-[#091538]"] *):not(.keep-dark-surface *),
 html.light main .text-sky-400:not([class*="from-[#091538]"] *):not(.keep-dark-surface *) {
   color: #0369a1 !important;
-}
-
-html.light main .text-amber-200:not(.keep-dark-surface *) {
-  color: #b45309 !important;
 }
 
 html.light main .text-blue-200:not(.keep-dark-surface *),
